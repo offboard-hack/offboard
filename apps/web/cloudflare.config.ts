@@ -17,6 +17,7 @@ const appDomain = "app.off-board.xyz";
 
 const env: NonNullable<WorkerConfig["env"]> = {
   EMAIL_PROVIDER: bindings.text(provider),
+  LANDING_ORIGIN: bindings.text("https://off-board.xyz"),
   ASSETS: bindings.assets(),
 };
 
