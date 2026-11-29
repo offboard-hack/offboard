@@ -664,24 +664,6 @@ export const teamMembers = pgTable(
   ],
 );
 
-export const actionConfigs = pgTable(
-  "action_configs",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    orgId: orgIdColumn(),
-    actionId: varchar("action_id", { length: 100 }).notNull(),
-    enabled: boolean("enabled").notNull().default(true),
-    config: jsonb("config").$type<Record<string, ConfigValue>>().notNull().default({}),
-    phase: varchar("phase", { length: 50 }).notNull(),
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow(),
-  },
-  (table) => [
-    uniqueIndex("action_configs_org_action_id_idx").on(table.orgId, table.actionId),
-    index("action_configs_org_id_idx").on(table.orgId),
-  ],
-);
-
 export const ruleTriggers = [
   "equipment.status_changed",
   "task.status_changed",
@@ -959,7 +941,6 @@ export const organizationsRelations = relations(organizations, ({ one, many }) =
   equipment: many(equipment),
   teamMembers: many(teamMembers),
   integrations: many(integrations),
-  actionConfigs: many(actionConfigs),
   automationRules: many(automationRules),
   subscriptions: many(subscriptions),
   invoices: many(invoices),

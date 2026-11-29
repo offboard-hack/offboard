@@ -232,6 +232,13 @@
       "when": 1795850000000,
       "tag": "0032_add_automation_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795860000000,
+      "tag": "0033_drop_action_configs",
+      "breakpoints": true
     }
   ]
 }
