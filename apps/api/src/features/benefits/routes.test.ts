@@ -15,7 +15,7 @@ import { Elysia } from "elysia";
 import { createRepositories } from "../../repositories.js";
 import { portalAccess } from "../../shared/access.js";
 import type { PortalAuth } from "../../shared/portal-auth.js";
-import { saoPauloDate } from "../../shared/sao-paulo-date.js";
+import { addMonths, saoPauloDate } from "../../shared/sao-paulo-date.js";
 import { benefitRoutes } from "./routes.js";
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
@@ -138,10 +138,7 @@ describe.skipIf(!url)("benefit routes", () => {
   }
 
   function monthsFromToday(months: number) {
-    const date = new Date(`${saoPauloDate(new Date())}T00:00:00Z`);
-    date.setUTCMonth(date.getUTCMonth() + months);
-
-    return date.toISOString().slice(0, 10);
+    return addMonths(saoPauloDate(new Date()), months);
   }
 
   it("hides policies and assignments from other organizations", async () => {
