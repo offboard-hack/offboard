@@ -51,4 +51,8 @@ const fixtureFor = <Item extends { caseName: string }>(items: readonly Item[]) =
 export const demoResume = fixtureFor(seedResumes);
 export const demoPreferences = fixtureFor(seedTalentPreferences);
 
+export { applicationStages } from "./application.fixture.ts";
+
+export { publicToken } from "./public-page.fixture.ts";
+
 export { seedIntegrations, seedPlans };
