@@ -3,6 +3,9 @@ import type { PortalAccessPlugin } from "../../shared/access.js";
 import { errorResponse, uniqueViolation } from "../../shared/http.js";
 import { memberRole, teamMemberResponse } from "../../shared/portal-auth.js";
 import type { TeamRepository } from "./repository.js";
+import { demoEmployeeEmail, demoMemberEmail } from "@offboard/access";
+
+const demoAddresses = new Set([demoMemberEmail, demoEmployeeEmail]);
 
 export function teamRoutes(repos: TeamRepository, access: PortalAccessPlugin) {
   return new Elysia()
@@ -14,6 +17,10 @@ export function teamRoutes(repos: TeamRepository, access: PortalAccessPlugin) {
     .post(
       "/team",
       async ({ body, principal, set, status }) => {
+        if (demoAddresses.has(body.email.trim().toLowerCase())) {
+          return status(409, { error: "Team member already exists" });
+        }
+
         try {
           const created = await repos.createTeamMember(principal.orgId, body);
           set.status = 201;

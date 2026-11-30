@@ -21,10 +21,12 @@ const demoRefused = [
   /^POST \/api\/me\/plan\/(checkout|copay-checkout|copay-cancel|cancel)$/,
   /^DELETE \/api\/me$/,
   /^PUT \/api\/me\/search-consent$/,
+  /^POST \/api\/me\/resume\/read$/,
+  /^PATCH \/api\/me\/page$/,
 ];
 
 function refusedInDemo(me: TalentProfile, request: Request) {
-  const route = `${request.method} ${new URL(request.url).pathname}`;
+  const route = `${request.method} ${new URL(request.url).pathname.replace(/\/+$/, "")}`;
 
   return me.orgId === demoOrgId && demoRefused.some((pattern) => pattern.test(route));
 }

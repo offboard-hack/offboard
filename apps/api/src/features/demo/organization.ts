@@ -47,7 +47,7 @@ import {
   teamMembers,
 } from "@offboard/db/schema";
 import { emptyEmployeePlan } from "@offboard/employee";
-import { desc, eq, isNull } from "drizzle-orm";
+import { desc, eq, isNull, sql } from "drizzle-orm";
 import { addMonths, saoPauloDate } from "../../shared/sao-paulo-date.js";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -275,6 +275,11 @@ export function createDemoOrganizationRepository(db: Database) {
 
     await db.transaction(async (tx) => {
       await clearOrganization(tx);
+
+      await tx
+        .update(employeeAccess)
+        .set({ email: null })
+        .where(sql`lower(${employeeAccess.email}) = ${demoEmployeeEmail}`);
 
       await tx
         .insert(organizations)

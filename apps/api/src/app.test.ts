@@ -8548,6 +8548,40 @@ describe.skipIf(!url)("api", () => {
       expect(await res.json()).toEqual({ error: "Indisponível na conta demo", code: "demo" });
     });
 
+    it("keeps the demo collaborator's e-mail on its case", async () => {
+      await drain();
+
+      const [access] = await db
+        .select({ caseId: employeeAccess.caseId, revision: employeeAccess.revision })
+        .from(employeeAccess)
+        .where(eq(employeeAccess.email, demoEmployeeEmail));
+
+      const res = await asDemo(`/employee-access/${access.caseId}`, "PUT", {
+        email: "someone@example.com",
+        plan: emptyEmployeePlan,
+        revision: access.revision,
+      });
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "Indisponível na conta demo", code: "demo" });
+
+      const kept = await asDemo(`/employee-access/${access.caseId}`, "PUT", {
+        email: demoEmployeeEmail,
+        plan: emptyEmployeePlan,
+        revision: access.revision,
+      });
+
+      expect(kept.status).toBe(200);
+    });
+
+    it("never adds the demo addresses to a team", async () => {
+      for (const email of [demoMemberEmail, demoEmployeeEmail.toUpperCase()]) {
+        const res = await call("/team", "POST", { name: "Demo", email, role: "rh" });
+
+        expect(res.status, email).toBe(409);
+      }
+    });
+
     it("never e-mails an invite from the demo organization", async () => {
       await drain();
 
@@ -13042,7 +13076,8 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     type CollaboratorBody =
       | { answers: readonly [] }
       | { searchable: boolean }
-      | { targetPlanId: string };
+      | { targetPlanId: string }
+      | { enabled: boolean };
 
     function asCollaborator(cookie: string, path: string, method: string, body?: CollaboratorBody) {
       collaboratorCalls += 1;
@@ -13082,6 +13117,11 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
         ["/me/plan/cancel", "POST"],
         ["/me", "DELETE"],
         ["/me/search-consent", "PUT", { searchable: true }],
+        ["/me/page", "PATCH", { enabled: true }],
+        ["/me/plan/checkout/", "POST"],
+        ["/me/", "DELETE"],
+        [`/me/jobs/${id}/ai-apply/`, "POST"],
+        ["/me/search-consent/", "PUT", { searchable: true }],
       ] as const;
 
       for (const [path, method, body] of refused) {
@@ -13093,6 +13133,24 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
           code: "demo",
         });
       }
+
+      const form = new FormData();
+
+      form.set("file", new File(["Marina Lopes"], "cv.txt", { type: "text/plain" }));
+
+      const read = await app.handle(
+        new Request(`${webOrigin}/api/me/resume/read`, {
+          method: "POST",
+          headers: {
+            origin: webOrigin,
+            cookie,
+            [employeeGrantHeader]: grants.get(cookie) ?? "",
+          },
+          body: form,
+        }),
+      );
+
+      expect(read.status).toBe(403);
     });
 
     it("lets the demo collaborator read the résumé and career areas", async () => {

@@ -31,6 +31,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { emptyEmployeePlan } from "@offboard/employee";
 import { saoPauloDate } from "../../shared/sao-paulo-date.js";
 import { createDemoOrganizationRepository } from "./organization.js";
 
@@ -141,6 +142,37 @@ describe.skipIf(!url)("demo organization", () => {
 
     const demoTasks = await db.select().from(tasks).where(eq(tasks.orgId, demoOrgId));
     expect(demoTasks.length).toBe(demoCases.reduce((sum, item) => sum + item.tasks.length, 0));
+  });
+
+  it("takes the demo collaborator address back from another organization", async () => {
+    await db.insert(organizations).values({ id: otherOrgId, name: "Outra", slug: "outra" });
+
+    const [squatted] = await db
+      .insert(offboardingCases)
+      .values({
+        orgId: otherOrgId,
+        name: "Squat",
+        role: "x",
+        department: "y",
+        deadline: "2026-12-10",
+      })
+      .returning({ id: offboardingCases.id });
+
+    await db.insert(employeeAccess).values({
+      caseId: squatted.id,
+      orgId: otherOrgId,
+      email: demoEmployeeEmail.toUpperCase(),
+      plan: emptyEmployeePlan,
+    });
+
+    await repo.reset("2026-12-01");
+
+    const [other] = await db
+      .select({ email: employeeAccess.email })
+      .from(employeeAccess)
+      .where(eq(employeeAccess.caseId, squatted.id));
+
+    expect(other.email).toBeNull();
   });
 
   it("keeps the paid Correios lookup off in the demo organization", async () => {
