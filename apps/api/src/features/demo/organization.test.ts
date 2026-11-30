@@ -279,16 +279,26 @@ describe.skipIf(!url)("demo organization", () => {
       .from(teamMembers)
       .where(eq(teamMembers.email, demoMemberEmail));
 
-    const userId = crypto.randomUUID();
-    await db.insert(authUser).values({
-      id: userId,
-      name: "Conta Demo",
-      email: demoMemberEmail,
-      emailVerified: true,
-    });
+    await db
+      .insert(authUser)
+      .values({
+        id: crypto.randomUUID(),
+        name: "Conta Demo",
+        email: demoMemberEmail,
+        emailVerified: true,
+      })
+      .onConflictDoNothing({ target: authUser.email });
+
+    const [user] = await db
+      .select({ id: authUser.id })
+      .from(authUser)
+      .where(eq(authUser.email, demoMemberEmail));
+
+    const sessionId = crypto.randomUUID();
+
     await db.insert(authSession).values({
-      id: crypto.randomUUID(),
-      userId,
+      id: sessionId,
+      userId: user.id,
       token: crypto.randomUUID(),
       expiresAt: new Date(Date.now() + 3_600_000),
       memberId: member.id,
@@ -296,6 +306,6 @@ describe.skipIf(!url)("demo organization", () => {
 
     await expect(repo.reset("2026-12-02")).resolves.toBeUndefined();
 
-    await db.delete(authUser).where(eq(authUser.id, userId));
+    await db.delete(authSession).where(eq(authSession.id, sessionId));
   });
 });

@@ -11,6 +11,7 @@ import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
 import type { ConfigValue } from "@offboard/db/schema";
 import { demoOrgId } from "@offboard/db/demo-fixture";
+import { demoMemberEmail, demoSignInCode } from "@offboard/access";
 import {
   aiApplications,
   answerQuestions,
@@ -59,7 +60,7 @@ import {
   employeeStateSchema,
   type EmployeeState,
 } from "@offboard/employee";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { status } from "elysia";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12875,6 +12876,80 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
 
     return code;
   }
+
+  describe("demo account sign-in", () => {
+    beforeAll(async () => {
+      await repos.demoOrganization.reset("2026-12-01");
+    });
+
+    it("signs the demo member in with the fixed code and sends no e-mail", async () => {
+      expect((await sendMemberCode(demoMemberEmail)).status).toBe(200);
+      expect(codes.has(demoMemberEmail)).toBe(false);
+
+      const response = await signInMember(demoMemberEmail, demoSignInCode);
+
+      expect(response.status).toBe(200);
+
+      const session = await request("/session", "GET", sessionCookie(response));
+
+      expect(await session.json()).toMatchObject({
+        email: demoMemberEmail,
+        orgId: demoOrgId,
+        role: "admin",
+      });
+    });
+
+    it("lets the demo address ask for a code more than five times in a row", async () => {
+      for (let attempt = 0; attempt < 7; attempt++) {
+        expect((await sendMemberCode(demoMemberEmail)).status).toBe(200);
+      }
+    });
+
+    it("signs in after three wrong codes once a new code is requested", async () => {
+      await sendMemberCode(demoMemberEmail);
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        expect((await signInMember(demoMemberEmail, "000000")).status).not.toBe(200);
+      }
+
+      await sendMemberCode(demoMemberEmail);
+
+      expect((await signInMember(demoMemberEmail, demoSignInCode)).status).toBe(200);
+    });
+
+    it("sends no code to a collaborator of the demo organization", async () => {
+      const email = `real-${randomUUID()}@example.com`;
+
+      const [created] = await db
+        .insert(offboardingCases)
+        .values({
+          orgId: demoOrgId,
+          name: "Pessoa Real",
+          role: "x",
+          department: "y",
+          deadline: "2026-12-20",
+        })
+        .returning({ id: offboardingCases.id });
+
+      await db
+        .insert(employeeAccess)
+        .values({ caseId: created.id, orgId: demoOrgId, email, plan: emptyEmployeePlan });
+
+      expect((await sendMemberCode(email, { audience: "employee" })).status).toBe(200);
+      expect(codes.has(email)).toBe(false);
+    });
+
+    it("sends no code to another member of the demo organization", async () => {
+      const [other] = await db
+        .select({ email: teamMembers.email })
+        .from(teamMembers)
+        .where(and(eq(teamMembers.orgId, demoOrgId), ne(teamMembers.email, demoMemberEmail)))
+        .limit(1);
+
+      expect((await sendMemberCode(other.email)).status).toBe(200);
+      expect(codes.has(other.email)).toBe(false);
+    });
+  });
 
   describe("HR sign-in with a code", () => {
     it("signs a team member into the portal and never into the employee journey", async () => {

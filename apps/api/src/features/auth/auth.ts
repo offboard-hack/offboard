@@ -12,6 +12,7 @@ import {
   organizations,
   teamMembers,
 } from "@offboard/db/schema";
+import { demoMemberEmail, demoOrgId, demoSignInCode } from "@offboard/access";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -185,6 +186,7 @@ export function createAuth({
         name: offboardingCases.name,
         email: employeeAccess.email,
         grantId: employeeAccess.grantId,
+        orgId: employeeAccess.orgId,
       })
       .from(employeeAccess)
       .innerJoin(offboardingCases, eq(employeeAccess.caseId, offboardingCases.id))
@@ -242,9 +244,12 @@ export function createAuth({
 
     if (scope?.audience === "staff") return scope.staffEmail === email;
 
-    return scope?.audience === "member"
-      ? scope.member && findMember(email, scope.member.id)
-      : scope?.grant && findEmployee(email, scope.grant);
+    const recipient =
+      scope?.audience === "member"
+        ? scope.member && (await findMember(email, scope.member.id))
+        : scope?.grant && (await findEmployee(email, scope.grant));
+
+    return Boolean(recipient) && recipient?.orgId !== demoOrgId;
   }
 
   async function codeRequestsExceeded(request: Request) {
@@ -255,7 +260,7 @@ export function createAuth({
         .catch(() => undefined),
     );
 
-    if (!body.success) return false;
+    if (!body.success || body.data.email === demoMemberEmail) return false;
 
     const key = `offboard:code-email:${createHmac("sha256", secret).update(body.data.email).digest("hex")}`;
     const now = Date.now();
@@ -406,6 +411,7 @@ export function createAuth({
         emailOTP({
           expiresIn: codeLifetimeSeconds,
           allowedAttempts: 3,
+          generateOTP: ({ email }) => (email === demoMemberEmail ? demoSignInCode : undefined),
           storeOTP: {
             async hash(otp) {
               const scope = codeScope.getStore();
