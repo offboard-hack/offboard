@@ -7,6 +7,10 @@ export const Route = createFileRoute("/entrar")({
     voltar: z.string().optional().catch(undefined),
     acesso: z.literal("revogado").optional().catch(undefined),
     error: z.string().optional().catch(undefined),
+    demo: z
+      .union([z.literal(1), z.literal("1")])
+      .optional()
+      .catch(undefined),
   }),
   head: () => ({
     meta: [{ title: "Entrar · Offboard" }, { name: "referrer", content: "no-referrer" }],
@@ -15,13 +19,14 @@ export const Route = createFileRoute("/entrar")({
 });
 
 function SignInRoute() {
-  const { voltar, acesso, error } = Route.useSearch();
+  const { voltar, acesso, error, demo } = Route.useSearch();
 
   return (
     <SignInPage
       returnPath={voltar}
       revoked={acesso === "revogado"}
       invalidLink={!!error}
+      demo={demo !== undefined}
       employeeLink={
         <div className="grid justify-items-start gap-2">
           <Link
