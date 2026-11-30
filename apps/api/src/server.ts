@@ -7,6 +7,7 @@ import { createAbacatePayGateway } from "./features/billing/abacatepay.js";
 import { createRuntimeAuth } from "./features/auth/auth.js";
 import { createGenerateStructured, resolveModel } from "./shared/ai.js";
 import { diskStorage } from "./shared/disk-storage.js";
+import { saoPauloDate } from "./shared/sao-paulo-date.js";
 
 const config = z
   .object({
@@ -28,6 +29,8 @@ const aiModel = resolveModel({
 const db = createClient(config.POSTGRES_URL);
 const repos = createRepositories(db);
 const { auth, origin, sender } = createRuntimeAuth(db, repos.talent, config.WEB_ORIGIN);
+
+await repos.demoOrganization.reset(saoPauloDate(new Date()));
 
 createApp(origin, repos, {
   adapter: node(),

@@ -9,6 +9,7 @@ const reservedSlugs = new Set([
   "billing",
   "help",
   "login",
+  "offboard-demo",
   "signup",
   "status",
   "support",

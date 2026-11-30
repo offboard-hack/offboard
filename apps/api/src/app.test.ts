@@ -10,6 +10,7 @@ import { createPortalAbility } from "@offboard/access";
 import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
 import type { ConfigValue } from "@offboard/db/schema";
+import { demoOrgId } from "@offboard/db/demo-fixture";
 import {
   aiApplications,
   answerQuestions,
@@ -37,6 +38,7 @@ import {
   llmUsage,
   offboardingCases,
   organizations,
+  teamMembers,
   plans,
   publicPageDailyViews,
   publicPages,
@@ -8470,6 +8472,66 @@ describe.skipIf(!url)("api", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
 
+  describe("demo organization", () => {
+    const drain = (target = app) =>
+      target.handle(
+        new Request("http://localhost/api/background/drain", {
+          method: "POST",
+          headers: { authorization: `Bearer ${cronSecret}` },
+        }),
+      );
+
+    const demoCaseIds = async () =>
+      (
+        await db
+          .select({ id: offboardingCases.id })
+          .from(offboardingCases)
+          .where(eq(offboardingCases.orgId, demoOrgId))
+      ).map((row) => row.id);
+
+    beforeEach(async () => {
+      await repos.demoOrganization.clear();
+      await db.delete(organizations).where(eq(organizations.id, demoOrgId));
+    });
+
+    it("creates the demo organization on the first drain and leaves it alone the rest of the day", async () => {
+      await drain();
+
+      const first = await demoCaseIds();
+
+      expect(first.length).toBeGreaterThan(0);
+
+      await drain();
+
+      expect(await demoCaseIds()).toEqual(first);
+    });
+
+    it("keeps draining when the demo reset fails", async () => {
+      const logged = vi.spyOn(console, "error");
+
+      const failing = createApp(
+        webOrigin,
+        {
+          ...repos,
+          demoOrganization: {
+            ...repos.demoOrganization,
+            reset: () => Promise.reject(new Error("down")),
+          },
+        },
+        appOptions,
+      );
+
+      const res = await drain(failing);
+
+      expect(res.status).toBe(200);
+      expect(logged.mock.calls).toContainEqual([
+        "demo organization reset failed",
+        { name: "Error", message: "down" },
+      ]);
+      logged.mockRestore();
+    });
+  });
+
   it("allows the web and landing origins and no other", async () => {
     const allowed = (target: typeof app, origin: string) =>
       target
@@ -13613,15 +13675,33 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     });
 
     it("rejects a reserved slug", async () => {
-      const response = await signup({
-        orgName: "Acme",
-        slug: "admin",
-        adminName: "Ada",
-        adminEmail: `${randomUUID()}@example.com`,
-      });
+      await repos.demoOrganization.clear();
+      await db.delete(organizations).where(eq(organizations.id, demoOrgId));
 
-      expect(response.status).toBe(409);
-      expect(await response.json()).toEqual({ error: "Slug already in use", code: "slug-taken" });
+      const [squatter] = await db
+        .select({ id: organizations.id })
+        .from(organizations)
+        .where(eq(organizations.slug, "offboard-demo"));
+
+      if (squatter) {
+        await db.delete(teamMembers).where(eq(teamMembers.orgId, squatter.id));
+        await db.delete(organizations).where(eq(organizations.id, squatter.id));
+      }
+
+      for (const slug of ["admin", "offboard-demo"]) {
+        const response = await signup({
+          orgName: "Acme",
+          slug,
+          adminName: "Ada",
+          adminEmail: `${randomUUID()}@example.com`,
+        });
+
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+          error: "Slug already in use",
+          code: "slug-taken",
+        });
+      }
     });
 
     it("rejects an invalid slug and missing fields", async () => {

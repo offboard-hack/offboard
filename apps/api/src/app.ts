@@ -538,7 +538,16 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
     }
   }
 
+  async function resetDemoOrganization() {
+    const today = saoPauloDate(new Date());
+
+    if ((await repos.demoOrganization.lastResetDay()) !== today) {
+      await repos.demoOrganization.reset(today);
+    }
+  }
+
   async function beforeDrain() {
+    await resetDemoOrganization().catch(logFailure("demo organization reset failed"));
     await sweepExpiredCopays();
     await repos.aiApply.sweepStale(new Date()).catch(logFailure("AI application sweep failed"));
     await scheduleSources();
