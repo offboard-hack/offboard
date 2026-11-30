@@ -10,6 +10,7 @@ import { Resend } from "resend";
 import { z } from "zod";
 import type { RuleContext } from "../../shared/rule-dispatch.js";
 import { postSlackMessage } from "../../shared/slack.js";
+import { demoOrgId } from "@offboard/access";
 
 export type { RuleContext };
 
@@ -49,6 +50,8 @@ export type EngineRepos = {
 };
 
 export const MAX_CHAIN_DEPTH = 3;
+
+const outboundActions = new Set(["slack", "email", "webhook"]);
 
 const taskStatus = z.enum(["todo", "in_progress", "done"]);
 
@@ -275,6 +278,8 @@ async function runAction(
   repos: EngineRepos,
   depth: number,
 ) {
+  if (context.orgId === demoOrgId && outboundActions.has(String(action.type))) return succeed();
+
   switch (action.type) {
     case "update_task":
       return updateTask(action, context, repos, depth);
