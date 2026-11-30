@@ -8,7 +8,6 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -53,11 +52,6 @@ export function ImportModal({ children }: { children: ReactNode }) {
             {children}
           </Suspense>
         </DialogBody>
-        <DialogFooter className="sm:justify-start">
-          <p className="text-muted-foreground">
-            Os desligamentos não são cadastrados nesta revisão.
-          </p>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
