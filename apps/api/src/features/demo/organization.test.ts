@@ -7,6 +7,7 @@ import {
   demoOrgId,
   demoProfileCase,
   demoResume,
+  seedPlans,
   shiftDate,
 } from "@offboard/db/demo-fixture";
 import {
@@ -18,7 +19,9 @@ import {
   jobs,
   offboardingCases,
   organizations,
+  plans,
   resumes,
+  subscriptions,
   talentPreferences,
   talentProfiles,
   tasks,
@@ -76,6 +79,7 @@ describe.skipIf(!url)("demo organization", () => {
         new URL("../../../../../packages/db/drizzle", import.meta.url),
       ),
     });
+    await db.insert(plans).values(seedPlans).onConflictDoNothing({ target: plans.slug });
   });
 
   beforeEach(async () => {
@@ -211,6 +215,38 @@ describe.skipIf(!url)("demo organization", () => {
     expect(await db.select().from(equipment).where(eq(equipment.orgId, otherOrgId))).toHaveLength(
       1,
     );
+  });
+
+  it("subscribes to the demo plan and never adds plans to the catalog", async () => {
+    await repo.reset("2026-12-01");
+
+    const [subscription] = await db
+      .select({ slug: plans.slug })
+      .from(subscriptions)
+      .innerJoin(plans, eq(plans.id, subscriptions.planId))
+      .where(eq(subscriptions.orgId, demoOrgId));
+
+    expect(subscription).toEqual({ slug: "platinum-premium" });
+
+    await db
+      .update(plans)
+      .set({ slug: "platinum-premium-renamed" })
+      .where(eq(plans.slug, "platinum-premium"));
+
+    try {
+      await repo.reset("2026-12-02");
+
+      expect(await db.select().from(plans).where(eq(plans.slug, "platinum-premium"))).toEqual([]);
+      expect(
+        await db.select().from(subscriptions).where(eq(subscriptions.orgId, demoOrgId)),
+      ).toEqual([]);
+    } finally {
+      await repo.clear();
+      await db
+        .update(plans)
+        .set({ slug: "platinum-premium" })
+        .where(eq(plans.slug, "platinum-premium-renamed"));
+    }
   });
 
   it("creates no applications when the catalog has no open jobs", async () => {

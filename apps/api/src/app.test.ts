@@ -38,6 +38,7 @@ import {
   llmUsage,
   offboardingCases,
   organizations,
+  teamMembers,
   plans,
   publicPageDailyViews,
   publicPages,
@@ -13674,15 +13675,33 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     });
 
     it("rejects a reserved slug", async () => {
-      const response = await signup({
-        orgName: "Acme",
-        slug: "admin",
-        adminName: "Ada",
-        adminEmail: `${randomUUID()}@example.com`,
-      });
+      await repos.demoOrganization.clear();
+      await db.delete(organizations).where(eq(organizations.id, demoOrgId));
 
-      expect(response.status).toBe(409);
-      expect(await response.json()).toEqual({ error: "Slug already in use", code: "slug-taken" });
+      const [squatter] = await db
+        .select({ id: organizations.id })
+        .from(organizations)
+        .where(eq(organizations.slug, "offboard-demo"));
+
+      if (squatter) {
+        await db.delete(teamMembers).where(eq(teamMembers.orgId, squatter.id));
+        await db.delete(organizations).where(eq(organizations.id, squatter.id));
+      }
+
+      for (const slug of ["admin", "offboard-demo"]) {
+        const response = await signup({
+          orgName: "Acme",
+          slug,
+          adminName: "Ada",
+          adminEmail: `${randomUUID()}@example.com`,
+        });
+
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+          error: "Slug already in use",
+          code: "slug-taken",
+        });
+      }
     });
 
     it("rejects an invalid slug and missing fields", async () => {

@@ -17,7 +17,6 @@ import {
   demoResume,
   publicToken,
   seedIntegrations,
-  seedPlans,
   shiftDate,
 } from "@offboard/db/demo-fixture";
 import {
@@ -257,9 +256,9 @@ async function insertProfile(tx: Transaction, caseId: string, today: string) {
 }
 
 async function insertBilling(tx: Transaction, today: string) {
-  await tx.insert(plans).values(seedPlans).onConflictDoNothing({ target: plans.slug });
-
   const [plan] = await tx.select({ id: plans.id }).from(plans).where(eq(plans.slug, demoPlanSlug));
+
+  if (!plan) return;
 
   await tx.insert(subscriptions).values({
     orgId: demoOrgId,
