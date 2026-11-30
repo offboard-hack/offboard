@@ -12,7 +12,6 @@ export const importStyles = {
   detail: "text-sm wrap-anywhere text-muted-foreground",
   fullName: "text-sm font-medium wrap-anywhere",
   fileText: "grid min-w-0 gap-1",
-  privacy: "border-t pt-3 text-sm text-muted-foreground",
   icon: "grid size-8 shrink-0 place-items-center text-primary",
   fileRow: "flex min-w-0 items-center gap-2 py-2",
   guide: "grid min-w-0 justify-items-start gap-3 border-t pt-3",

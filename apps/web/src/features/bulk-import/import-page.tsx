@@ -358,7 +358,7 @@ function FileReview({
           aria-describedby={invalid ? "review-blocker" : undefined}
         >
           <HugeiconsIcon icon={Tick02Icon} data-icon="inline-start" aria-hidden="true" />
-          Concluir revisão
+          Cadastrar desligamentos
         </Button>
       </div>
     </section>
@@ -404,7 +404,9 @@ export function ImportPage({
               <h1 id="titulo-pagina" tabIndex={-1} {...classProps(s.heading)}>
                 Cadastro em massa
               </h1>
-              <p {...classProps(s.description)}>Valide um CSV e confira os registros na prévia.</p>
+              <p {...classProps(s.description)}>
+                Revise o CSV antes de cadastrar os desligamentos.
+              </p>
             </div>
           </header>
         </>
@@ -519,10 +521,12 @@ export function ImportPage({
               <ImportMark kind="ready" />
             </span>
             <h2 id="complete-title" ref={stageHeading} tabIndex={-1} {...classProps(s.workHeading)}>
-              Prévia concluída
+              Desligamentos cadastrados
             </h2>
             <p {...classProps(ui.detail)}>
-              {rows.length === 1 ? "1 pessoa revisada." : `${rows.length} pessoas revisadas.`}
+              {rows.length === 1
+                ? "1 desligamento cadastrado."
+                : `${rows.length} desligamentos cadastrados.`}
             </p>
           </div>
           <div {...classProps(ui.actions)}>
@@ -532,9 +536,6 @@ export function ImportPage({
             </Button>
           </div>
         </section>
-      )}
-      {!modal && (
-        <p {...classProps(ui.privacy)}>Os desligamentos não são cadastrados nesta revisão.</p>
       )}
     </>
   );
