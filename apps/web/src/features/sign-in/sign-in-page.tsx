@@ -1,6 +1,6 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { notifySessionChange } from "@/shared/lib/session-change";
 import { CodeSignIn } from "@/shared/ui/code-sign-in";
 import { Button } from "@/shared/ui/shadcn/button";
@@ -38,6 +38,7 @@ async function verifyMemberCode(email: string, otp: string) {
 
 function DemoSignIn({ auto, onSignedIn }: { auto: boolean; onSignedIn: () => void }) {
   const hydrated = useHydrated();
+  const started = useRef(false);
 
   const demo = useMutation({
     mutationFn: () => signInAsDemo({ request: requestMemberCode, verify: verifyMemberCode }),
@@ -57,7 +58,10 @@ function DemoSignIn({ auto, onSignedIn }: { auto: boolean; onSignedIn: () => voi
         disabled={!hydrated || demo.isPending}
         onClick={() => mutate()}
         ref={(node) => {
-          if (node && auto && demo.isIdle) mutate();
+          if (!node || !auto || started.current) return;
+
+          started.current = true;
+          mutate();
         }}
       >
         {demo.isPending ? <Spinner aria-hidden="true" /> : null}

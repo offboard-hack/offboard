@@ -25,6 +25,7 @@ export function PortalLayout({
   focusOnSearch = false,
   sidebarDescription,
   onMainMount,
+  banner,
 }: {
   children: ReactNode;
   navigation: ReactNode;
@@ -34,6 +35,7 @@ export function PortalLayout({
   focusOnSearch?: boolean;
   sidebarDescription?: string;
   onMainMount?: () => () => void;
+  banner?: ReactNode;
 }) {
   const mainRef = usePortalMainFocus(focusOnSearch, onMainMount);
 
@@ -68,6 +70,7 @@ export function PortalLayout({
           <img src={icon} alt="Offboard" className="size-6 shrink-0 md:hidden" />
           <span className="text-sm font-medium">{workspaceName}</span>
         </header>
+        {banner}
         <div
           className={
             fullWidth

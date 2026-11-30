@@ -1,3 +1,5 @@
+import { demoOrgId } from "@offboard/access";
+import { DemoBanner } from "./demo-banner";
 import { classProps } from "../shared/lib/class-props";
 import { Button } from "../shared/ui/button";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
@@ -72,6 +74,7 @@ export function Portal() {
     <PortalLayout
       fullWidth={fullWidth}
       workspaceName={principal.orgName}
+      banner={principal.orgId === demoOrgId ? <DemoBanner /> : undefined}
       accountMenu={<PortalSidebarUser principal={principal} />}
       navigation={
         <PortalNavigation principal={principal} detailActive={caseActive || importActive} />
