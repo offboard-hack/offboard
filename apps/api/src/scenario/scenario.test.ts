@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@offboard/db/client";
 import {
-  actionConfigs,
   authRateLimit,
   authUser,
   benefitAssignments,
@@ -137,7 +136,6 @@ describe.skipIf(!url)("scenario runner against the in-process API", () => {
     await db.delete(jobs).where(inArray(jobs.sourceKey, ["scenario-co:1001", "scenario-co:1002"]));
 
     if (ids.length > 0) {
-      await db.delete(actionConfigs).where(inArray(actionConfigs.orgId, ids));
       await db.delete(integrations).where(inArray(integrations.orgId, ids));
       await db.delete(subscriptions).where(inArray(subscriptions.orgId, ids));
       await db.delete(talentProfiles).where(inArray(talentProfiles.orgId, ids));
