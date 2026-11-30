@@ -22,10 +22,9 @@ export function portalAccess(auth: PortalAuth, webOrigin: string) {
         const ability = demo ? createDemoAbility() : createPortalAbility(access.principal.role);
         const isRead = request.method === "GET" || request.method === "HEAD";
 
-        if (
-          !ability.can(...permission) ||
-          (!isRead && request.headers.get("origin") !== webOrigin)
-        ) {
+        const allowed = ability.can(...permission) || (demo && isRead);
+
+        if (!allowed || (!isRead && request.headers.get("origin") !== webOrigin)) {
           return status(
             403,
             demo ? { error: "Indisponível na conta demo", code: "demo" } : { error: "Forbidden" },

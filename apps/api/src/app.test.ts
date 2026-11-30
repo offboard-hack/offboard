@@ -8506,7 +8506,13 @@ describe.skipIf(!url)("api", () => {
     }
 
     it("lets the demo member read every portal area", async () => {
-      for (const path of ["/team", "/integrations", "/automation-rules"]) {
+      for (const path of [
+        "/team",
+        "/integrations",
+        "/automation-rules",
+        "/checklist-model",
+        "/billing/invoices",
+      ]) {
         expect((await asDemo(path)).status, path).toBe(200);
       }
     });
@@ -8617,6 +8623,7 @@ describe.skipIf(!url)("api", () => {
         ["/team", "POST", { name: "Ana", email: "ana@example.com", role: "rh" }],
         ["/integrations/E-mail", "PUT", { status: "disconnected" }],
         ["/billing/checkout", "POST", { planSlug: "gold" }],
+        ["/checklist-model", "PUT", { revision: 0, steps: [], knownRowIds: [] }],
         [`/employee-access/${caseId}/invite`, "POST", undefined],
         [
           `/offboardings/${caseId}/talent-access`,
