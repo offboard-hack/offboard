@@ -1,0 +1,23 @@
+# Offboard
+
+> Offboard is a Brazilian HR platform (pages in Portuguese, pt-BR) for employee offboarding and career transition. HR runs each departure as a checklist with deadlines, equipment returns through Correios and an exit survey. The departing employee gets a portal with their departure agenda, a scored résumé with AI suggestions, matched job openings and an application tracker.
+
+Anyone can try the product without an account through a shared demo company that resets to its original data every day. Actions that reach the outside world or cost money (invites, integrations, billing, AI Apply, public pages, account deletion) are refused in the demo.
+
+## Try it
+
+- [Landing page](https://off-board.xyz/): what the product offers, a natural-language search over 48 fictional profiles, and the demo button.
+- [Demo HR portal](https://app.off-board.xyz/entrar?demo=1): signs in automatically as the demo HR admin (`demo@off-board.xyz`, code `246810`) of "Empresa Demo".
+- Demo collaborator: from the demo HR portal, "Ver como colaborador" opens the portal of Marina Lopes. To sign in directly, use `colaborador.demo@off-board.xyz` with code `246810` at [/colaborador/entrar](https://app.off-board.xyz/colaborador/entrar).
+
+## Pages
+
+- [HR sign-in](https://app.off-board.xyz/entrar): e-mailed one-time code.
+- [Create an organization](https://app.off-board.xyz/cadastro): self-serve signup for a new company.
+- [Collaborator sign-in](https://app.off-board.xyz/colaborador/entrar): for employees invited by their HR.
+- [Candidate search](https://app.off-board.xyz/busca-candidato): public search over people who opted in to be found; contact requests are confirmed by e-mail.
+
+## Public API
+
+- `GET https://app.off-board.xyz/api/demo/search?q=<text>`: semantic search over the fictional demo profiles. Limited to 30 searches per visitor and 2,000 in total per day. Returns a JSON array of profile cards.
+- `GET https://app.off-board.xyz/api/health`: returns `{"status":"ok"}`.
