@@ -16,6 +16,7 @@ import {
   authUser,
   employeeAccess,
   equipment,
+  integrations,
   jobs,
   offboardingCases,
   organizations,
@@ -140,6 +141,18 @@ describe.skipIf(!url)("demo organization", () => {
 
     const demoTasks = await db.select().from(tasks).where(eq(tasks.orgId, demoOrgId));
     expect(demoTasks.length).toBe(demoCases.reduce((sum, item) => sum + item.tasks.length, 0));
+  });
+
+  it("keeps the paid Correios lookup off in the demo organization", async () => {
+    await repo.reset("2026-12-01");
+
+    const rows = await db
+      .select({ name: integrations.name, status: integrations.status })
+      .from(integrations)
+      .where(eq(integrations.orgId, demoOrgId));
+
+    expect(rows).toContainEqual({ name: "Transportadora::Correios", status: "disconnected" });
+    expect(rows).toContainEqual({ name: "E-mail", status: "connected" });
   });
 
   it("puts edits back and leaves other organizations alone", async () => {

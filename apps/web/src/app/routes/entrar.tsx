@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { SignInPage } from "@/features/sign-in/sign-in-page";
+import { getApiClient } from "@/shared/lib/api-client";
 
 export const Route = createFileRoute("/entrar")({
   validateSearch: z.object({
@@ -12,6 +13,13 @@ export const Route = createFileRoute("/entrar")({
       .optional()
       .catch(undefined),
   }),
+  beforeLoad: async ({ search }) => {
+    if (search.demo === undefined) return;
+
+    const { status } = await getApiClient().api.session.get();
+
+    if (status === 200) throw redirect({ to: "/desligamentos", replace: true });
+  },
   head: () => ({
     meta: [{ title: "Entrar · Offboard" }, { name: "referrer", content: "no-referrer" }],
   }),

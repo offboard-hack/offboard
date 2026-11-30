@@ -411,7 +411,15 @@ export function createAuth({
         emailOTP({
           expiresIn: codeLifetimeSeconds,
           allowedAttempts: 3,
-          generateOTP: ({ email }) => (email === demoMemberEmail ? demoSignInCode : undefined),
+          generateOTP: ({ email }) => {
+            const scope = codeScope.getStore();
+
+            return scope?.audience === "member" &&
+              scope.member?.orgId === demoOrgId &&
+              email === demoMemberEmail
+              ? demoSignInCode
+              : undefined;
+          },
           storeOTP: {
             async hash(otp) {
               const scope = codeScope.getStore();

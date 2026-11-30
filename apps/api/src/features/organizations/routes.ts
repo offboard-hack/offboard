@@ -1,3 +1,4 @@
+import { demoMemberEmail } from "@offboard/access";
 import { Elysia, t } from "elysia";
 import type { OrganizationsRepository } from "./repository.js";
 
@@ -24,6 +25,9 @@ export function organizationsRoutes(repos: OrganizationsRepository) {
     async ({ body, set, status }) => {
       if (reservedSlugs.has(body.slug))
         return status(409, { error: "Slug already in use", code: "slug-taken" });
+
+      if (body.adminEmail.trim().toLowerCase() === demoMemberEmail)
+        return status(409, { error: "Email already in use", code: "email-in-use" });
 
       const result = await repos.createOrgWithAdmin(
         body.orgName,

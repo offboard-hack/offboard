@@ -55,4 +55,8 @@ export { applicationStages } from "./application.fixture.ts";
 
 export { publicToken } from "./public-page.fixture.ts";
 
-export { seedIntegrations, seedPlans };
+export const demoIntegrations = seedIntegrations.map((item) =>
+  item.name === "Transportadora::Correios" ? { ...item, status: "disconnected" as const } : item,
+);
+
+export { seedPlans };
