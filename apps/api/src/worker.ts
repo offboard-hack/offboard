@@ -30,6 +30,7 @@ const runtimeConfig = z.object({
   BROWSERBASE_API_KEY: z.string().min(1).optional(),
   BROWSERBASE_PROJECT_ID: z.string().min(1).optional(),
   PUBLIC_PAGE_ORIGIN: z.string().min(1).optional(),
+  LANDING_ORIGIN: z.url().optional(),
   BACKOFFICE_STAFF_EMAILS: z.string().optional(),
   TRACKING_API_KEY: z.string().min(1).optional(),
   TRACKING_BASE_URL: z.string().min(1).optional(),
@@ -108,6 +109,7 @@ export function createWorkerApi(
         ? turnstile(config.data.TURNSTILE_SITE_KEY, config.data.TURNSTILE_SECRET_KEY)
         : undefined,
     publicPageOrigin: config.data.PUBLIC_PAGE_ORIGIN,
+    landingOrigin: config.data.LANDING_ORIGIN,
     browserbase: browserbaseConfig(
       config.data.BROWSERBASE_API_KEY,
       config.data.BROWSERBASE_PROJECT_ID,

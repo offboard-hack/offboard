@@ -153,6 +153,7 @@ const appOptions = {
   secretKey: "integration-secret-key-for-tests-0001",
   catalog: [],
   runInBackground: () => undefined,
+  landingOrigin: "https://landing.example",
 };
 
 function vectorAt(offset: number) {
@@ -8467,6 +8468,20 @@ describe.skipIf(!url)("api", () => {
     const res = await call("/health");
 
     expect(await res.json()).toEqual({ status: "ok" });
+  });
+
+  it("allows the web and landing origins and no other", async () => {
+    const allowed = (target: typeof app, origin: string) =>
+      target
+        .handle(new Request("http://localhost/api/health", { headers: { origin } }))
+        .then((res) => res.headers.get("access-control-allow-origin"));
+
+    const withoutLanding = createApp(webOrigin, repos, { ...appOptions, landingOrigin: undefined });
+
+    expect(await allowed(app, webOrigin)).toBe(webOrigin);
+    expect(await allowed(app, "https://landing.example")).toBe("https://landing.example");
+    expect(await allowed(app, "https://elsewhere.example")).toBeNull();
+    expect(await allowed(withoutLanding, "https://landing.example")).toBeNull();
   });
 
   it("forwards magic link requests through the API prefix without consuming the body", async () => {

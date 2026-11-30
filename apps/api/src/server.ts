@@ -48,6 +48,7 @@ createApp(origin, repos, {
   generateStructured: aiModel ? createGenerateStructured(aiModel) : undefined,
   storage: process.env.RESUME_STORAGE_DIR ? diskStorage(process.env.RESUME_STORAGE_DIR) : undefined,
   publicPageOrigin: process.env.PUBLIC_PAGE_ORIGIN,
+  landingOrigin: process.env.LANDING_ORIGIN,
 }).listen({
   hostname: config.API_HOST,
   reusePort: false,

@@ -121,6 +121,7 @@ type AppOptions = {
   storage?: ObjectStorage;
   runInBackground?: (task: () => Promise<void>) => void;
   publicPageOrigin?: string;
+  landingOrigin?: string;
   browserbase?: { apiKey: string; projectId: string };
   rerank?: Rerank;
 };
@@ -568,7 +569,12 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
   }
 
   return new Elysia({ adapter: options.adapter, prefix: "/api" })
-    .use(cors({ origin: webOrigin, credentials: false }))
+    .use(
+      cors({
+        origin: [webOrigin, options.landingOrigin].filter((origin) => origin !== undefined),
+        credentials: false,
+      }),
+    )
     .onError(({ code, error, status }) => {
       if (elysiaCodes.has(code) || error instanceof ElysiaCustomStatusResponse) return undefined;
 
