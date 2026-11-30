@@ -2,6 +2,21 @@
 
 HR platform for employee offboarding, career transition, and benefit management.
 
+## Try it
+
+Open [off-board.xyz](https://off-board.xyz) and click **Testar com a conta demo**. You land in the HR portal of **Empresa Demo**, already filled with offboardings, equipment, feedback and a team. From the banner at the top, **Ver como colaborador** opens the portal of Marina Lopes, a departing employee with a scored résumé, AI suggestions, job preferences and applications.
+
+Everyone shares the same demo company. It goes back to its original data once a day, so feel free to create and edit anything.
+
+| Who          | E-mail                           | Code     |
+| ------------ | -------------------------------- | -------- |
+| HR (admin)   | `demo@off-board.xyz`             | `246810` |
+| Collaborator | `colaborador.demo@off-board.xyz` | `246810` |
+
+The buttons enter the code for you. Typing it on `/entrar` or `/colaborador/entrar` works too.
+
+Blocked in the demo, because they reach the outside world or cost money: inviting people, team changes, integrations and automations, billing and checkout, AI Apply, deleting the account, and publishing a public résumé page or joining the public candidate search. Automation e-mails, Slack messages and webhooks run as no-ops, and no sign-in code is ever e-mailed to a demo address.
+
 ## Stack
 
 | Layer                | Technology                                                                    |
@@ -114,7 +129,21 @@ npm run generate -w @offboard/db
 npm run migrate -w @offboard/db
 ```
 
-**Seed** populates the database with a demo organization, plans, users, and sample offboarding cases. It is idempotent.
+**Seed** (`npm run seed -w @offboard/db`) wipes and refills the local database with the `Default` organization, plans, users, sample offboarding cases, talent profiles, résumés and jobs. Never run it against production.
+
+## Demo account
+
+The public demo is a separate organization, `Empresa Demo` (id `00000000-0000-4000-8000-00000000de00`, slug `offboard-demo`).
+
+- **Data.** `apps/api/src/features/demo/organization.ts` deletes every row of that organization and recreates it from the dev fixtures in `packages/db/src/demo.fixture.ts`. Dates are shifted so the fixtures always look current. Colleagues use `@demo.off-board.xyz` addresses, so they never collide with real people. Applications point at the newest open jobs already in the catalog; the reset never writes to `plans` or `jobs`.
+- **Reset.** The 5-minute background drain resets the organization once per São Paulo day. The local API server resets it on start.
+- **Sign-in.** `generateOTP` in `apps/api/src/features/auth/auth.ts` returns the fixed code only for the demo HR address in the member audience and the demo collaborator address in the employee audience, and only while that member or grant belongs to the demo organization. Codes for demo-organization addresses are never e-mailed, and the demo addresses are exempt from the per-e-mail code cap. better-auth's per-IP limit (3 code requests per minute) still applies.
+- **HR restrictions.** The demo member is `admin`, so every page renders, but `portalAccess` (`apps/api/src/shared/access.ts`) swaps in `createDemoAbility()` from `@offboard/access`: read everything, create and update offboardings. Anything else answers `403 { "error": "Indisponível na conta demo", "code": "demo" }`. `inviteEmployee` never sends for the demo organization, and the demo collaborator's e-mail cannot be moved off its case.
+- **Collaborator restrictions.** `talentAccess` (`apps/api/src/shared/talent-access.ts`) refuses AI Apply (create, confirm, run), plan checkout, co-pay and cancel, `DELETE /me`, search consent, `POST /me/resume/read` and `PATCH /me/page` for demo profiles. Paths are matched with trailing slashes removed.
+- **Reserved values.** Signup refuses the `offboard-demo` slug and the `demo@off-board.xyz` admin e-mail. No team can add a demo address, and the reset takes the collaborator address back from any other organization.
+- **Web.** `/entrar?demo=1` signs in automatically unless a session already exists. The landing links point there. `apps/web/src/app/demo-banner.tsx` shows the banner and the collaborator button.
+
+Known limits: the demo profile shares one daily LLM quota, so one heavy visitor can use it up for everyone until the next reset. Testers behind a single IP share better-auth's code limit.
 
 ## Testing
 
