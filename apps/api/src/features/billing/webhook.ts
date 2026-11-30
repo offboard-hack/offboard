@@ -729,7 +729,7 @@ export async function applyWebhookEvent(
     if (await repos.getInvoiceByBillingId(orgId, billingId)) return;
 
     const invoice = await openInvoice(repos, orgId, subscription.id, amount);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = saoPauloDate(new Date());
 
     await repos.updateInvoiceStatus(orgId, invoice.id, "paid", billingId, new Date());
     await repos.updateSubscription(orgId, subscription.id, {
