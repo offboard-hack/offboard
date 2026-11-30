@@ -30,12 +30,22 @@ export function createTeamRepository(db: Database) {
   }
 
   async function deleteTeamMember(orgId: string, id: string) {
-    const rows = await db
-      .delete(teamMembers)
-      .where(and(eq(teamMembers.id, id), eq(teamMembers.orgId, orgId)))
-      .returning({ id: teamMembers.id });
+    return db.transaction(async (tx) => {
+      const admins = await tx
+        .select({ id: teamMembers.id })
+        .from(teamMembers)
+        .where(and(eq(teamMembers.orgId, orgId), eq(teamMembers.role, "admin")))
+        .for("update");
 
-    return rows.length > 0;
+      if (admins.length === 1 && admins[0].id === id) return "last-admin" as const;
+
+      const rows = await tx
+        .delete(teamMembers)
+        .where(and(eq(teamMembers.id, id), eq(teamMembers.orgId, orgId)))
+        .returning({ id: teamMembers.id });
+
+      return rows.length > 0;
+    });
   }
 
   async function updateTeamMemberRole(

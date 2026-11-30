@@ -42,6 +42,8 @@ export function teamRoutes(repos: TeamRepository, access: PortalAccessPlugin) {
       async ({ params, principal, status }) => {
         const removed = await repos.deleteTeamMember(principal.orgId, params.id);
 
+        if (removed === "last-admin") return status(422, { error: "Cannot remove the last admin" });
+
         return removed
           ? new Response(null, { status: 204 })
           : status(404, { error: "Team member not found" });
@@ -49,7 +51,7 @@ export function teamRoutes(repos: TeamRepository, access: PortalAccessPlugin) {
       {
         permit: ["manage", "Team"],
         params: t.Object({ id: t.String({ format: "uuid" }) }),
-        response: { 204: t.Void(), 404: errorResponse },
+        response: { 204: t.Void(), 404: errorResponse, 422: errorResponse },
       },
     )
     .patch(

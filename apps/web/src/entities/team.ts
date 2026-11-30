@@ -28,10 +28,18 @@ export async function createTeamMember(member: NewTeamMember) {
   if (error) throw new Error("Failed to create team member");
 }
 
+export class LastAdminError extends Error {
+  constructor() {
+    super("Cannot remove the last admin");
+  }
+}
+
 export async function deleteTeamMember(id: string) {
   const { error } = await getApiClient()
     .api.team({ id: encodeURIComponent(id) })
     .delete();
+
+  if (error?.status === 422) throw new LastAdminError();
 
   if (error) throw new Error("Failed to delete team member");
 }
