@@ -1,3 +1,4 @@
+import { demoOrgId } from "@offboard/access";
 import { Elysia } from "elysia";
 import type { PortalAuth } from "./portal-auth.js";
 import {
@@ -11,6 +12,24 @@ import { saoPauloDate } from "./sao-paulo-date.js";
 import type { TalentProfile } from "./talent-profile.js";
 
 const collaboratorEntitlement: Entitlement = { kind: "sponsored", until: null };
+
+const demoRefusal = { error: "Indisponível na conta demo", code: "demo" };
+
+const demoRefused = [
+  /^POST \/api\/me\/jobs\/[^/]+\/ai-apply$/,
+  /^POST \/api\/me\/ai-applications\/[^/]+\/(confirm|run)$/,
+  /^POST \/api\/me\/plan\/(checkout|copay-checkout|copay-cancel|cancel)$/,
+  /^DELETE \/api\/me$/,
+  /^PUT \/api\/me\/search-consent$/,
+  /^POST \/api\/me\/resume\/read$/,
+  /^PATCH \/api\/me\/page$/,
+];
+
+function refusedInDemo(me: TalentProfile, request: Request) {
+  const route = `${request.method} ${new URL(request.url).pathname.replace(/\/+$/, "")}`;
+
+  return me.orgId === demoOrgId && demoRefused.some((pattern) => pattern.test(route));
+}
 
 export function talentAccess(deps: {
   auth: PortalAuth;
@@ -47,6 +66,8 @@ export function talentAccess(deps: {
 
           if (me === "email_taken") return status(403, { error: "Email already in use" });
 
+          if (refusedInDemo(me, request)) return status(403, demoRefusal);
+
           await deps.collaboratorBridged?.(me, collaborator.caseId, now());
 
           return { me, entitlement: collaboratorEntitlement };
@@ -65,6 +86,8 @@ export function talentAccess(deps: {
         const me = await deps.talent.findById(access.profile.id);
 
         if (!me) return status(403, { error: "Forbidden" });
+
+        if (refusedInDemo(me, request)) return status(403, demoRefusal);
 
         const at = now();
 

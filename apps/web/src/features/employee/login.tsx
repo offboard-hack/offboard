@@ -2,7 +2,7 @@ import { notifySessionChange } from "@/shared/lib/session-change";
 import { CodeSignIn } from "@/shared/ui/code-sign-in";
 import { employeeAuth, requestEmployeeCode } from "./auth";
 
-async function verifyEmployeeCode(email: string, otp: string) {
+export async function verifyEmployeeCode(email: string, otp: string) {
   try {
     const { error } = await employeeAuth.signIn.emailOtp({ email, otp });
 

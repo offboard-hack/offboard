@@ -12,7 +12,7 @@ import {
   organizations,
   teamMembers,
 } from "@offboard/db/schema";
-import { demoMemberEmail, demoOrgId, demoSignInCode } from "@offboard/access";
+import { demoEmployeeEmail, demoMemberEmail, demoOrgId, demoSignInCode } from "@offboard/access";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -33,6 +33,7 @@ const codeRequestPath = "/email-otp/send-verification-otp";
 const codeSignInPath = "/sign-in/email-otp";
 const codeLifetimeSeconds = 10 * 60;
 const codeRequestsPerEmail = 5;
+const demoAddresses = new Set([demoMemberEmail, demoEmployeeEmail]);
 const codeRequestWindowMs = 15 * 60 * 1000;
 const signInPath = `${authPath}/sign-in/magic-link`;
 
@@ -260,7 +261,7 @@ export function createAuth({
         .catch(() => undefined),
     );
 
-    if (!body.success || body.data.email === demoMemberEmail) return false;
+    if (!body.success || demoAddresses.has(body.data.email)) return false;
 
     const key = `offboard:code-email:${createHmac("sha256", secret).update(body.data.email).digest("hex")}`;
     const now = Date.now();
@@ -414,11 +415,17 @@ export function createAuth({
           generateOTP: ({ email }) => {
             const scope = codeScope.getStore();
 
-            return scope?.audience === "member" &&
+            const demoMember =
+              scope?.audience === "member" &&
               scope.member?.orgId === demoOrgId &&
-              email === demoMemberEmail
-              ? demoSignInCode
-              : undefined;
+              email === demoMemberEmail;
+
+            const demoCollaborator =
+              scope?.audience === "employee" &&
+              scope.grant?.orgId === demoOrgId &&
+              email === demoEmployeeEmail;
+
+            return demoMember || demoCollaborator ? demoSignInCode : undefined;
           },
           storeOTP: {
             async hash(otp) {

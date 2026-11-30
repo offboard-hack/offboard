@@ -54,4 +54,14 @@ describe("signInAsDemo", () => {
 
     expect(await signInAsDemo(client)).toBe("offline");
   });
+
+  it("signs in with the given demo address", async () => {
+    const { calls, client } = fakeClient([undefined]);
+
+    expect(await signInAsDemo(client, "colaborador.demo@off-board.xyz")).toBeUndefined();
+    expect(calls).toEqual([
+      "request colaborador.demo@off-board.xyz",
+      "verify colaborador.demo@off-board.xyz 246810",
+    ]);
+  });
 });

@@ -1,3 +1,4 @@
+import { demoEmployeeEmail, demoOrgId } from "@offboard/access";
 import {
   brazilTimezone,
   employeeAccessSchema,
@@ -303,6 +304,16 @@ export function employeeRoutes(
     .put(
       "/employee-access/:caseId",
       async ({ body, params, principal, status }) => {
+        if (
+          principal.orgId === demoOrgId &&
+          body.email?.trim().toLowerCase() !== demoEmployeeEmail
+        ) {
+          const current = await repo.readSettings(principal.orgId, params.caseId);
+
+          if (current?.email === demoEmployeeEmail)
+            return status(403, { error: "Indisponível na conta demo", code: "demo" });
+        }
+
         const result = await repo.saveSettings(principal.orgId, params.caseId, body);
 
         if (result === "missing-case") return status(404, { error: "Case not found" });
