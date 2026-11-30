@@ -106,7 +106,7 @@ export function talentRoutes(
         return toTalentAccess(created);
       },
       {
-        permit: ["update", "Offboarding"],
+        permit: ["create", "Invite"],
         params: caseParams,
         body: t.Object({ personalEmail, sponsoredUntil }),
         response: { 201: talentAccessResponse, 404: errorResponse, 409: errorResponse },
@@ -143,7 +143,7 @@ export function talentRoutes(
         return toTalentAccess(updated);
       },
       {
-        permit: ["update", "Offboarding"],
+        permit: ["create", "Invite"],
         params: caseParams,
         body: t.Object(
           { personalEmail: t.Optional(personalEmail), sponsoredUntil: t.Optional(sponsoredUntil) },

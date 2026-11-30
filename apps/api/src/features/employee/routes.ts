@@ -345,7 +345,7 @@ export function employeeRoutes(
       },
       {
         params: caseParams,
-        permit: ["update", "Offboarding"],
+        permit: ["create", "Invite"],
         response: {
           200: t.Object({ sent: t.Literal(true) }),
           404: errorResponse,

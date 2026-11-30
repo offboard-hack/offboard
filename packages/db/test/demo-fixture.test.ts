@@ -26,7 +26,7 @@ describe("demo fixtures", () => {
     expect(demoMembers[0]).toEqual({
       name: "Conta Demo",
       email: "demo@off-board.xyz",
-      role: "rh",
+      role: "admin",
     });
     expect(demoMembers.every((member) => member.email.endsWith("off-board.xyz"))).toBe(true);
     expect(demoCases.some((item) => item.name === demoProfileCase)).toBe(true);

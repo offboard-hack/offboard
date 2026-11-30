@@ -26,7 +26,7 @@ export function demoEmail(email: string) {
 }
 
 export const demoMembers: SeedTeamMember[] = [
-  { name: "Conta Demo", email: demoMemberEmail, role: "rh" },
+  { name: "Conta Demo", email: demoMemberEmail, role: "admin" },
   ...baseSeedTeamMembers.map((member) => ({ ...member, email: demoEmail(member.email) })),
 ];
 

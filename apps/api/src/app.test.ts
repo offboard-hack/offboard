@@ -289,6 +289,7 @@ describe.skipIf(!url)("api", () => {
     event_time?: number;
     personalEmail?: string;
     sponsoredUntil?: string;
+    planSlug?: string;
     botToken?: string;
     item?: string;
     tag?: string;
@@ -8473,6 +8474,89 @@ describe.skipIf(!url)("api", () => {
   });
 
   describe("demo organization", () => {
+    const demoRefusal = { error: "Indisponível na conta demo", code: "demo" };
+
+    const demoApp = createApp(webOrigin, repos, {
+      ...appOptions,
+      auth: { ...auth, resolveEmployee: async () => null },
+    });
+
+    function asDemo(
+      path: string,
+      method = "GET",
+      body?: Payload,
+      origin: string | null = webOrigin,
+    ) {
+      const headers = new Headers({
+        "content-type": "application/json",
+        "x-test-session": "admin",
+        "x-test-org-id": demoOrgId,
+      });
+
+      if (origin) headers.set("origin", origin);
+
+      return demoApp.handle(
+        new Request(`http://localhost/api${path}`, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+      );
+    }
+
+    it("lets the demo member read every portal area", async () => {
+      for (const path of ["/team", "/integrations", "/automation-rules"]) {
+        expect((await asDemo(path)).status, path).toBe(200);
+      }
+    });
+
+    it("still lets the demo member create an offboarding", async () => {
+      await drain();
+
+      const res = await asDemo("/offboardings", "POST", {
+        name: "Teste Demo",
+        role: "Dev",
+        department: "Eng",
+        deadline: "2026-12-20",
+        email: `${crypto.randomUUID()}@example.com`,
+      });
+
+      expect(res.status).toBe(201);
+    });
+
+    it("refuses team, integrations, billing and invites to the demo member with the demo message", async () => {
+      const caseId = crypto.randomUUID();
+
+      const refused = [
+        ["/team", "POST", { name: "Ana", email: "ana@example.com", role: "rh" }],
+        ["/integrations/E-mail", "PUT", { status: "disconnected" }],
+        ["/billing/checkout", "POST", { planSlug: "gold" }],
+        [`/employee-access/${caseId}/invite`, "POST", undefined],
+        [
+          `/offboardings/${caseId}/talent-access`,
+          "POST",
+          { personalEmail: "a@example.com", sponsoredUntil: "2027-01-01" },
+        ],
+      ] as const;
+
+      for (const [path, method, body] of refused) {
+        const res = await asDemo(path, method, body);
+
+        expect(res.status, path).toBe(403);
+        expect(await res.json(), path).toEqual(demoRefusal);
+      }
+
+      const scripted = await asDemo(
+        "/team",
+        "POST",
+        { name: "Ana", email: "ana@example.com", role: "rh" },
+        null,
+      );
+
+      expect(scripted.status).toBe(403);
+      expect(await scripted.json()).toEqual(demoRefusal);
+    });
+
     const drain = (target = app) =>
       target.handle(
         new Request("http://localhost/api/background/drain", {

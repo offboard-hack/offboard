@@ -111,7 +111,7 @@ describe.skipIf(!url)("demo organization", () => {
       .from(teamMembers)
       .where(eq(teamMembers.email, demoMemberEmail));
 
-    expect(member).toMatchObject({ orgId: demoOrgId, role: "rh" });
+    expect(member).toMatchObject({ orgId: demoOrgId, role: "admin" });
 
     const fixture = demoCases.find((item) => item.name === demoProfileCase);
     const created = await demoCase();
