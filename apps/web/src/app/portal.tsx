@@ -88,7 +88,7 @@ const navigationGroups: {
     to: keyof FileRoutesByTo;
     label: string;
     icon: string;
-    subject?: "Team" | "Integrations" | "Billing";
+    subject?: "Team" | "Integrations" | "Billing" | "ExitSurveys";
     action?: "read" | "manage";
   }[];
 }[] = [
@@ -120,6 +120,8 @@ const navigationGroups: {
       {
         to: "/resultados-e-feedback",
         label: "Resultados e feedback",
+        subject: "ExitSurveys",
+        action: "read",
         icon: "M4 4v16h16M8 15l4-4 3 2 5-6",
       },
     ],
