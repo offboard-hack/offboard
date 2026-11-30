@@ -32,6 +32,7 @@ export default defineConfig({
         "src/features/employee/return-status.ts",
         "src/features/candidate-search/format.ts",
         "src/features/candidate-search/contact-form.ts",
+        "src/features/sign-in/demo-sign-in.ts",
         "src/features/employee/feedback-wizard.ts",
         "src/features/transition-insights/feedback-view.ts",
       ],

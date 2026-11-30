@@ -9,6 +9,7 @@ import {
 } from "./features/automation-rules/engine.js";
 import { fireTaskStatusChanged, type FireRules } from "./shared/rule-dispatch.js";
 import { saoPauloDate } from "./shared/sao-paulo-date.js";
+import { demoOrgId } from "@offboard/access";
 import type { PortalAuth } from "./shared/portal-auth.js";
 import { employeeRoutes } from "./features/employee/routes.js";
 import { applicationsRoutes } from "./features/applications/routes.js";
@@ -166,6 +167,8 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
   };
 
   const inviteEmployee: InviteEmployee = async (orgId, caseId) => {
+    if (orgId === demoOrgId) return "sent";
+
     try {
       const invitee = await repos.employee.readInvitee(orgId, caseId);
 

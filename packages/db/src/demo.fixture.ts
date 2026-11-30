@@ -26,7 +26,7 @@ export function demoEmail(email: string) {
 }
 
 export const demoMembers: SeedTeamMember[] = [
-  { name: "Conta Demo", email: demoMemberEmail, role: "rh" },
+  { name: "Conta Demo", email: demoMemberEmail, role: "admin" },
   ...baseSeedTeamMembers.map((member) => ({ ...member, email: demoEmail(member.email) })),
 ];
 
@@ -55,4 +55,8 @@ export { applicationStages } from "./application.fixture.ts";
 
 export { publicToken } from "./public-page.fixture.ts";
 
-export { seedIntegrations, seedPlans };
+export const demoIntegrations = seedIntegrations.map((item) =>
+  item.name === "Transportadora::Correios" ? { ...item, status: "disconnected" as const } : item,
+);
+
+export { seedPlans };

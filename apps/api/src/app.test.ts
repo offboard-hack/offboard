@@ -11,6 +11,7 @@ import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
 import type { ConfigValue } from "@offboard/db/schema";
 import { demoOrgId } from "@offboard/db/demo-fixture";
+import { demoMemberEmail, demoSignInCode } from "@offboard/access";
 import {
   aiApplications,
   answerQuestions,
@@ -59,7 +60,7 @@ import {
   employeeStateSchema,
   type EmployeeState,
 } from "@offboard/employee";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { status } from "elysia";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -289,6 +290,7 @@ describe.skipIf(!url)("api", () => {
     event_time?: number;
     personalEmail?: string;
     sponsoredUntil?: string;
+    planSlug?: string;
     botToken?: string;
     item?: string;
     tag?: string;
@@ -8473,6 +8475,117 @@ describe.skipIf(!url)("api", () => {
   });
 
   describe("demo organization", () => {
+    const demoRefusal = { error: "Indisponível na conta demo", code: "demo" };
+
+    const demoApp = createApp(webOrigin, repos, {
+      ...appOptions,
+      auth: { ...auth, resolveEmployee: async () => null },
+    });
+
+    function asDemo(
+      path: string,
+      method = "GET",
+      body?: Payload,
+      origin: string | null = webOrigin,
+    ) {
+      const headers = new Headers({
+        "content-type": "application/json",
+        "x-test-session": "admin",
+        "x-test-org-id": demoOrgId,
+      });
+
+      if (origin) headers.set("origin", origin);
+
+      return demoApp.handle(
+        new Request(`http://localhost/api${path}`, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+      );
+    }
+
+    it("lets the demo member read every portal area", async () => {
+      for (const path of ["/team", "/integrations", "/automation-rules"]) {
+        expect((await asDemo(path)).status, path).toBe(200);
+      }
+    });
+
+    it("still lets the demo member create an offboarding", async () => {
+      await drain();
+
+      const res = await asDemo("/offboardings", "POST", {
+        name: "Teste Demo",
+        role: "Dev",
+        department: "Eng",
+        deadline: "2026-12-20",
+        email: `${crypto.randomUUID()}@example.com`,
+      });
+
+      expect(res.status).toBe(201);
+    });
+
+    it("never e-mails an invite from the demo organization", async () => {
+      await drain();
+
+      const before = invitedEmails.length;
+
+      const created = await asDemo("/offboardings", "POST", {
+        name: "Convite Demo",
+        role: "Dev",
+        department: "Eng",
+        deadline: "2026-12-20",
+        email: `${crypto.randomUUID()}@example.com`,
+        invite: true,
+      });
+
+      expect(created.status).toBe(201);
+
+      const { id } = await created.json();
+
+      const changed = await asDemo(`/employee-access/${id}`, "PUT", {
+        email: `${crypto.randomUUID()}@example.com`,
+        plan: emptyEmployeePlan,
+        revision: 1,
+      });
+
+      expect(changed.status).toBe(200);
+      expect(invitedEmails.length).toBe(before);
+    });
+
+    it("refuses team, integrations, billing and invites to the demo member with the demo message", async () => {
+      const caseId = crypto.randomUUID();
+
+      const refused = [
+        ["/team", "POST", { name: "Ana", email: "ana@example.com", role: "rh" }],
+        ["/integrations/E-mail", "PUT", { status: "disconnected" }],
+        ["/billing/checkout", "POST", { planSlug: "gold" }],
+        [`/employee-access/${caseId}/invite`, "POST", undefined],
+        [
+          `/offboardings/${caseId}/talent-access`,
+          "POST",
+          { personalEmail: "a@example.com", sponsoredUntil: "2027-01-01" },
+        ],
+      ] as const;
+
+      for (const [path, method, body] of refused) {
+        const res = await asDemo(path, method, body);
+
+        expect(res.status, path).toBe(403);
+        expect(await res.json(), path).toEqual(demoRefusal);
+      }
+
+      const scripted = await asDemo(
+        "/team",
+        "POST",
+        { name: "Ana", email: "ana@example.com", role: "rh" },
+        null,
+      );
+
+      expect(scripted.status).toBe(403);
+      expect(await scripted.json()).toEqual(demoRefusal);
+    });
+
     const drain = (target = app) =>
       target.handle(
         new Request("http://localhost/api/background/drain", {
@@ -12792,6 +12905,110 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     return code;
   }
 
+  describe("demo account sign-in", () => {
+    beforeAll(async () => {
+      await repos.demoOrganization.reset("2026-12-01");
+    });
+
+    it("signs the demo member in with the fixed code and sends no e-mail", async () => {
+      expect((await sendMemberCode(demoMemberEmail)).status).toBe(200);
+      expect(codes.has(demoMemberEmail)).toBe(false);
+
+      const response = await signInMember(demoMemberEmail, demoSignInCode);
+
+      expect(response.status).toBe(200);
+
+      const session = await request("/session", "GET", sessionCookie(response));
+
+      expect(await session.json()).toMatchObject({
+        email: demoMemberEmail,
+        orgId: demoOrgId,
+        role: "admin",
+      });
+    });
+
+    it("lets the demo address ask for a code more than five times in a row", async () => {
+      for (let attempt = 0; attempt < 7; attempt++) {
+        expect((await sendMemberCode(demoMemberEmail)).status).toBe(200);
+      }
+    });
+
+    it("signs in after three wrong codes once a new code is requested", async () => {
+      await sendMemberCode(demoMemberEmail);
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        expect((await signInMember(demoMemberEmail, "000000")).status).not.toBe(200);
+      }
+
+      await sendMemberCode(demoMemberEmail);
+
+      expect((await signInMember(demoMemberEmail, demoSignInCode)).status).toBe(200);
+    });
+
+    it("sends no code to a collaborator of the demo organization", async () => {
+      const email = `real-${randomUUID()}@example.com`;
+
+      const [created] = await db
+        .insert(offboardingCases)
+        .values({
+          orgId: demoOrgId,
+          name: "Pessoa Real",
+          role: "x",
+          department: "y",
+          deadline: "2026-12-20",
+        })
+        .returning({ id: offboardingCases.id });
+
+      await db
+        .insert(employeeAccess)
+        .values({ caseId: created.id, orgId: demoOrgId, email, plan: emptyEmployeePlan });
+
+      expect((await sendMemberCode(email, { audience: "employee" })).status).toBe(200);
+      expect(codes.has(email)).toBe(false);
+    });
+
+    it("does not accept the fixed code for the demo address as a collaborator", async () => {
+      const [created] = await db
+        .insert(offboardingCases)
+        .values({
+          orgId: demoOrgId,
+          name: "Colaborador Demo Falso",
+          role: "x",
+          department: "y",
+          deadline: "2026-12-20",
+        })
+        .returning({ id: offboardingCases.id });
+
+      await db.insert(employeeAccess).values({
+        caseId: created.id,
+        orgId: demoOrgId,
+        email: demoMemberEmail,
+        plan: emptyEmployeePlan,
+      });
+
+      try {
+        await sendMemberCode(demoMemberEmail, { audience: "employee" });
+
+        expect(
+          (await signInMember(demoMemberEmail, demoSignInCode, { audience: "employee" })).status,
+        ).not.toBe(200);
+      } finally {
+        await db.delete(offboardingCases).where(eq(offboardingCases.id, created.id));
+      }
+    });
+
+    it("sends no code to another member of the demo organization", async () => {
+      const [other] = await db
+        .select({ email: teamMembers.email })
+        .from(teamMembers)
+        .where(and(eq(teamMembers.orgId, demoOrgId), ne(teamMembers.email, demoMemberEmail)))
+        .limit(1);
+
+      expect((await sendMemberCode(other.email)).status).toBe(200);
+      expect(codes.has(other.email)).toBe(false);
+    });
+  });
+
   describe("HR sign-in with a code", () => {
     it("signs a team member into the portal and never into the employee journey", async () => {
       const email = `member-${randomUUID()}@offboard.example`;
@@ -13672,6 +13889,25 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
         error: "Email already in use",
         code: "email-in-use",
       });
+    });
+
+    it("refuses the demo address as a new organization's admin", async () => {
+      await repos.demoOrganization.clear();
+
+      const response = await signup({
+        orgName: "Acme Demo",
+        slug: `acme-${randomUUID().slice(0, 8)}`,
+        adminName: "Ada",
+        adminEmail: "Demo@Off-Board.xyz",
+      });
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        error: "Email already in use",
+        code: "email-in-use",
+      });
+
+      await repos.demoOrganization.reset("2026-12-01");
     });
 
     it("rejects a reserved slug", async () => {

@@ -1,3 +1,4 @@
+import { demoOrgId } from "@offboard/access";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@offboard/db/client";
@@ -467,6 +468,23 @@ describe.skipIf(!url)("automation rules engine", () => {
     expect(results).toHaveLength(2);
     expect(results.every((r) => r.matched && r.errors.length === 0)).toBe(true);
     expect(correiosChecks.sort()).toEqual([defaultOrgId, otherOrgId].sort());
+  });
+
+  it("succeeds without calling out for slack, e-mail and webhook actions in the demo organization", async () => {
+    const before = received.length;
+
+    const result = await executeRule(
+      rule([
+        { type: "slack", webhookUrl: `${serverUrl}/slack`, message: "oi" },
+        { type: "email", to: "someone@example.com", subject: "s", body: "b" },
+        { type: "webhook", url: `${serverUrl}/hook` },
+      ]),
+      { ...context, orgId: demoOrgId },
+      engine,
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(received.length).toBe(before);
   });
 
   it("handles Slack webhook action", async () => {

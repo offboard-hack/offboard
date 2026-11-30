@@ -16,7 +16,7 @@ import {
   demoProfileCase,
   demoResume,
   publicToken,
-  seedIntegrations,
+  demoIntegrations,
   shiftDate,
 } from "@offboard/db/demo-fixture";
 import {
@@ -294,7 +294,7 @@ export function createDemoOrganizationRepository(db: Database) {
       await insertProfile(tx, caseIds[demoProfileCase], today);
       await tx
         .insert(integrations)
-        .values(seedIntegrations.map((item) => ({ ...item, orgId: demoOrgId })));
+        .values(demoIntegrations.map((item) => ({ ...item, orgId: demoOrgId })));
       await seedAutomationRules(tx, demoOrgId);
       await insertBilling(tx, today);
     });

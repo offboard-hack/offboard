@@ -1,4 +1,9 @@
-import { createPortalAbility, type PortalPermission } from "@offboard/access";
+import {
+  createDemoAbility,
+  createPortalAbility,
+  demoOrgId,
+  type PortalPermission,
+} from "@offboard/access";
 import { Elysia } from "elysia";
 import type { PortalAuth } from "./portal-auth.js";
 
@@ -13,14 +18,18 @@ export function portalAccess(auth: PortalAuth, webOrigin: string) {
 
         if (access.kind !== "authenticated") return status(403, { error: "Forbidden" });
 
-        const ability = createPortalAbility(access.principal.role);
+        const demo = access.principal.orgId === demoOrgId;
+        const ability = demo ? createDemoAbility() : createPortalAbility(access.principal.role);
         const isRead = request.method === "GET" || request.method === "HEAD";
 
         if (
           !ability.can(...permission) ||
           (!isRead && request.headers.get("origin") !== webOrigin)
         ) {
-          return status(403, { error: "Forbidden" });
+          return status(
+            403,
+            demo ? { error: "Indisponível na conta demo", code: "demo" } : { error: "Forbidden" },
+          );
         }
 
         return { principal: access.principal };
