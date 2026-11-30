@@ -1,5 +1,13 @@
-import { createDemoAbility, createPortalAbility, demoOrgId } from "@offboard/access";
-import { demoOrgId as seededDemoOrgId } from "@offboard/db/demo-fixture";
+import {
+  createDemoAbility,
+  createPortalAbility,
+  demoEmployeeEmail,
+  demoOrgId,
+} from "@offboard/access";
+import {
+  demoEmployeeEmail as seededEmployeeEmail,
+  demoOrgId as seededDemoOrgId,
+} from "@offboard/db/demo-fixture";
 import { describe, expect, it } from "vitest";
 
 describe("portal abilities", () => {
@@ -29,5 +37,6 @@ describe("portal abilities", () => {
 
   it("names the same demo organization as the seed", () => {
     expect(demoOrgId).toBe(seededDemoOrgId);
+    expect(demoEmployeeEmail).toBe(seededEmployeeEmail);
   });
 });

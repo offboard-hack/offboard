@@ -11,7 +11,7 @@ import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
 import type { ConfigValue } from "@offboard/db/schema";
 import { demoOrgId } from "@offboard/db/demo-fixture";
-import { demoMemberEmail, demoSignInCode } from "@offboard/access";
+import { demoEmployeeEmail, demoMemberEmail, demoSignInCode } from "@offboard/access";
 import {
   aiApplications,
   answerQuestions,
@@ -8525,6 +8525,29 @@ describe.skipIf(!url)("api", () => {
       expect(res.status).toBe(201);
     });
 
+    it("refuses checkout to a talent session on the demo profile", async () => {
+      await drain();
+
+      const [profile] = await db
+        .select({ id: talentProfiles.id })
+        .from(talentProfiles)
+        .where(eq(talentProfiles.orgId, demoOrgId));
+
+      const res = await app.handle(
+        new Request("http://localhost/api/me/plan/checkout", {
+          method: "POST",
+          headers: {
+            origin: webOrigin,
+            "x-test-session": "talent",
+            "x-test-talent-id": profile.id,
+          },
+        }),
+      );
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "Indisponível na conta demo", code: "demo" });
+    });
+
     it("never e-mails an invite from the demo organization", async () => {
       await drain();
 
@@ -12994,6 +13017,115 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
         ).not.toBe(200);
       } finally {
         await db.delete(offboardingCases).where(eq(offboardingCases.id, created.id));
+      }
+    });
+
+    async function demoCollaborator() {
+      expect((await sendMemberCode(demoEmployeeEmail, { audience: "employee" })).status).toBe(200);
+      expect(codes.has(demoEmployeeEmail)).toBe(false);
+
+      const response = await signInMember(demoEmployeeEmail, demoSignInCode, {
+        audience: "employee",
+      });
+
+      expect(response.status).toBe(200);
+
+      const cookie = sessionCookie(response);
+
+      await rememberGrant(cookie);
+
+      return cookie;
+    }
+
+    let collaboratorCalls = 0;
+
+    type CollaboratorBody =
+      | { answers: readonly [] }
+      | { searchable: boolean }
+      | { targetPlanId: string };
+
+    function asCollaborator(cookie: string, path: string, method: string, body?: CollaboratorBody) {
+      collaboratorCalls += 1;
+
+      return app.handle(
+        new Request(`${webOrigin}/api${path}`, {
+          method,
+          headers: {
+            origin: webOrigin,
+            cookie,
+            "content-type": "application/json",
+            "x-test-employee-ip": `203.0.113.${collaboratorCalls % 250}`,
+            [employeeGrantHeader]: grants.get(cookie) ?? "",
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        }),
+      );
+    }
+
+    it("signs the demo collaborator in with the fixed code and sends no e-mail", async () => {
+      const cookie = await demoCollaborator();
+
+      expect((await request("/employee/session", "GET", cookie)).status).toBe(200);
+    });
+
+    it("refuses AI Apply, checkout, account deletion and search consent to the demo collaborator", async () => {
+      const cookie = await demoCollaborator();
+      const id = randomUUID();
+
+      const refused = [
+        [`/me/jobs/${id}/ai-apply`, "POST"],
+        [`/me/ai-applications/${id}/confirm`, "POST", { answers: [] }],
+        [`/me/ai-applications/${id}/run`, "POST"],
+        ["/me/plan/checkout", "POST"],
+        ["/me/plan/copay-checkout", "POST", { targetPlanId: id }],
+        ["/me/plan/copay-cancel", "POST"],
+        ["/me/plan/cancel", "POST"],
+        ["/me", "DELETE"],
+        ["/me/search-consent", "PUT", { searchable: true }],
+      ] as const;
+
+      for (const [path, method, body] of refused) {
+        const res = await asCollaborator(cookie, path, method, body);
+
+        expect(res.status, path).toBe(403);
+        expect(await res.json(), path).toEqual({
+          error: "Indisponível na conta demo",
+          code: "demo",
+        });
+      }
+    });
+
+    it("lets the demo collaborator read the résumé and career areas", async () => {
+      const cookie = await demoCollaborator();
+
+      for (const path of ["/me/resume", "/me/preferences", "/me/applications"]) {
+        expect((await asCollaborator(cookie, path, "GET")).status, path).toBe(200);
+      }
+    });
+
+    it("does not accept the fixed code for the demo collaborator address outside the demo organization", async () => {
+      await repos.demoOrganization.clear();
+
+      const [created] = await db
+        .insert(offboardingCases)
+        .values({ name: "Fora da Demo", role: "x", department: "y", deadline: "2026-12-20" })
+        .returning({ id: offboardingCases.id });
+
+      await db.insert(employeeAccess).values({
+        caseId: created.id,
+        email: demoEmployeeEmail,
+        plan: emptyEmployeePlan,
+      });
+
+      try {
+        await sendMemberCode(demoEmployeeEmail, { audience: "employee" });
+
+        expect(
+          (await signInMember(demoEmployeeEmail, demoSignInCode, { audience: "employee" })).status,
+        ).not.toBe(200);
+      } finally {
+        await db.delete(offboardingCases).where(eq(offboardingCases.id, created.id));
+        await repos.demoOrganization.reset("2026-12-01");
       }
     });
 
