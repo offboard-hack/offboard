@@ -10771,12 +10771,22 @@ describe.skipIf(!url)("api", () => {
   });
 
   it("deletes a team member", async () => {
-    const [first] = await (await call("/team")).json();
+    const [, , diego] = await (await call("/team")).json();
 
-    const res = await call(`/team/${first.id}`, "DELETE");
+    const res = await call(`/team/${diego.id}`, "DELETE");
 
     expect(res.status).toBe(204);
     expect(await (await call("/team")).json()).toHaveLength(2);
+  });
+
+  it("rejects removing the last admin", async () => {
+    const [admin] = await (await call("/team")).json();
+
+    const res = await call(`/team/${admin.id}`, "DELETE");
+
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "Cannot remove the last admin" });
+    expect(await (await call("/team")).json()).toHaveLength(3);
   });
 
   it("returns 404 when deleting unknown team member", async () => {

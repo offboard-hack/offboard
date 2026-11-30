@@ -490,11 +490,22 @@ describe.skipIf(!url)("team members", () => {
   });
 
   it("deletes by id and reports whether a row was removed", async () => {
-    const [first] = await repos.team.listTeamMembers(defaultOrgId);
+    const [, , diego] = await repos.team.listTeamMembers(defaultOrgId);
 
-    expect(await repos.team.deleteTeamMember(defaultOrgId, first.id)).toBe(true);
-    expect(await repos.team.deleteTeamMember(defaultOrgId, first.id)).toBe(false);
+    expect(await repos.team.deleteTeamMember(defaultOrgId, diego.id)).toBe(true);
+    expect(await repos.team.deleteTeamMember(defaultOrgId, diego.id)).toBe(false);
     expect(await repos.team.listTeamMembers(defaultOrgId)).toHaveLength(2);
+  });
+
+  it("refuses to delete the last admin but allows it with another admin", async () => {
+    const [admin, camila] = await repos.team.listTeamMembers(defaultOrgId);
+
+    expect(await repos.team.deleteTeamMember(defaultOrgId, admin.id)).toBe("last-admin");
+    expect(await repos.team.listTeamMembers(defaultOrgId)).toHaveLength(3);
+
+    await repos.team.updateTeamMemberRole(defaultOrgId, camila.id, "admin");
+
+    expect(await repos.team.deleteTeamMember(defaultOrgId, admin.id)).toBe(true);
   });
 });
 

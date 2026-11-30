@@ -6,6 +6,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import {
   createTeamMember,
   deleteTeamMember,
+  LastAdminError,
   teamQuery,
   updateTeamMemberRole,
 } from "@/entities/team";
@@ -173,7 +174,9 @@ export function AccessPage() {
         )}
         {remove.isError && (
           <p role="alert" className="mb-3 text-sm text-destructive">
-            Não foi possível remover o acesso. Atualize a página e tente novamente.
+            {remove.error instanceof LastAdminError
+              ? "Não é possível remover o único admin. Torne outra pessoa admin antes."
+              : "Não foi possível remover o acesso. Atualize a página e tente novamente."}
           </p>
         )}
         <DataTable
