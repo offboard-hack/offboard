@@ -8733,8 +8733,8 @@ describe.skipIf(!url)("api", () => {
       return call(`/employee-access/${path}`, method, body, withEmployees);
     }
 
-    async function importedCase() {
-      const rows = [{ name: "Bia Lima", department: "Ops" }];
+    async function importedCase(name = "Bia Lima") {
+      const rows = [{ name, department: "Ops" }];
 
       const [created] = z
         .array(z.object({ id: z.uuid() }))
@@ -8928,7 +8928,7 @@ describe.skipIf(!url)("api", () => {
           { source: "manual", planId: low, validUntil: "2030-01-01" },
         ]);
 
-        const bare = await importedCase();
+        const bare = await importedCase("Caio Reis");
 
         expect(
           (await access(bare, "PUT", { email: "bare@example.com", plan, revision: 0 })).status,
@@ -9081,6 +9081,49 @@ describe.skipIf(!url)("api", () => {
     expect(created.length).toBe(2);
     expect(created[0]).toMatchObject({ name: "Bia Lima", department: "Ops" });
     expect(created[1]).toMatchObject({ name: "Caio Reis", department: "Ops" });
+  });
+
+  it("skips imported people who already have an open offboarding or repeat in the file", async () => {
+    const rows = [
+      { name: "Bia Lima", department: "Ops" },
+      { name: "  BIA  lima ", department: "Ops" },
+      { name: "Caio Reis", department: "Ops" },
+    ];
+
+    const first = await (await call("/offboardings/import", "POST", { rows })).json();
+
+    const again = await call("/offboardings/import", "POST", {
+      rows: [
+        { name: "Bía Lima", department: "Ops" },
+        { name: "Davi Souza", department: "Ops" },
+      ],
+    });
+
+    expect(first.map(({ name }: { name: string }) => name)).toEqual(["Bia Lima", "Caio Reis"]);
+    expect(again.status).toBe(201);
+    expect((await again.json()).map(({ name }: { name: string }) => name)).toEqual(["Davi Souza"]);
+  });
+
+  it("imports a person again once their previous offboarding is complete", async () => {
+    const rows = [{ name: "Bia Lima", department: "Ops" }];
+    const [previous] = await (await call("/offboardings/import", "POST", { rows })).json();
+
+    await db.update(tasks).set({ status: "done" }).where(eq(tasks.caseId, previous.id));
+
+    const res = await call("/offboardings/import", "POST", { rows });
+
+    expect(await res.json()).toEqual([expect.objectContaining({ name: "Bia Lima" })]);
+  });
+
+  it("returns no cases when every imported person is already open", async () => {
+    const rows = [{ name: "Bia Lima", department: "Ops" }];
+
+    await call("/offboardings/import", "POST", { rows });
+
+    const res = await call("/offboardings/import", "POST", { rows });
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual([]);
   });
 
   it("publishes a shared checklist and applies ordered matching tasks to new and existing empty cases", async () => {

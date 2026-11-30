@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./career": "./src/career.ts",
     "./departure": "./src/departure.ts",
-    "./resume-document": "./src/resume-document.ts"
+    "./resume-document": "./src/resume-document.ts",
+    "./person-key": "./src/person-key.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

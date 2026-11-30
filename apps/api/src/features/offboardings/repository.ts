@@ -2,6 +2,7 @@ import type { Database } from "@offboard/db/client";
 import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { employeeAccess, equipment, offboardingCases, subtasks, tasks } from "@offboard/db/schema";
 import { emptyEmployeePlan } from "@offboard/employee";
+import { personKey } from "@offboard/employee/person-key";
 
 import { attachWaitingEquipment, normalizeHolderEmail } from "../../shared/equipment-holder.js";
 import { checklistPhases, type ChecklistLayout } from "../../shared/checklist.js";
@@ -197,13 +198,29 @@ export function createOffboardingsRepository(db: Database) {
     if (rows.length === 0) return [];
     const deadline = defaultDeadline();
 
-    const values = rows.map((row) => ({
-      ...row,
-      role: "Não informado",
-      deadline,
-    }));
-
     return db.transaction(async (tx) => {
+      const open = await tx
+        .select({ name: offboardingCases.name })
+        .from(offboardingCases)
+        .leftJoin(tasks, eq(tasks.caseId, offboardingCases.id))
+        .where(eq(offboardingCases.orgId, orgId))
+        .groupBy(offboardingCases.id)
+        .having(sql`count(${tasks.id}) = 0 or bool_or(${tasks.status} <> 'done')`);
+
+      const taken = new Set(open.map(({ name }) => personKey(name)));
+
+      const values = rows.flatMap((row) => {
+        const key = personKey(row.name);
+
+        if (taken.has(key)) return [];
+
+        taken.add(key);
+
+        return [{ ...row, role: "Não informado", deadline }];
+      });
+
+      if (values.length === 0) return [];
+
       const inserted = await tx
         .insert(offboardingCases)
         .values(values.map((value) => ({ ...value, orgId })))

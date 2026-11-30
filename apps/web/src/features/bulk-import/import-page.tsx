@@ -54,10 +54,11 @@ function ImportMark({ kind }: { kind: "file" | "ready" | "upload" }) {
   );
 }
 
-function RowIssue({ row }: { row: Extract<ImportRow, { kind: "invalid" }> }) {
+function RowIssue({ row }: { row: Exclude<ImportRow, { kind: "valid" }> }) {
   return (
-    <span {...classProps(ui.issue)}>
-      Registro {row.record} · {row.issue}
+    <span {...classProps(row.kind === "invalid" ? ui.issue : ui.detail)}>
+      Registro {row.record} ·{" "}
+      {row.kind === "invalid" ? row.issue : "Já tem desligamento em aberto. Não será cadastrado."}
     </span>
   );
 }
@@ -70,7 +71,7 @@ const previewColumns: TableColumn<ImportRow>[] = [
     cell: ({ row: { original } }) => (
       <>
         {original.name || "—"}
-        {original.kind === "invalid" && (
+        {original.kind !== "valid" && (
           <span {...classProps(ui.mobileIssue)}>
             <RowIssue row={original} />
           </span>
@@ -93,7 +94,7 @@ const columnsWithIssues: TableColumn<ImportRow>[] = [
     header: "Validação",
     meta: { cellStyle: ui.desktopIssue },
     cell: ({ row: { original } }) =>
-      original.kind === "invalid" ? <RowIssue row={original} /> : "Válido",
+      original.kind === "valid" ? "Válido" : <RowIssue row={original} />,
   },
 ];
 
@@ -263,7 +264,9 @@ function FileReview({
   const [onlyIssues, setOnlyIssues] = useState(false);
   const term = normalized(query.trim());
   const invalid = rows.filter((row) => row.kind === "invalid").length;
-  const accepted = rows.length - invalid;
+  const open = rows.filter((row) => row.kind === "open").length;
+  const accepted = rows.length - invalid - open;
+  const blocker = invalid > 0 ? "review-blocker" : accepted === 0 ? "review-all-open" : undefined;
 
   const visible = rows.filter(
     (row) =>
@@ -284,12 +287,18 @@ function FileReview({
           <span>
             {accepted} {accepted === 1 ? "registro válido" : "registros válidos"}
           </span>
+          {open > 0 && <span>{open} já em aberto</span>}
           {invalid > 0 && (
             <span {...classProps(ui.issueCount)}>
               {invalid} {invalid === 1 ? "com erro" : "com erros"}
             </span>
           )}
         </div>
+        {invalid === 0 && accepted === 0 && (
+          <p id="review-all-open" {...classProps(ui.detail)}>
+            Todas as pessoas do arquivo já têm desligamento em aberto.
+          </p>
+        )}
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
@@ -331,7 +340,7 @@ function FileReview({
         <DataTable
           appearance="embedded"
           data={visible}
-          columns={invalid ? columnsWithIssues : previewColumns}
+          columns={invalid || open ? columnsWithIssues : previewColumns}
           labelledBy="review-title"
           headStyle={ui.stickyHead}
           tableStyle={ui.reviewTable}
@@ -354,8 +363,8 @@ function FileReview({
         <Button
           variant="primary"
           onClick={onConfirm}
-          disabled={invalid > 0}
-          aria-describedby={invalid ? "review-blocker" : undefined}
+          disabled={blocker !== undefined}
+          aria-describedby={blocker}
         >
           <HugeiconsIcon icon={Tick02Icon} data-icon="inline-start" aria-hidden="true" />
           Cadastrar desligamentos
@@ -374,7 +383,7 @@ export function ImportPage({
 }) {
   const queryClient = useQueryClient();
   const [state, send] = useActor(bulkImport);
-  const { file, rows, error } = state.context;
+  const { file, rows, created, error } = state.context;
   const step = state.value;
   const stageIndex = step === "complete" ? 2 : step === "review" ? 1 : 0;
   const previousStep = useRef(step);
@@ -524,9 +533,9 @@ export function ImportPage({
               Desligamentos cadastrados
             </h2>
             <p {...classProps(ui.detail)}>
-              {rows.length === 1
+              {created === 1
                 ? "1 desligamento cadastrado."
-                : `${rows.length} desligamentos cadastrados.`}
+                : `${created} desligamentos cadastrados.`}
             </p>
           </div>
           <div {...classProps(ui.actions)}>

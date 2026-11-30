@@ -1,3 +1,4 @@
+import { personKey } from "@offboard/employee/person-key";
 import { getApiClient } from "@/shared/lib/api-client";
 import { assign, fromPromise, setup } from "xstate";
 
@@ -5,7 +6,7 @@ export type ImportRow = {
   record: number;
   name: string;
   department: string;
-} & ({ kind: "valid" } | { kind: "invalid"; issue: string });
+} & ({ kind: "valid" } | { kind: "open" } | { kind: "invalid"; issue: string });
 
 export const maxImportedPeople = 500;
 export const maxImportBytes = 1_000_000;
@@ -13,6 +14,7 @@ export const maxImportBytes = 1_000_000;
 type ImportContext = {
   file: File | null;
   rows: ImportRow[];
+  created: number;
   error: string;
   onImported: () => void;
 };
@@ -25,7 +27,7 @@ type ImportEvent =
   | { type: "confirm"; onImported: () => void }
   | { type: "reset" };
 
-const cleared = { file: null, rows: [], error: "" };
+const cleared = { file: null, rows: [], created: 0, error: "" };
 
 const readPeople = fromPromise<ImportRow[], File | null>(async ({ input: file }) => {
   if (!file || !file.name.toLowerCase().endsWith(".csv")) {
@@ -86,6 +88,20 @@ const readPeople = fromPromise<ImportRow[], File | null>(async ({ input: file })
     throw new Error("Inclua ao menos uma pessoa no arquivo.");
   }
 
+  const openCases = await getApiClient().api.offboardings["with-tasks"].get();
+
+  if (openCases.error) {
+    throw new Error("Não foi possível conferir os desligamentos em aberto. Tente novamente.");
+  }
+
+  const open = new Set(
+    openCases.data.flatMap(({ name, completed, total }) =>
+      total === 0 || completed < total ? [personKey(name)] : [],
+    ),
+  );
+
+  const firstRecord = new Map<string, number>();
+
   return rows.map<ImportRow>((row, index) => {
     const [name = "", department = ""] = row.map((cell) => cell.trim());
     const record = index + 1;
@@ -112,18 +128,31 @@ const readPeople = fromPromise<ImportRow[], File | null>(async ({ input: file })
       };
     }
 
-    return { kind: "valid", record, name, department };
+    const key = personKey(name);
+    const repeated = firstRecord.get(key);
+
+    if (repeated) {
+      return { kind: "invalid", record, name, department, issue: `Repete o registro ${repeated}.` };
+    }
+
+    firstRecord.set(key, record);
+
+    return { kind: open.has(key) ? "open" : "valid", record, name, department };
   });
 });
 
-const submitPeople = fromPromise<void, ImportRow[]>(async ({ input: rows }) => {
-  const { error } = await getApiClient().api.offboardings.import.post({
-    rows: rows.map(({ name, department }) => ({ name, department })),
+const submitPeople = fromPromise<number, ImportRow[]>(async ({ input: rows }) => {
+  const { data, error } = await getApiClient().api.offboardings.import.post({
+    rows: rows.flatMap(({ kind, name, department }) =>
+      kind === "valid" ? [{ name, department }] : [],
+    ),
   });
 
   if (error) {
     throw new Error("Não foi possível importar as pessoas. Tente novamente.");
   }
+
+  return data.length;
 });
 
 export const bulkImport = setup<
@@ -139,7 +168,7 @@ export const bulkImport = setup<
     select: {
       target: ".reading",
       reenter: true,
-      actions: assign(({ event }) => ({ file: event.file, rows: [], error: "" })),
+      actions: assign(({ event }) => ({ ...cleared, file: event.file })),
     },
   },
   states: {
@@ -179,7 +208,8 @@ export const bulkImport = setup<
         back: "select",
         confirm: {
           guard: ({ context }) =>
-            context.rows.length > 0 && context.rows.every((row) => row.kind === "valid"),
+            context.rows.some((row) => row.kind === "valid") &&
+            context.rows.every((row) => row.kind !== "invalid"),
           target: "submitting",
           actions: assign({ onImported: ({ event }) => event.onImported }),
         },
@@ -189,7 +219,13 @@ export const bulkImport = setup<
       invoke: {
         src: "submitPeople",
         input: ({ context }) => context.rows,
-        onDone: { target: "complete", actions: ({ context }) => context.onImported() },
+        onDone: {
+          target: "complete",
+          actions: [
+            assign({ created: ({ event }) => event.output }),
+            ({ context }) => context.onImported(),
+          ],
+        },
         onError: {
           target: "review",
           actions: assign({
