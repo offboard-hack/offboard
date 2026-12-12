@@ -74,10 +74,6 @@ The `benefit-copay` scenario has no `checkoutId` in the co-pay route response, s
 
 The company step calls `POST /api/billing/subscription`, reads the issued checkout id from `POST /api/billing/checkout`, and the signed event carries that id, which activation requires.
 
-## Backoffice
-
-Set `BACKOFFICE_STAFF_EMAILS` on the API to an HR admin address, for example `beatriz.castro@aurora.example.com`, and run `npm run dev -w @offboard/backoffice` in place of the portal (both default to port 5173, the origin the API trusts). Sign in with that address. It shows all three orgs.
-
 ## Audit of the `seed` command
 
 | Area                                            | Dev seed                               | Scenarios                                                                  |

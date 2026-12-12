@@ -36,8 +36,7 @@ For the employee rollout, apply `0010_employee_journey` to the production
 database before setting `OFFBOARD_EMPLOYEE_SCHEMA_READY=1` in GitHub Actions
 variables. The migration preserves RH
 sessions and requires collaborators with legacy sessions to sign in again.
-The updated web and mobile clients send the grant identifier with employee
-requests.
+The updated web client sends the grant identifier with employee requests.
 For the checklist and equipment rollout, apply `0012_connect_employee_workflows`
 to production before deploying the code that uses it.
 For the talent app rollout, apply `0013_add_talent_app` to production before
@@ -110,7 +109,7 @@ new invitation and requires a fresh link.
 Open a case as an administrator or HR user and use **Área do colaborador**
 to set the email allowed to sign in and the details shown in the journey.
 The employee enters a six-digit code delivered through the configured email
-provider at `/colaborador/entrar` or in the mobile app. Clearing or changing
+provider at `/colaborador/entrar`. Clearing or changing
 the email revokes the old employee sessions.
 
 The Elysia API serves the journey to an authenticated employee. Employees can
