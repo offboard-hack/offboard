@@ -7,7 +7,7 @@ import {
   assembleLanding,
   landingDirectories,
   landingFiles,
-  landingHeaders,
+  landingHostFiles,
   landingOrigin,
   landingPages,
   localReferences,
@@ -66,9 +66,16 @@ test("publishes every file the landing pages reference", () => {
 
   expect(assembleLanding(webRoot, out)).toEqual([]);
 
-  for (const name of [...Object.keys(landingPages), ...landingFiles, ...landingDirectories]) {
-    expect(existsSync(join(out, name)), name).toBe(true);
-  }
+  const published = [
+    ...Object.keys(landingPages),
+    ...landingFiles,
+    ...landingDirectories,
+    ...landingHostFiles,
+  ];
+
+  for (const name of published) expect(existsSync(join(out, name)), name).toBe(true);
+
+  expect(readFileSync(join(out, "_redirects"), "utf8")).toBe("/sobre /about 308\n");
 
   expect(readFileSync(join(out, "about.html"), "utf8")).toContain("Sobre a Offboard");
   expect(readFileSync(join(out, "robots.txt"), "utf8")).toContain(`${landingOrigin}/sitemap.xml`);
@@ -107,8 +114,10 @@ test("names the page and the address when a referenced file is not published", (
     writeFileSync(join(root, "public", name, "present.txt"), "");
   }
 
-  mkdirSync(dirname(join(root, landingHeaders)), { recursive: true });
-  writeFileSync(join(root, landingHeaders), "");
+  for (const name of landingHostFiles) {
+    mkdirSync(join(root, "landing"), { recursive: true });
+    writeFileSync(join(root, "landing", name), "");
+  }
 
   expect(assembleLanding(root, temporary())).toEqual(["index.html: /landing/missing.webp"]);
 });

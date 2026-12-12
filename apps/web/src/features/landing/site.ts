@@ -9,17 +9,11 @@ export const landingPages = {
   "404.html": "src/features/landing/nao-encontrada/index.html",
 };
 
-export const landingFiles = [
-  "robots.txt",
-  "sitemap.xml",
-  "llms.txt",
-  "og-image.png",
-  "offboard-icon.svg",
-];
+export const landingFiles = ["llms.txt", "llms-full.txt", "og-image.png", "offboard-icon.svg"];
 
 export const landingDirectories = ["landing", "fonts"];
 
-export const landingHeaders = "landing/_headers";
+export const landingHostFiles = ["_headers", "_redirects", "robots.txt", "sitemap.xml"];
 
 const attribute = /(?:href|src)="(\/[^"]*)"/g;
 const candidates = /(?:srcset|imagesrcset)="([^"]*)"/g;
@@ -63,7 +57,7 @@ export function assembleLanding(webRoot: string, out: string) {
     cpSync(join(webRoot, "public", name), join(out, name), { recursive: true });
   }
 
-  cpSync(join(webRoot, landingHeaders), join(out, "_headers"));
+  for (const name of landingHostFiles) cpSync(join(webRoot, "landing", name), join(out, name));
 
   return Object.keys(landingPages).flatMap((name) =>
     localReferences(readFileSync(join(out, name), "utf8")).flatMap((reference) =>
