@@ -2447,6 +2447,75 @@
         <div class="stories">
           <article>
             <div class="wrap split">
+              <h2>Como a Canva apoiou quem saiu da empresa</h2>
+              <div>
+                <p>
+                  Em uma reestruturação que afetou 1.271 pessoas, a Canva incluiu no pacote de saída
+                  sessões individuais de coaching, preparação para entrevistas e um ano de LinkedIn
+                  Premium.
+                </p>
+                <cite
+                  ><a href="https://www.canva.com/newsroom/news/canva-team-update/"
+                    >Ler o comunicado da Canva</a
+                  ></cite
+                >
+              </div>
+            </div>
+          </article>
+          <article>
+            <div class="wrap split">
+              <h2>Airbnb: um catálogo de talentos para recrutadores</h2>
+              <div>
+                <p>
+                  O Airbnb anunciou um catálogo público para dar visibilidade a quem estava saindo.
+                  Cada pessoa podia escolher se queria divulgar seu perfil, currículo e exemplos de
+                  trabalhos para empresas que estavam contratando.
+                </p>
+                <cite
+                  ><a href="https://news.airbnb.com/a-message-from-co-founder-and-ceo-brian-chesky"
+                    >Ler o comunicado do Airbnb</a
+                  ></cite
+                >
+              </div>
+            </div>
+          </article>
+          <article>
+            <div class="wrap split">
+              <h2>Stripe: pontes com outras empresas</h2>
+              <div>
+                <p>
+                  A Stripe se comprometeu a pagar pelo apoio de carreira e a ajudar quem estava
+                  saindo a entrar em contato com outras empresas.
+                </p>
+                <cite
+                  ><a
+                    href="https://stripe.com/newsroom/news/ceo-patrick-collisons-email-to-stripe-employees"
+                    >Ler o comunicado da Stripe</a
+                  ></cite
+                >
+              </div>
+            </div>
+          </article>
+          <article>
+            <div class="wrap split">
+              <h2>Google: apoio à recolocação nos Estados Unidos</h2>
+              <div>
+                <p>
+                  Nos Estados Unidos, o Google ofereceu serviços de recolocação profissional, seis
+                  meses de assistência médica e apoio em questões de imigração. Em outros países, o
+                  pacote seguiu as práticas locais.
+                </p>
+                <cite
+                  ><a
+                    href="https://blog.google/company-news/inside-google/message-ceo/january-update/"
+                    >Ler o comunicado do Google</a
+                  ></cite
+                >
+              </div>
+            </div>
+          </article>
+          <article>
+            <div class="wrap split">
               <h2>Offboard na final do Hack Brasil 2026</h2>
               <div>
                 <p>
@@ -2466,42 +2535,28 @@
               </div>
             </div>
           </article>
-          <article>
-            <div class="wrap split">
-              <h2>Como a Canva apoiou quem saiu da empresa</h2>
-              <div>
-                <p>
-                  Em uma reestruturação que afetou 1.271 pessoas, a Canva incluiu no pacote de saída
-                  sessões individuais de coaching, preparação para entrevistas e um ano de LinkedIn
-                  Premium.
-                </p>
-                <cite
-                  ><a href="https://www.canva.com/newsroom/news/canva-team-update/"
-                    >Ler o comunicado da Canva</a
-                  ></cite
-                >
-              </div>
-            </div>
-          </article>
         </div>
         <div class="story-controls">
-          <button type="button" aria-label="Exemplo anterior">←</button>
-          <span aria-live="polite" aria-atomic="true">1 / 2</span>
-          <button type="button" aria-label="Próximo exemplo">→</button>
+          <button type="button" data-step="-1" aria-label="Exemplo anterior">←</button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button type="button" data-step="1" aria-label="Próximo exemplo">→</button>
         </div>
       </section>
       <script>
         {
           const track = document.querySelector(".stories");
           const counter = document.querySelector(".story-controls span");
+          const count = track.children.length;
+          counter.textContent = `1 / ${count}`;
           const current = () => Math.round(track.scrollLeft / track.clientWidth);
           for (const button of document.querySelectorAll(".story-controls button")) {
             button.addEventListener("click", () => {
-              track.scrollTo({ left: current() ? 0 : track.clientWidth });
+              const next = (current() + Number(button.dataset.step) + count) % count;
+              track.scrollTo({ left: next * track.clientWidth });
             });
           }
           track.addEventListener("scroll", () => {
-            const label = `${current() + 1} / 2`;
+            const label = `${current() + 1} / ${count}`;
             if (counter.textContent !== label) counter.textContent = label;
           });
         }
