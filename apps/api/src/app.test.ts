@@ -3366,6 +3366,7 @@ describe.skipIf(!url)("api", () => {
           billing?: BillingStub;
           rerank?: Rerank;
           captcha?: Captcha;
+          requireCaptcha?: boolean;
         } = {},
       ) {
         const store: Store = { puts: [], removed: [], prefixes: [], failRemove: false };
@@ -3466,6 +3467,7 @@ describe.skipIf(!url)("api", () => {
           embed: options.embed,
           embedProfile: options.embedProfile,
           captcha: options.captcha,
+          requireCaptcha: options.requireCaptcha,
           storage: options.storage === false ? undefined : storage,
           abacatepay: options.billing,
           rerank: options.rerank,
@@ -5156,6 +5158,64 @@ describe.skipIf(!url)("api", () => {
 
         expect((await contact({ captcha: "good" })).status).toBe(202);
         expect(checked.at(-1)).toEqual(["good", "203.0.113.9"]);
+      });
+
+      it("refuses anonymous contact when production has no captcha configured", async () => {
+        const app = resumesApp({ requireCaptcha: true });
+        const visible = await profile();
+        const shown = await (await upload(app.instance, visible)).json();
+
+        await repos.talent.setSearchable(visible, true, new Date());
+        await db.delete(demoSearchUsage);
+
+        const res = await app.instance.handle(
+          new Request(`http://localhost/api/candidates/${shown.id}/contact`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9" },
+            body: JSON.stringify({
+              name: "Rita",
+              email: "rita@empresa.example",
+              message: "Temos uma vaga que combina com você.",
+            }),
+          }),
+        );
+
+        expect(res.status).toBe(503);
+        expect(invitedEmails).not.toContain("rita@empresa.example");
+      });
+
+      it("still asks for a captcha in production when one is configured", async () => {
+        const captcha: Captcha = {
+          siteKey: "site-key",
+          verify: async (token) => token === "good",
+        };
+
+        const app = resumesApp({ captcha, requireCaptcha: true });
+        const visible = await profile();
+        const shown = await (await upload(app.instance, visible)).json();
+
+        await repos.talent.setSearchable(visible, true, new Date());
+        await db.delete(demoSearchUsage);
+
+        const contact = (body: Record<string, string>) =>
+          app.instance.handle(
+            new Request(`http://localhost/api/candidates/${shown.id}/contact`, {
+              method: "POST",
+              headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9" },
+              body: JSON.stringify({
+                name: "Rita",
+                email: "rita@empresa.example",
+                message: "Temos uma vaga que combina com você.",
+                ...body,
+              }),
+            }),
+          );
+
+        const missing = await contact({});
+
+        expect(missing.status).toBe(403);
+        expect(await missing.json()).toEqual({ error: "Captcha failed" });
+        expect((await contact({ captcha: "good" })).status).toBe(202);
       });
 
       it("forgets contact requests after 30 days and search counters after a week", async () => {
@@ -11088,15 +11148,31 @@ describe.skipIf(!url)("api", () => {
     expect(badAction.status).toBe(422);
   });
 
-  it("rejects a Slack bot token written into a rule's actions", async () => {
+  it("rejects a Slack bot token or webhook URL written into a rule's actions", async () => {
     const inline = [{ type: "slack", botToken: "xoxb-inline-1234", channel: "#rh", message: "oi" }];
+
+    const webhook = [
+      {
+        type: "slack",
+        webhookUrl: "https://hooks.slack.com/services/inline-1234",
+        channel: "#rh",
+        message: "oi",
+      },
+    ];
+
     const rule = await (await call("/automation-rules", "POST", ruleBody)).json();
 
     try {
       expect(
         (await call("/automation-rules", "POST", { ...ruleBody, actions: inline })).status,
       ).toBe(422);
+      expect(
+        (await call("/automation-rules", "POST", { ...ruleBody, actions: webhook })).status,
+      ).toBe(422);
       expect((await call(`/automation-rules/${rule.id}`, "PUT", { actions: inline })).status).toBe(
+        422,
+      );
+      expect((await call(`/automation-rules/${rule.id}`, "PUT", { actions: webhook })).status).toBe(
         422,
       );
       expect(JSON.stringify(await (await call("/automation-rules")).json())).not.toContain(

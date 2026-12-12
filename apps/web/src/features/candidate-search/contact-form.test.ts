@@ -51,6 +51,7 @@ describe("candidate contact form", () => {
     expect(contactFailure(403)).toMatch(/robô/);
     expect(contactFailure(404)).toMatch(/saiu da busca/);
     expect(contactFailure(429)).toMatch(/Limite/);
+    expect(contactFailure(503)).toMatch(/indisponível/);
     expect(contactFailure(502)).toBe(
       "Não foi possível enviar o link de confirmação. Tente de novo.",
     );

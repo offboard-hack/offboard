@@ -35,7 +35,12 @@ export function candidatesRoutes(
   repo: CandidatesRepository,
   quota: SearchQuota,
   embed: Embed | undefined,
-  mail: { send: (message: Message) => Promise<void>; origin: string; captcha?: Captcha },
+  mail: {
+    send: (message: Message) => Promise<void>;
+    origin: string;
+    captcha?: Captcha;
+    requireCaptcha?: boolean;
+  },
   rerank?: Rerank,
 ) {
   const captcha = mail.captcha;
@@ -110,6 +115,10 @@ export function candidatesRoutes(
     .post(
       "/candidates/:id/contact",
       async ({ params, body, request, status }) => {
+        if (!captcha && mail.requireCaptcha) {
+          return status(503, { error: "Contact is temporarily unavailable" });
+        }
+
         if (!(await quota.takeForVisitor("contact", request, contactLimits))) {
           return status(429, { error: "Too many messages" });
         }
@@ -170,6 +179,7 @@ export function candidatesRoutes(
           404: errorResponse,
           429: errorResponse,
           502: errorResponse,
+          503: errorResponse,
         },
       },
     )

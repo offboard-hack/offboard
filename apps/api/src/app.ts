@@ -116,6 +116,8 @@ type AppOptions = {
   embed?: Embed;
   embedProfile?: Embed;
   captcha?: Captcha;
+  /** Production sets this so anonymous contact is refused when no captcha is configured. */
+  requireCaptcha?: boolean;
   catalog?: readonly CatalogSource[];
   clock?: () => number;
   fetchFeedImpl?: typeof fetch;
@@ -767,7 +769,12 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
         repos.candidates,
         repos.searchQuota,
         options.embedProfile,
-        { send: options.sendEmail, origin: webOrigin, captcha: options.captcha },
+        {
+          send: options.sendEmail,
+          origin: webOrigin,
+          captcha: options.captcha,
+          requireCaptcha: options.requireCaptcha,
+        },
         options.rerank,
       ),
     )

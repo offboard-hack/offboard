@@ -57,6 +57,7 @@ const failures = new Map([
   [403, "Não conseguimos confirmar que você não é um robô. Tente de novo."],
   [404, "Esta pessoa saiu da busca de candidatos."],
   [429, "Limite de mensagens de hoje atingido. Tente de novo amanhã."],
+  [503, "Contato indisponível no momento. Tente mais tarde."],
 ]);
 
 export function contactFailure(status: number) {
