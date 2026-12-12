@@ -8,7 +8,7 @@ import { linkAddress, linkLabel, resumePeriod } from "./view";
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-4 border-t pt-6">
-      <h2 className="text-xs font-bold tracking-widest text-muted-foreground uppercase">{title}</h2>
+      <h2 className="text-xs font-bold tracking-widest text-[#7A12D9] uppercase">{title}</h2>
       {children}
     </section>
   );

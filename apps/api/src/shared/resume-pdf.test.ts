@@ -65,27 +65,31 @@ describe("renderResumePdf", () => {
     expect(await drawnLines(bytes)).toEqual([
       "Marina Lopes",
       "Engenheira de Software",
-      "Resumo",
+      "marina@example.com · marina.dev",
+      "RESUMO",
       "Dez anos de backend.",
-      "Experiência",
-      "Engenheira — Acme",
-      "2019-03 – Atual",
-      "• Liderou a migração",
-      "• Mentorou o time",
-      "Estagiária — Beta",
-      "2017-01 – 2018-12",
-      "Formação",
-      "Computação — USP",
+      "EXPERIÊNCIA",
+      "mar. 2019 – atual",
+      "Engenheira",
+      " · Acme",
+      "Liderou a migração",
+      "Mentorou o time",
+      "jan. 2017 – dez. 2018",
+      "Estagiária",
+      " · Beta",
+      "FORMAÇÃO",
       "2010 – 2014",
-      "Machine Learning — Coursera",
-      "Competências",
-      "TypeScript, PostgreSQL",
-      "Idiomas",
-      "Inglês — Fluente",
+      "Computação",
+      " · USP",
+      "Machine Learning",
+      " · Coursera",
+      "COMPETÊNCIAS",
+      "TypeScript",
+      "PostgreSQL",
+      "IDIOMAS",
+      "Inglês",
+      " · Fluente",
       "Espanhol",
-      "Contato",
-      "marina@example.com",
-      "https://marina.dev",
     ]);
   });
 
@@ -103,8 +107,7 @@ describe("renderResumePdf", () => {
 
     const withheld = (await drawnLines(await renderResumePdf(resume))).join(" ");
 
-    expect(personal).toContain(phone);
-    expect(personal).toContain(city);
+    expect(personal).toContain(`marina@example.com · ${phone} · ${city} · marina.dev`);
     expect(cleared.join(" ")).not.toContain("99999");
     expect(cleared.join(" ")).not.toContain(city);
     expect(withheld).not.toContain("99999");
@@ -137,9 +140,7 @@ describe("renderResumePdf", () => {
     const pages = await drawnPages(bytes);
 
     expect(pages.length).toBeGreaterThanOrEqual(2);
-    expect(pages.flat().filter((line) => line.startsWith("• "))).toEqual(
-      bullets.map((bullet) => `• ${bullet}`),
-    );
+    expect(pages.flat().filter((line) => line.startsWith("Entrega número"))).toEqual(bullets);
   });
 
   it("wraps long text and breaks words wider than the line", async () => {
@@ -152,7 +153,7 @@ describe("renderResumePdf", () => {
       await renderResumePdf({ ...resume, summary: `${sentence} ${word}` }),
     );
 
-    const summary = lines.slice(lines.indexOf("Resumo") + 1, lines.indexOf("Experiência"));
+    const summary = lines.slice(lines.indexOf("RESUMO") + 1, lines.indexOf("EXPERIÊNCIA"));
 
     expect(summary.length).toBeGreaterThan(3);
     expect(summary.join(" ").replaceAll(/(?<=x) (?=x)/g, "")).toBe(`${sentence} ${word}`);
@@ -176,7 +177,7 @@ describe("renderResumePdf", () => {
 
     const lines = await drawnLines(await renderResumePdf({ ...resume, summary: text.join(" ") }));
 
-    expect(lines.slice(lines.indexOf("Resumo") + 1, lines.indexOf("Experiência"))).toEqual(
+    expect(lines.slice(lines.indexOf("RESUMO") + 1, lines.indexOf("EXPERIÊNCIA"))).toEqual(
       expected,
     );
   });
@@ -208,6 +209,80 @@ describe("renderResumePdf", () => {
 
     expect(performance.now() - started).toBeLessThan(1500);
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+  });
+
+  it("lays out entries without a title or detail and wraps chips and languages", async () => {
+    const skills = Array.from({ length: 30 }, (_, index) => `Competência ${index + 1}`);
+
+    const languages = Array.from({ length: 12 }, (_, index) => ({
+      name: `Idioma ${index + 1}`,
+      level: "Básico",
+    }));
+
+    const wide = "w".repeat(200);
+
+    const lines = await drawnLines(
+      await renderResumePdf({
+        ...resume,
+        experiences: [
+          { company: "Autônoma", role: "", start: "2020-13", end: "2021-01", bullets: [] },
+          { company: " ", role: " ", start: "2020-01", end: null, bullets: ["oculto"] },
+        ],
+        education: [{ institution: "", degree: "Inglês intensivo", start: null, end: null }],
+        skills: [...skills, wide],
+        languages: [...languages, { name: wide, level: "Nativo" }, { name: wide, level: null }],
+      }),
+    );
+
+    expect(lines.slice(lines.indexOf("EXPERIÊNCIA") + 1, lines.indexOf("FORMAÇÃO"))).toEqual([
+      "2020 – jan. 2021",
+      "Autônoma",
+    ]);
+    expect(lines.slice(lines.indexOf("FORMAÇÃO") + 1, lines.indexOf("COMPETÊNCIAS"))).toEqual([
+      "Inglês intensivo",
+    ]);
+    expect(lines).not.toContain("oculto");
+    expect(lines.filter((line) => line.startsWith("Competência "))).toEqual(skills);
+    expect(lines.filter((line) => line.startsWith("Idioma "))).toEqual(
+      languages.map((language) => language.name),
+    );
+    expect(lines.filter((line) => line.startsWith("w")).join("")).toBe(`${wide}${wide}${wide}`);
+    expect(lines).toContain("Nativo");
+  });
+
+  it("puts a period too wide for the side on its own line", async () => {
+    const when = "x".repeat(70);
+
+    const lines = await drawnLines(
+      await renderResumePdf({
+        ...resume,
+        experiences: [{ company: "Acme", role: "Engenheira", start: when, end: null, bullets: [] }],
+      }),
+    );
+
+    expect(lines.slice(lines.indexOf("EXPERIÊNCIA") + 1, lines.indexOf("FORMAÇÃO"))).toEqual([
+      `${when} – atual`,
+      "Engenheira",
+      " · Acme",
+    ]);
+  });
+
+  it("puts the detail under a title that fills the line", async () => {
+    const role = Array.from({ length: 12 }, () => "Coordenadora").join(" ");
+    const company = "x".repeat(80);
+
+    const lines = await drawnLines(
+      await renderResumePdf({
+        ...resume,
+        experiences: [{ company, role, start: "2019-03", end: null, bullets: [] }],
+      }),
+    );
+
+    const block = lines.slice(lines.indexOf("EXPERIÊNCIA") + 1, lines.indexOf("FORMAÇÃO"));
+
+    expect(block[0]).toBe("mar. 2019 – atual");
+    expect(block.at(-1)).toBe(company);
+    expect(block.slice(1, -1).join(" ")).toBe(role);
   });
 
   it("replaces characters outside WinAnsi", async () => {
