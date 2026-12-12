@@ -186,7 +186,12 @@ The demonstration shows a separate organization, `Empresa Demo` (id `00000000-00
 - **Reserved values.** Signup refuses the `offboard-demo` slug and the `demo@off-board.xyz` admin e-mail. No team can add a demo address, and the reset takes the collaborator address back from any other organization.
 - **Web.** Everything under `/demo` is the demonstration. The router strips and restores the prefix (`apps/web/src/shared/lib/preview-path.ts`), so the portal routes, loaders and links are the same ones signed-in users get. Under `/demo` the API client sends the marker and no cookies, on the server and in the browser. Only the two portals are served there; any other path under `/demo` redirects to the same path without the prefix. `apps/web/src/app/preview-banner.tsx` shows the banner, the link to the other portal and a notice when a change is refused. Old `/entrar?demo=1` links redirect to `/demo`.
 
-Known limits: the demonstration is view-only, so flows that depend on a saved change stop at the refusal. Preview reads are anonymous and have no quota of their own beyond the platform's, and each résumé PDF download is rendered on request.
+Known limits and risks:
+
+- The demonstration is view-only, so flows that depend on a saved change stop at the refusal.
+- Preview reads are anonymous and have no quota of their own beyond the platform's. Anyone can call every `GET` of the demo organization as often as the Worker allows.
+- Each résumé PDF download is rendered on request, which costs CPU on every call. Repeated downloads from `/demo` are not cached or limited.
+- Sessions that the old demo account had issued stop resolving, so anyone still signed in to the demo organization is signed out at their next request.
 
 ## Security
 
@@ -199,7 +204,7 @@ Known limits: the demonstration is view-only, so flows that depend on a saved ch
 - **Uploads.** Résumés are capped at 5 MB, checked by content type signature and stored under server-generated keys.
 - **Outbound requests.** Automation webhooks and job feeds only reach `https` addresses on public hostnames: no IP literals, ports, credentials or internal suffixes, and redirects are not followed. The check reads the URL and does not resolve DNS. With `NODE_ENV=development` the local server also allows loopback targets, which the scenario runner uses.
 - **Database connections.** Connections to a hosted Supabase or Neon database always use TLS and verify the server certificate. Appending `sslmode=no-verify` to the connection string is the only way to skip verification, and it is a per-connection choice of whoever runs the command. Production reaches the database through Hyperdrive.
-- **Demonstration.** A request marked as the public demonstration is answered read-only as the demo organization, and every write is refused before a principal is looked up. [Public demonstration](#public-demonstration) explains what it can reach.
+- **Public demonstration.** `/demo` needs no session and is read-only: the API refuses every write from it. [Public demonstration](#public-demonstration) explains what it can reach and what is blocked.
 
 ## Testing
 
