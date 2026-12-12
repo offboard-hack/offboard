@@ -4,6 +4,7 @@ import { Link, useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { SignInLayout } from "./sign-in-layout";
+import { getApiClient } from "@/shared/lib/api-client";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Input, InputError, InputField } from "@/shared/ui/shadcn/input";
 import { Label } from "@/shared/ui/shadcn/label";
@@ -55,26 +56,21 @@ export function SignUpPage({ signInLink }: { signInLink?: ReactNode }) {
       const data = signUpSchema.parse(value);
 
       try {
-        const response = await fetch("/api/signup", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(data),
-        });
+        const result = await getApiClient().api.signup.post(data);
 
-        if (response.status === 201) {
+        if (!result.error) {
           setState("created");
 
           return;
         }
 
-        if (response.status === 409) {
-          const body: { code?: string } = await response.json();
-          setState(body.code === "slug-taken" ? "slug-taken" : "email-in-use");
+        if (result.error.status === 409) {
+          setState(result.error.value.code === "slug-taken" ? "slug-taken" : "email-in-use");
 
           return;
         }
 
-        setState(response.status === 429 ? "rate-limited" : "error");
+        setState(result.error.status === 429 ? "rate-limited" : "error");
       } catch {
         setState("error");
       }
