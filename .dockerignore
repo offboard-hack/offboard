@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/.tanstack
+.git
+.data
+.env*
+!.env.example
+.wrangler
+.cloudflare
+.claude

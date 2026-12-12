@@ -78,31 +78,44 @@ flowchart LR
 - **Docker**, for the bundled PostgreSQL 16 with pgvector, or your own **PostgreSQL 16** with the **pgvector** extension
 - **npm 10.9+** (ships with Node 22)
 
-## Setup
+## Quickstart
+
+One command prepares everything, with no account on any external service:
 
 ```bash
-# 1. Clone and install
-git clone <repo-url>
-cd offboard
 npm ci
-
-# 2. Start PostgreSQL 16 with pgvector
-docker compose up -d
-
-# 3. Create your local configuration
-cp .env.example .env
-
-# 4. Run migrations
-npm run migrate -w @offboard/db
-
-# 5. Load sample data
-npm run seed -w @offboard/db
-
-# 6. Start dev
-npm run dev
+npm run setup   # creates .env with a random secret, starts PostgreSQL in Docker, migrates and seeds
+npm run dev     # API on http://localhost:3001, web app on http://localhost:5173
 ```
 
-This starts the API on `http://localhost:3001` and the web app on `http://localhost:5173`.
+`npm run setup` is safe to run again: it keeps an existing `.env`, and skips Docker when `POSTGRES_URL` points at your own database.
+
+### What works without external services
+
+Everything in the HR portal and the collaborator portal runs locally. The integrations are optional and each one falls back on its own:
+
+| Service                                          | Without it                                                                                    | To turn it on                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Resend / Cloudflare Email                        | Sign-in codes and automation e-mails are printed in the API log (`EMAIL_PROVIDER=console`)    | `RESEND_API_KEY`, `AUTH_EMAIL_FROM`                      |
+| Anthropic (or AI Gateway)                        | Résumé reading, scoring and tailoring answer 503 with a message; the rest of the portal works | `ANTHROPIC_API_KEY` or `AI_GATEWAY_API_KEY`              |
+| AbacatePay                                       | Co-pay checkout answers 503; plans and spending still show                                    | `ABACATEPAY_API_KEY`, `ABACATEPAY_WEBHOOK_SECRET`        |
+| Cloudflare Workers AI                            | Job matching uses text search; semantic candidate search answers 503                          | Deploy to Workers                                        |
+| Cloudflare R2                                    | Résumé files are stored in `.data/resumes` (set by `npm run setup`)                           | Deploy to Workers with `OFFBOARD_RESUMES_BUCKET`         |
+| Browserbase, Turnstile, Slack, Correios tracking | AI Apply, captcha, Slack actions and package tracking are off                                 | See [apps/api/README.md](apps/api/README.md#run-locally) |
+
+To run outside Cloudflare in production, on Node or Docker Compose, see [docs/self-hosting.md](docs/self-hosting.md).
+
+### Step by step
+
+`npm run setup` runs these steps. Run them yourself to change one:
+
+```bash
+cp .env.example .env                  # then set BETTER_AUTH_SECRET: openssl rand -hex 32
+docker compose up -d --wait postgres  # PostgreSQL 16 with pgvector on 127.0.0.1:5432
+npm run migrate -w @offboard/db
+npm run seed -w @offboard/db
+npm run dev
+```
 
 **See it locally.** Open `http://localhost:5173/demo` for the read-only demonstration of the HR portal and `http://localhost:5173/demo/colaborador` for the collaborator portal. Both show the demo organization, which the local API recreates on every start, and save nothing. To sign in and change data, request a code at `/entrar` as a seeded user such as `beatriz.castro@offboard.com` and copy it from the API log: with `EMAIL_PROVIDER=console` the API prints e-mails instead of sending them. To sign in as a collaborator, open a case in the HR portal, save an e-mail under **Área do colaborador**, and request a code with it at `/colaborador/entrar`.
 
@@ -112,8 +125,6 @@ This starts the API on `http://localhost:3001` and the web app on `http://localh
 createdb offboard
 psql offboard -c 'CREATE EXTENSION IF NOT EXISTS vector;'
 ```
-
-**Worker-only features.** Semantic candidate search and AI Apply need Cloudflare bindings, so on the local Node server those endpoints answer 503 and job matching falls back to text.
 
 ## Environment Variables
 
@@ -139,10 +150,10 @@ The API needs one of these to start:
 
 ### Optional (features degrade gracefully without these)
 
-| Variable             | Description                                                      |
-| -------------------- | ---------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`  | Enables AI features (résumé analysis, job matching)              |
-| `RESUME_STORAGE_DIR` | Local directory for résumé file storage (dev only; prod uses R2) |
+| Variable             | Description                                                                |
+| -------------------- | -------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`  | Enables AI features (résumé analysis, job matching)                        |
+| `RESUME_STORAGE_DIR` | Directory for résumé files on Node (`npm run setup` sets it; prod uses R2) |
 
 The remaining variables (`ABACATEPAY_API_KEY`, `SLACK_SIGNING_SECRET`, `TRACKING_*`, `TURNSTILE_*` and the Worker bindings) are only needed in production or for specific integrations. [apps/api/README.md](apps/api/README.md#run-locally) lists all of them.
 
@@ -230,7 +241,7 @@ Tests run against a real PostgreSQL database and rebuild its schema, so give the
 
 ## Production
 
-Everything runs on Cloudflare. `.github/workflows/verify.yml` checks every pull request (format, lint, migrations, tests, both builds, secret scan and dependency audit) and deploys every push to `main` with `cf deploy` once `verify` passes.
+Everything runs on Cloudflare. The same app also runs on Node or Docker Compose; [docs/self-hosting.md](docs/self-hosting.md) explains how, and which Cloudflare service each fallback replaces. `.github/workflows/verify.yml` checks every pull request (format, lint, migrations, tests, both builds, secret scan and dependency audit) and deploys every push to `main` with `cf deploy` once `verify` passes.
 
 | Host                | What it serves                                                                            | Source                                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |

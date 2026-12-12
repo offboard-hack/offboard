@@ -6,6 +6,7 @@
     "packages/*"
   ],
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "dev": "turbo dev",
     "scenario": "npm run scenario -w @offboard/api --",
     "build": "turbo build",
