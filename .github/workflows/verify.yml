@@ -42,7 +42,7 @@ jobs:
       - run: npm run migrate -w @offboard/db
       - run: npm test
       - run: npm run build -w @offboard/web
-      - run: npm run build:vercel -w @offboard/api
+      - run: npm run build:cloudflare -w @offboard/web
 
   security:
     runs-on: ubuntu-latest

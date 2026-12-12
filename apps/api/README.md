@@ -4,8 +4,8 @@
 
 `apps/api/src/app.ts` composes Elysia. Each directory under
 `apps/api/src/features` owns its routes, validation, services, and repositories.
-The local Node and Vercel entry points use the same composition. That
-composition passes each route plugin its own repository and injects the
+The local Node entry point (`src/server.ts`) and the Cloudflare Worker entry
+point (`src/worker.ts`) use the same composition. That composition passes each route plugin its own repository and injects the
 action dispatcher used by offboarding. Shared request and response
 contracts live under `apps/api/src/shared`.
 
@@ -33,7 +33,7 @@ Run `npm run migrate -w @offboard/db` to apply the database migrations.
 
 For the employee rollout, apply `0010_employee_journey` to the production
 database before setting `OFFBOARD_EMPLOYEE_SCHEMA_READY=1` in GitHub Actions
-variables and the Vercel production environment. The migration preserves RH
+variables. The migration preserves RH
 sessions and requires collaborators with legacy sessions to sign in again.
 The updated web and mobile clients send the grant identifier with employee
 requests.
@@ -74,12 +74,12 @@ public health endpoint at `http://127.0.0.1:3001/api/health` returns
 | `EMAIL_PROVIDER`            | `resend` by default, or `cloudflare` when deploying to Workers with the `EMAIL` binding. `console` writes sign-in codes to the API log and a dev outbox file; it is for local development only and needs `NODE_ENV=development` or `test`. |
 | `AUTH_EMAIL_FROM`           | Sign-in sender on a domain verified by the selected provider. Use a bare email address for Cloudflare.                                                                                                                                     |
 | `RESEND_API_KEY`            | Resend API key. Required only for the Resend provider.                                                                                                                                                                                     |
-| `CRON_SECRET`               | Bearer secret for `/api/correios/check`. Vercel Cron sends this automatically.                                                                                                                                                             |
+| `CRON_SECRET`               | Bearer secret for the scheduled endpoints `/api/correios/check` and `/api/background/drain`. The Worker's scheduled handler sends it.                                                                                                      |
 | `WEBHOOK_SECRET`            | Bearer secret for `/api/webhooks/inbound/:taskId`.                                                                                                                                                                                         |
 | `SLACK_SIGNING_SECRET`      | Slack app signing secret for `/api/integrations/slack/events`.                                                                                                                                                                             |
 | `AI_GATEWAY_API_KEY`        | Optional Vercel AI Gateway key. Enables résumé reading, scoring, tailoring and job matching; without it résumé upload and tailoring return 503.                                                                                            |
 | `ANTHROPIC_API_KEY`         | Optional Anthropic API key for the same AI features when `AI_GATEWAY_API_KEY` is not set.                                                                                                                                                  |
-| `BROWSERBASE_API_KEY`       | Optional Browserbase API key, read only by the Worker. AI Apply needs it with `BROWSERBASE_PROJECT_ID`; without both, and always under Node (`server.ts`, Vercel), confirming a draft returns 503.                                         |
+| `BROWSERBASE_API_KEY`       | Optional Browserbase API key, read only by the Worker. AI Apply needs it with `BROWSERBASE_PROJECT_ID`; without both, and always under Node (`server.ts`), confirming a draft returns 503.                                                 |
 | `BROWSERBASE_PROJECT_ID`    | Optional Browserbase project id, paired with `BROWSERBASE_API_KEY`. Worker only.                                                                                                                                                           |
 | `RESUME_STORAGE_DIR`        | Optional directory for uploaded résumé files in local and Node runs. Without storage, `POST /api/me/resume` with a file returns 503.                                                                                                       |
 | `OFFBOARD_RESUMES_BUCKET`   | Build-time R2 bucket name. Binds `RESUMES` on the Worker; without it, résumé uploads return 503.                                                                                                                                           |
@@ -118,19 +118,6 @@ Saving departure or career changes in PostgreSQL requires acceptance. Each
 write includes the revision read by the client. Conflicting writes return 409
 so the client can refresh the current record. A session for the employee area
 cannot access the HR portal.
-
-## Prepare a Vercel preview
-
-Use a dedicated preview database and apply the checked-in migrations before
-deploying. Configure the database and auth variables for Preview, and add
-test recipients to its roster. If Deployment Protection is enabled, expose
-Vercel's `VERCEL_AUTOMATION_BYPASS_SECRET` to the server so its internal
-API requests reach the protected deployment. Visit the preview origin used by
-`BETTER_AUTH_URL`, or the deployment URL when the variable is unset.
-
-Vercel builds the API bundle with `npm run build:vercel -w @offboard/api` and
-routes `/api/auth/*` and `/api/session` to Elysia. TanStack Start forwards
-the incoming session cookie for SSR API calls.
 
 ## Deploy a Cloudflare preview
 

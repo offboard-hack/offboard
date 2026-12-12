@@ -15,8 +15,7 @@
     "start": "tsx src/server.ts",
     "scenario": "tsx src/scenario/cli.ts",
     "test": "vitest run --coverage",
-    "lint": "tsc --noEmit && oxlint src",
-    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=esm --banner:js='import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);' --outfile=dist/vercel.mjs"
+    "lint": "tsc --noEmit && oxlint src"
   },
   "dependencies": {
     "@abacatepay/sdk": "^3.1.1",
@@ -39,7 +38,6 @@
     "@types/node": "^22",
     "@vitest/coverage-v8": "^3",
     "drizzle-orm": "^0.45.4",
-    "esbuild": "^0.28.2",
     "miniflare": "^5.20261119.0-beta",
     "tsx": "^4",
     "typescript": "^5",
