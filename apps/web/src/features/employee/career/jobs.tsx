@@ -122,7 +122,7 @@ function JobDialog({
         if (!open && !markApplied.isPending) close();
       }}
     >
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{job.title}</DialogTitle>
           <DialogDescription>
@@ -185,7 +185,7 @@ function JobDialog({
             />
           ) : null}
         </DialogBody>
-        <DialogFooter className="sm:flex-wrap">
+        <DialogFooter>
           {job.applied || dismissing ? null : (
             <Button
               variant="ghost"
