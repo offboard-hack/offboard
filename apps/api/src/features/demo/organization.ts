@@ -38,6 +38,7 @@ import {
   offboardingCases,
   organizations,
   plans,
+  publicPages,
   resumeSuggestions,
   resumes,
   subscriptions,
@@ -60,6 +61,7 @@ const hourMs = 3_600_000;
 const sponsoredDays = 120;
 const demoApplications = 3;
 const demoPlanSlug = "platinum-premium";
+export const demoPublicSlug = "marina-lopes";
 
 const orgScoped = [
   talentProfiles,
@@ -220,6 +222,11 @@ async function insertProfile(tx: Transaction, caseId: string, today: string) {
   const { caseName: _caseName, ...preferences } = demoPreferences;
 
   await tx.insert(talentPreferences).values({ profileId: profile.id, ...preferences });
+
+  await tx
+    .insert(publicPages)
+    .values({ profileId: profile.id, slug: demoPublicSlug, enabled: true })
+    .onConflictDoNothing({ target: publicPages.slug });
 
   const openJobs = await tx
     .select({ id: jobs.id })
