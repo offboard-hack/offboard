@@ -15,5 +15,63 @@ services:
       timeout: 5s
       retries: 10
 
+  # The services below run the whole app on Node, outside Cloudflare.
+  # Start them with `docker compose --profile app up -d --build` (see docs/self-hosting.md).
+  migrate:
+    profiles: [app]
+    build: .
+    image: offboard
+    command: ["npm", "run", "migrate", "-w", "@offboard/db"]
+    environment:
+      DATABASE_URL: postgresql://offboard:offboard@postgres:5432/offboard
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    profiles: [app]
+    build: .
+    image: offboard
+    command: ["npm", "run", "start", "-w", "@offboard/api"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?create .env with npm run setup or cp .env.example .env}
+      POSTGRES_URL: postgresql://offboard:offboard@postgres:5432/offboard
+      API_HOST: 0.0.0.0
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      RESUME_STORAGE_DIR: /data/resumes
+    volumes:
+      - resumes:/data/resumes
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    profiles: [app]
+    build: .
+    image: offboard
+    command: ["npm", "run", "serve", "-w", "@offboard/web"]
+    environment:
+      API_URL: http://api:3001
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   postgres_data:
+  resumes:

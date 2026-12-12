@@ -18,6 +18,7 @@ dist/
 .turbo
 
 # misc
+.data/
 .DS_Store
 *.pem
 

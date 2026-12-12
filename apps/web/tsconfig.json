@@ -15,5 +15,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "cloudflare.config.ts", "cloudflare.worker.ts"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "cloudflare.config.ts",
+    "cloudflare.worker.ts",
+    "server.node.ts"
+  ]
 }
