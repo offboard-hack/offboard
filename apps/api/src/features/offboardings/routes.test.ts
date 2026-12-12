@@ -12,7 +12,7 @@ import type { PortalAuth } from "../../shared/portal-auth.js";
 import type { FireRules } from "../../shared/rule-dispatch.js";
 import { offboardingsRoutes } from "./routes.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 const webhookSecret = "test-webhook-secret";
 

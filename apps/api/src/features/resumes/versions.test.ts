@@ -16,7 +16,7 @@ import { z } from "zod";
 import { createRepositories } from "../../repositories.js";
 import type { ResumeContent } from "./content.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const missingId = "00000000-0000-4000-8000-000000000001";
 
 const identified = z.object({ id: z.uuid() });

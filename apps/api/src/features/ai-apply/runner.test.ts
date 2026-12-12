@@ -26,7 +26,7 @@ import type { Page } from "./browser/cdp.js";
 import { formFrame, type FormPage, type OutcomePage } from "./browser/greenhouse-form.js";
 import { failedLabel, runAiApplication, type RunnerDeps } from "./runner.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const email = "ana.pessoal@example.com";
 const jobUrl = "https://job-boards.greenhouse.io/acme/jobs/7";
 const confirmationUrl = `${jobUrl}/confirmation`;

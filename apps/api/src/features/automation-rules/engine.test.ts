@@ -30,7 +30,7 @@ import {
   type RuleEmail,
 } from "./engine.ts";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 type Received = { method: string; url: string; body: string; authorization?: string };
 

@@ -21,7 +21,7 @@ import type { FireRules, RuleContext } from "../../shared/rule-dispatch.js";
 import type { ChecklistChange } from "./checklist.js";
 import { employeeRoutes } from "./routes.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 const otherOrgId = "00000000-0000-0000-0000-0000000000c3";
 

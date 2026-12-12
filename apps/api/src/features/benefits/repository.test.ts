@@ -18,7 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createRepositories } from "../../repositories.js";
 import { addMonths, saoPauloDate } from "../../shared/sao-paulo-date.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("benefit repository", () => {
   const db = createClient(url ?? "");

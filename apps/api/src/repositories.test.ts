@@ -23,7 +23,7 @@ import { emptyEmployeePlan } from "@offboard/employee";
 import { eq } from "drizzle-orm";
 import { seedDatabase, testSeedFixtures } from "@offboard/db/seed-database";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const uuidPattern = /^[0-9a-f-]{36}$/;
 
 describe.skipIf(!url)("repositories", () => {

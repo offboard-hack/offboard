@@ -35,7 +35,7 @@ import { emptyEmployeePlan } from "@offboard/employee";
 import { saoPauloDate } from "../../shared/sao-paulo-date.js";
 import { createDemoOrganizationRepository } from "./organization.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 const otherOrgId = "00000000-0000-4000-8000-0000000000aa";
 
