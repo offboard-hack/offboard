@@ -1,14 +1,11 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
+import { connectionOptions } from "./connection.ts";
 import * as schema from "./schema/index.ts";
 
 function createPool(url: string) {
-  const isCloud = url.includes("supabase") || url.includes("neon");
-  const connStr = isCloud ? url.replace(/([?&])sslmode=[^&]*&?/g, "$1").replace(/[?&]$/, "") : url;
-  const ssl = isCloud ? { rejectUnauthorized: false } : undefined;
-
-  return new pg.Pool({ connectionString: connStr, ssl });
+  return new pg.Pool(connectionOptions(url));
 }
 
 export function createClient(url: string) {

@@ -30,6 +30,13 @@ From the repository root, run `npm ci`, start PostgreSQL with
 seed and scenario scripts load that file; a variable exported in the shell
 wins over it.
 
+The API and the seed script always use TLS and verify the server certificate
+when the host is a hosted Supabase or Neon database (`supabase.co`,
+`supabase.com` or `neon.tech`). When the runtime does not trust the provider's
+certificate authority, add it with `NODE_EXTRA_CA_CERTS`, or append
+`sslmode=no-verify` to the connection string to keep encryption without
+verification. Every other host follows the connection string as written.
+
 Run `npm run migrate -w @offboard/db` to apply the database migrations.
 
 For the employee rollout, apply `0010_employee_journey` to the production
