@@ -456,10 +456,7 @@ export function EquipmentPage() {
       title: task.title,
       person,
       trackingCode: task.trackingCode,
-      status:
-        trackings[index]?.isError && !tracking
-          ? "unavailable"
-          : getTrackingStatus(task.trackingCode, tracking),
+      status: getTrackingStatus(task.trackingCode, tracking, trackings[index]?.isPending === false),
       date: iso ? { iso, label: formatShortDeadline(iso) } : null,
     };
   });

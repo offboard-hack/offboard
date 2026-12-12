@@ -11,6 +11,7 @@ export default defineConfig({
         "src/entities/benefits-summary.ts",
         "src/features/benefits/policy-form.ts",
         "src/features/asset-returns/equipment-form.ts",
+        "src/features/asset-returns/status.ts",
         "src/features/integrations/slack-settings.ts",
         "src/features/automations/rule-form.ts",
         "src/entities/career/failure.ts",
