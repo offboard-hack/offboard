@@ -166,7 +166,28 @@ describe.skipIf(!url)("scenario runner against the in-process API", () => {
     expect(second.lines).toContain(
       "found Marina Lopes (Marketing), access for marina.colaboradora@aurora.example.com",
     );
-    expect(await db.select().from(benefitAssignments)).toHaveLength(2);
+
+    const scenarioOrgs = await db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(
+        inArray(
+          organizations.slug,
+          orgs.map((entry) => entry.org.slug),
+        ),
+      );
+
+    expect(
+      await db
+        .select()
+        .from(benefitAssignments)
+        .where(
+          inArray(
+            benefitAssignments.orgId,
+            scenarioOrgs.map((row) => row.id),
+          ),
+        ),
+    ).toHaveLength(2);
     expect(second.lines).toContain("log in to see the result:");
   });
 

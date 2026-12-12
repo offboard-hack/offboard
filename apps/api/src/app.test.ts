@@ -5184,6 +5184,40 @@ describe.skipIf(!url)("api", () => {
         expect(invitedEmails).not.toContain("rita@empresa.example");
       });
 
+      it("still asks for a captcha in production when one is configured", async () => {
+        const captcha: Captcha = {
+          siteKey: "site-key",
+          verify: async (token) => token === "good",
+        };
+
+        const app = resumesApp({ captcha, requireCaptcha: true });
+        const visible = await profile();
+        const shown = await (await upload(app.instance, visible)).json();
+
+        await repos.talent.setSearchable(visible, true, new Date());
+        await db.delete(demoSearchUsage);
+
+        const contact = (body: Record<string, string>) =>
+          app.instance.handle(
+            new Request(`http://localhost/api/candidates/${shown.id}/contact`, {
+              method: "POST",
+              headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9" },
+              body: JSON.stringify({
+                name: "Rita",
+                email: "rita@empresa.example",
+                message: "Temos uma vaga que combina com você.",
+                ...body,
+              }),
+            }),
+          );
+
+        const missing = await contact({});
+
+        expect(missing.status).toBe(403);
+        expect(await missing.json()).toEqual({ error: "Captcha failed" });
+        expect((await contact({ captcha: "good" })).status).toBe(202);
+      });
+
       it("forgets contact requests after 30 days and search counters after a week", async () => {
         const app = resumesApp();
         const resume = await (await upload(app.instance, await profile())).json();
