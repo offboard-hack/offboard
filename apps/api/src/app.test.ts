@@ -2945,7 +2945,7 @@ describe.skipIf(!url)("api", () => {
           const text = await drawnText(new Uint8Array(await response.arrayBuffer()));
 
           expect(text).toContain(hex(contactEmail));
-          expect(text).toContain(hex("https://ana.dev"));
+          expect(text).toContain(hex(" · ana.dev"));
           expect(text).not.toContain(hex("98765"));
           expect(text).not.toContain(hex(city));
           expect(await counters()).toEqual([]);
