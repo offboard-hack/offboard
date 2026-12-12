@@ -30,6 +30,7 @@ import { Route as PortalResultadosEFeedbackRouteImport } from './routes/_portal.
 import { Route as PortalSemAcessoRouteImport } from './routes/_portal.sem-acesso'
 import { Route as BuscaCandidatoConfirmarRouteImport } from './routes/busca-candidato_.confirmar'
 import { Route as ColaboradorEntrarRouteImport } from './routes/colaborador_.entrar'
+import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as PortalDesligamentosCaseIdRouteImport } from './routes/_portal.desligamentos_.$caseId'
 import { Route as PortalDesligamentosImportarRouteImport } from './routes/_portal.desligamentos_.importar'
 
@@ -140,6 +141,11 @@ const ColaboradorEntrarRoute = ColaboradorEntrarRouteImport.update({
   path: '/colaborador/entrar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PSlugRoute = PSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PortalDesligamentosCaseIdRoute =
   PortalDesligamentosCaseIdRouteImport.update({
     id: '/desligamentos_/$caseId',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/sem-acesso': typeof PortalSemAcessoRoute
   '/busca-candidato/confirmar': typeof BuscaCandidatoConfirmarRoute
   '/colaborador/entrar': typeof ColaboradorEntrarRoute
+  '/p/$slug': typeof PSlugRoute
   '/desligamentos/$caseId': typeof PortalDesligamentosCaseIdRoute
   '/desligamentos/importar': typeof PortalDesligamentosImportarRoute
 }
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/sem-acesso': typeof PortalSemAcessoRoute
   '/busca-candidato/confirmar': typeof BuscaCandidatoConfirmarRoute
   '/colaborador/entrar': typeof ColaboradorEntrarRoute
+  '/p/$slug': typeof PSlugRoute
   '/desligamentos/$caseId': typeof PortalDesligamentosCaseIdRoute
   '/desligamentos/importar': typeof PortalDesligamentosImportarRoute
 }
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/_portal/sem-acesso': typeof PortalSemAcessoRoute
   '/busca-candidato_/confirmar': typeof BuscaCandidatoConfirmarRoute
   '/colaborador_/entrar': typeof ColaboradorEntrarRoute
+  '/p/$slug': typeof PSlugRoute
   '/_portal/desligamentos_/$caseId': typeof PortalDesligamentosCaseIdRoute
   '/_portal/desligamentos_/importar': typeof PortalDesligamentosImportarRoute
 }
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/busca-candidato/confirmar'
     | '/colaborador/entrar'
+    | '/p/$slug'
     | '/desligamentos/$caseId'
     | '/desligamentos/importar'
   fileRoutesByTo: FileRoutesByTo
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/busca-candidato/confirmar'
     | '/colaborador/entrar'
+    | '/p/$slug'
     | '/desligamentos/$caseId'
     | '/desligamentos/importar'
   id:
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/_portal/sem-acesso'
     | '/busca-candidato_/confirmar'
     | '/colaborador_/entrar'
+    | '/p/$slug'
     | '/_portal/desligamentos_/$caseId'
     | '/_portal/desligamentos_/importar'
   fileRoutesById: FileRoutesById
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   RecolocacaoRoute: typeof RecolocacaoRoute
   BuscaCandidatoConfirmarRoute: typeof BuscaCandidatoConfirmarRoute
   ColaboradorEntrarRoute: typeof ColaboradorEntrarRoute
+  PSlugRoute: typeof PSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -464,6 +477,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ColaboradorEntrarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$slug': {
+      id: '/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof PSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_portal/desligamentos_/$caseId': {
       id: '/_portal/desligamentos_/$caseId'
       path: '/desligamentos/$caseId'
@@ -528,6 +548,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecolocacaoRoute: RecolocacaoRoute,
   BuscaCandidatoConfirmarRoute: BuscaCandidatoConfirmarRoute,
   ColaboradorEntrarRoute: ColaboradorEntrarRoute,
+  PSlugRoute: PSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
