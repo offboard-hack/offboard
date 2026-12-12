@@ -1268,6 +1268,40 @@
       .story h2 {
         max-width: 16ch;
       }
+      .stories {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 100%;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+      .stories > article {
+        scroll-snap-align: start;
+        align-content: center;
+      }
+      .story-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+      .story-controls button {
+        border: 1px solid var(--line);
+        background: white;
+        color: var(--accent);
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        font-size: 1.4rem;
+        cursor: pointer;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .stories {
+          scroll-behavior: smooth;
+        }
+      }
       .story cite {
         display: block;
         margin-top: 0.75rem;
@@ -2405,44 +2439,73 @@
           </ol>
         </div>
       </section>
-      <section class="story">
-        <div class="wrap split">
-          <h2>Offboard na final do Hack Brasil 2026</h2>
-          <div>
-            <p>
-              A equipe Offboarders, de Campo Bom (RS), chegou à final na trilha de Logística e
-              Automação com a Offboard. Para entender os dois lados do desligamento, a equipe
-              entrevistou dois líderes de RH e ouviu três pessoas que perderam o emprego em uma
-              <a
-                href="https://docs.google.com/presentation/d/1eB4NSQe98Jk_eKLk3xrxjx7Kc6HBz2jdyBUYAJFz_mE/present"
-                >pesquisa de novembro de 2026</a
-              >. Para as três, a maior dificuldade na busca por uma nova vaga foi conseguir uma
-              resposta das empresas.
-            </p>
-            <cite>
-              <a href="https://hackbrasil.com/projetos/offboard">Conheça o projeto</a> ·
-              <a href="https://hackbrasil.com/projetos">Veja os finalistas do Hack Brasil</a>
-            </cite>
-          </div>
+      <section
+        class="story"
+        aria-label="Pesquisa e exemplos de recolocação"
+        aria-roledescription="carrossel"
+      >
+        <div class="stories">
+          <article>
+            <div class="wrap split">
+              <h2>Offboard na final do Hack Brasil 2026</h2>
+              <div>
+                <p>
+                  A equipe Offboarders, de Campo Bom (RS), chegou à final na trilha de Logística e
+                  Automação com a Offboard. Para entender os dois lados do desligamento, a equipe
+                  entrevistou dois líderes de RH e ouviu três pessoas que perderam o emprego em uma
+                  <a
+                    href="https://docs.google.com/presentation/d/1eB4NSQe98Jk_eKLk3xrxjx7Kc6HBz2jdyBUYAJFz_mE/present"
+                    >pesquisa de novembro de 2026</a
+                  >. Para as três, a maior dificuldade na busca por uma nova vaga foi conseguir uma
+                  resposta das empresas.
+                </p>
+                <cite>
+                  <a href="https://hackbrasil.com/projetos/offboard">Conheça o projeto</a> ·
+                  <a href="https://hackbrasil.com/projetos">Veja os finalistas do Hack Brasil</a>
+                </cite>
+              </div>
+            </div>
+          </article>
+          <article>
+            <div class="wrap split">
+              <h2>Como a Canva apoiou quem saiu da empresa</h2>
+              <div>
+                <p>
+                  Em uma reestruturação que afetou 1.271 pessoas, a Canva incluiu no pacote de saída
+                  sessões individuais de coaching, preparação para entrevistas e um ano de LinkedIn
+                  Premium.
+                </p>
+                <cite
+                  ><a href="https://www.canva.com/newsroom/news/canva-team-update/"
+                    >Ler o comunicado da Canva</a
+                  ></cite
+                >
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="story-controls">
+          <button type="button" aria-label="Exemplo anterior">←</button>
+          <span aria-live="polite" aria-atomic="true">1 / 2</span>
+          <button type="button" aria-label="Próximo exemplo">→</button>
         </div>
       </section>
-      <section class="story">
-        <div class="wrap split">
-          <h2>Como a Canva apoiou quem saiu da empresa</h2>
-          <div>
-            <p>
-              Em uma reestruturação que afetou 1.271 pessoas, a Canva incluiu no pacote de saída
-              sessões individuais de coaching, preparação para entrevistas e um ano de LinkedIn
-              Premium.
-            </p>
-            <cite
-              ><a href="https://www.canva.com/newsroom/news/canva-team-update/"
-                >Ler o comunicado da Canva</a
-              ></cite
-            >
-          </div>
-        </div>
-      </section>
+      <script>
+        {
+          const track = document.querySelector(".stories");
+          const counter = document.querySelector(".story-controls span");
+          const current = () => Math.round(track.scrollLeft / track.clientWidth);
+          for (const button of document.querySelectorAll(".story-controls button")) {
+            button.addEventListener("click", () => {
+              track.scrollTo({ left: current() ? 0 : track.clientWidth });
+            });
+          }
+          track.addEventListener("scroll", () => {
+            const label = `${current() + 1} / 2`;
+            if (counter.textContent !== label) counter.textContent = label;
+          });
+        }
+      </script>
       <section class="questions" aria-labelledby="duvidas">
         <div class="wrap">
           <h2 id="duvidas">Dúvidas de quem oferece o benefício</h2>
