@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://off-board.xyz/sitemap.xml

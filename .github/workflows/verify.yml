@@ -116,8 +116,9 @@ jobs:
           curl --fail --silent --show-error --retry 5 https://app.off-board.xyz/entrar --output /dev/null
           cd landing
           landing_assets=$(mktemp -d)
-          cp ../src/features/landing/recolocacao/index.html "$landing_assets/index.html"
-          cp ../public/robots.txt ../public/llms.txt "$landing_assets/"
+          node assemble.ts "$landing_assets"
           ../../../node_modules/.bin/cf deploy "$landing_assets" --no-provision
-          curl --fail --silent --show-error --retry 5 --retry-all-errors https://off-board.xyz/ --output /dev/null
+          for path in / /about /landing/hero-cv.webp /fonts/nunito-sans.woff2 /og-image.png; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors "https://off-board.xyz$path" --output /dev/null
+          done
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' https://off-board.xyz/api/health)" = 404

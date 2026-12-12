@@ -224,10 +224,10 @@ Tests run against a real PostgreSQL database and rebuild its schema, so give the
 
 Everything runs on Cloudflare. `.github/workflows/verify.yml` checks every pull request (format, lint, migrations, tests, both builds, secret scan and dependency audit) and deploys every push to `main` with `cf deploy` once `verify` passes.
 
-| Host                | What it serves                                                                            | Source                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `app.off-board.xyz` | One Worker: the SSR app (HR portal and collaborator app), the API under `/api` and assets | `apps/web/cloudflare.worker.ts`, `apps/web/cloudflare.config.ts`                                |
-| `off-board.xyz`     | A static Worker with the landing page only                                                | `apps/web/src/features/landing/recolocacao/index.html`, `apps/web/landing/cloudflare.config.ts` |
+| Host                | What it serves                                                                            | Source                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `app.off-board.xyz` | One Worker: the SSR app (HR portal and collaborator app), the API under `/api` and assets | `apps/web/cloudflare.worker.ts`, `apps/web/cloudflare.config.ts`                                         |
+| `off-board.xyz`     | A static Worker with the landing, the about page and a not-found page                     | `apps/web/src/features/landing`, `apps/web/landing/assemble.ts`, `apps/web/landing/cloudflare.config.ts` |
 
 The landing links to the app host for sign-in, sign-up and the demo, and `llms.txt` is served from the app host. Schema migrations are applied to the production database before the code that needs them is merged. [apps/api/README.md](apps/api/README.md#deploy-a-cloudflare-preview) explains how to deploy a preview.
 
