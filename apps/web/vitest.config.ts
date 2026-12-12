@@ -29,6 +29,7 @@ export default defineConfig({
         "src/features/employee/career/interview-form.ts",
         "src/features/employee/agenda.ts",
         "src/features/employee/career/resume-onboarding.ts",
+        "src/features/employee/career/resume-versions-view.ts",
         "src/features/employee/rights.ts",
         "src/features/employee/return-status.ts",
         "src/features/candidate-search/format.ts",

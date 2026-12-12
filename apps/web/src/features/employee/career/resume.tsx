@@ -1,5 +1,6 @@
 import Download01Icon from "@hugeicons/core-free-icons/Download01Icon";
 import File01Icon from "@hugeicons/core-free-icons/File01Icon";
+import PencilEdit02Icon from "@hugeicons/core-free-icons/PencilEdit02Icon";
 import SparklesIcon from "@hugeicons/core-free-icons/SparklesIcon";
 import ArrowRight02Icon from "@hugeicons/core-free-icons/ArrowRight02Icon";
 import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
@@ -10,9 +11,12 @@ import { useCallback, useState } from "react";
 import {
   type CareerResume,
   careerResumeQuery,
+  type ResumeVersion,
   resumePdfUrl,
   resumeSuggestionsQuery,
+  useSaveResumeVersion,
   useSuggestionAction,
+  useUpdateBaseResume,
 } from "@/entities/career";
 import type { EmployeeAccount } from "@/entities/employee";
 import { ProgressBar } from "@/shared/ui/progress";
@@ -31,6 +35,9 @@ import {
   resumeScoreState,
   scoreCriteria,
 } from "./labels";
+import { PublicPagePanel } from "./public-page";
+import { ResumeEditor } from "./resume-editor";
+import { ResumeVersions } from "./resume-versions";
 import { ResumeWizard } from "./resume-wizard";
 
 export function CareerPending() {
@@ -224,8 +231,11 @@ export function ResumeFirst() {
 
 export function ResumeCareer({ account }: { account: EmployeeAccount }) {
   const resume = useQuery(careerResumeQuery(account));
+  const updateBase = useUpdateBaseResume(account);
+  const saveVersion = useSaveResumeVersion(account);
   const [replacing, setReplacing] = useState(false);
   const [created, setCreated] = useState(false);
+  const [editing, setEditing] = useState<"base" | ResumeVersion | null>(null);
 
   const onCreated = useCallback(() => {
     setReplacing(false);
@@ -248,6 +258,42 @@ export function ResumeCareer({ account }: { account: EmployeeAccount }) {
     );
   }
 
+  if (editing === "base") {
+    return (
+      <ResumeEditor
+        title="Editar currículo base"
+        description="As mudanças valem para as próximas versões. A IA recalcula a nota depois que você salvar."
+        content={resume.data.content}
+        pending={updateBase.isPending}
+        error={updateBase.error?.message}
+        onSave={(content) => updateBase.mutate(content, { onSuccess: () => setEditing(null) })}
+        onCancel={() => {
+          updateBase.reset();
+          setEditing(null);
+        }}
+      />
+    );
+  }
+
+  if (editing) {
+    return (
+      <ResumeEditor
+        title={`Versão para ${editing.job.title}`}
+        description={`${editing.job.company}. O currículo base não muda.`}
+        content={editing.content}
+        pending={saveVersion.isPending}
+        error={saveVersion.error?.message}
+        onSave={(content) =>
+          saveVersion.mutate({ id: editing.id, content }, { onSuccess: () => setEditing(null) })
+        }
+        onCancel={() => {
+          saveVersion.reset();
+          setEditing(null);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       {created ? (
@@ -258,12 +304,21 @@ export function ResumeCareer({ account }: { account: EmployeeAccount }) {
         </Alert>
       ) : null}
       <EmployeePanel
-        title="Seu currículo"
+        title="Currículo base"
         description={`Atualizado em ${careerDate(resume.data.updatedAt)}`}
       >
         <ResumeScore resume={resume.data} />
         <ResumeContent resume={resume.data} />
         <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setCreated(false);
+              setEditing("base");
+            }}
+          >
+            <HugeiconsIcon icon={PencilEdit02Icon} aria-hidden="true" /> Editar base
+          </Button>
           <a
             href={resumePdfUrl(resume.data.id)}
             download
@@ -282,7 +337,9 @@ export function ResumeCareer({ account }: { account: EmployeeAccount }) {
           </Button>
         </div>
       </EmployeePanel>
+      <ResumeVersions account={account} onEdit={setEditing} />
       <Suggestions account={account} />
+      <PublicPagePanel account={account} />
     </div>
   );
 }

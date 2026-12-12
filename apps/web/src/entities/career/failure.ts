@@ -61,6 +61,15 @@ const reasons = new Map([
   ["Could not prepare the application", "A IA não conseguiu preparar as respostas. Tente de novo."],
   ["Could not write the cover letter", "A IA não conseguiu escrever a carta. Tente de novo."],
   ["Nothing to check", "Esta candidatura não precisa mais de confirmação."],
+  ["Job not found", "Esta vaga não está mais disponível."],
+  ["Could not tailor the résumé", "A IA não conseguiu adaptar o currículo. Tente de novo."],
+  [
+    "Already applied with this version",
+    "Você já se candidatou com esta versão. Ela não pode mais ser alterada.",
+  ],
+  ["Résumé version not found", "Esta versão não existe mais."],
+  ["Résumé not ready", "Escolha o currículo base ou uma versão marcada como pronta."],
+  ["Indisponível na conta demo", "Indisponível na conta demo."],
 ]);
 
 const canceledUntil = /^Carreira Pro canceled until (\d{4})-(\d{2})-(\d{2})$/;

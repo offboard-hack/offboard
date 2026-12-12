@@ -19,6 +19,16 @@ export type AccountExport = Treaty.Data<Me["export"]["get"]>;
 
 export type CareerResume = Treaty.Data<Me["resume"]["get"]>;
 
+export type ResumeVersion = Treaty.Data<Me["resumes"]["get"]>[number];
+
+export type ResumeVersionChange = Treaty.Data<
+  ReturnType<Me["jobs"]>["tailor"]["post"]
+>["diff"][number];
+
+export type PublicPage = Treaty.Data<Me["page"]["get"]>;
+
+type PublicPageInput = Parameters<Me["page"]["patch"]>[0];
+
 type CareerJobsPage = Treaty.Data<Me["jobs"]["get"]>;
 
 export type JobsView = "compatible" | "all";
@@ -429,6 +439,113 @@ export function useCreateResume(account: EmployeeAccount) {
         queryClient.invalidateQueries({ queryKey: resumeSuggestionsQuery(account).queryKey }),
         queryClient.invalidateQueries({ queryKey: [...careerKey(account), "jobs"] }),
       ]);
+    },
+  });
+}
+
+export function resumeVersionsQuery(account: EmployeeAccount) {
+  return queryOptions({
+    queryKey: [...careerKey(account), "resume", "versions"],
+    staleTime: freshness,
+    retry: retryEmployeeRead,
+    queryFn: async ({ signal }) =>
+      settle(
+        await client().resumes.get({ headers: employeeAccessHeaders(account), fetch: { signal } }),
+        "Não foi possível abrir as versões do currículo.",
+      ),
+  });
+}
+
+export function useUpdateBaseResume(account: EmployeeAccount) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (content: ResumeContentInput) =>
+      settle(
+        await client().resume.patch({ content }, { headers: employeeAccessHeaders(account) }),
+        "Não foi possível salvar o currículo. Tente novamente.",
+      ),
+    onSuccess(resume) {
+      queryClient.setQueryData(careerResumeQuery(account).queryKey, resume);
+      runPendingScore(queryClient, account);
+
+      return refreshAfterScore(queryClient, account);
+    },
+  });
+}
+
+export function useTailorResume(account: EmployeeAccount) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (jobId: string) =>
+      settle(
+        await client()
+          .jobs({ jobId })
+          .tailor.post(undefined, { headers: employeeAccessHeaders(account) }),
+        "Não foi possível criar a versão. Tente novamente.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: resumeVersionsQuery(account).queryKey }),
+  });
+}
+
+export function useSaveResumeVersion(account: EmployeeAccount) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, content }: { id: string; content: ResumeContentInput }) =>
+      settle(
+        await client()
+          .resumes({ id })
+          .patch({ content }, { headers: employeeAccessHeaders(account) }),
+        "Não foi possível salvar a versão. Tente novamente.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: resumeVersionsQuery(account).queryKey }),
+  });
+}
+
+export function useMarkVersionReady(account: EmployeeAccount) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) =>
+      settle(
+        await client()
+          .resumes({ id })
+          .ready.post(undefined, { headers: employeeAccessHeaders(account) }),
+        "Não foi possível marcar a versão como pronta.",
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: resumeVersionsQuery(account).queryKey }),
+  });
+}
+
+export function publicPageQuery(account: EmployeeAccount) {
+  return queryOptions({
+    queryKey: [...careerKey(account), "page"],
+    staleTime: freshness,
+    retry: retryEmployeeRead,
+    queryFn: async ({ signal }) =>
+      settle(
+        await client().page.get({ headers: employeeAccessHeaders(account), fetch: { signal } }),
+        "Não foi possível abrir sua página pública.",
+      ),
+  });
+}
+
+export function useSavePublicPage(account: EmployeeAccount) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: PublicPageInput) =>
+      settle(
+        await client().page.patch(input, { headers: employeeAccessHeaders(account) }),
+        "Não foi possível salvar sua página pública.",
+      ),
+    onSuccess(page) {
+      queryClient.setQueryData(publicPageQuery(account).queryKey, page);
     },
   });
 }
