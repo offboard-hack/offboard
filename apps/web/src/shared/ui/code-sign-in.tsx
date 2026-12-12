@@ -7,7 +7,7 @@ import { useHydrated } from "@tanstack/react-router";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useState } from "react";
 import { Button } from "@/shared/ui/shadcn/button";
-import { Input } from "@/shared/ui/shadcn/input";
+import { Input, InputError, InputField } from "@/shared/ui/shadcn/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/shadcn/input-otp";
 import { Label } from "@/shared/ui/shadcn/label";
 import { Spinner } from "@/shared/ui/shadcn/spinner";
@@ -93,7 +93,7 @@ function EmailForm({
           const error = field.state.meta.errors[0]?.message;
 
           return (
-            <div className="grid gap-2">
+            <InputField>
               <Label htmlFor={`${idPrefix}-email`}>E-mail</Label>
               <Input
                 id={`${idPrefix}-email`}
@@ -113,12 +113,8 @@ function EmailForm({
                 aria-describedby={error ? `${idPrefix}-email-error` : undefined}
                 disabled={!hydrated || request.isPending}
               />
-              {error ? (
-                <p id={`${idPrefix}-email-error`} className="text-sm text-destructive">
-                  {error}
-                </p>
-              ) : null}
-            </div>
+              {error ? <InputError id={`${idPrefix}-email-error`}>{error}</InputError> : null}
+            </InputField>
           );
         }}
       </form.Field>

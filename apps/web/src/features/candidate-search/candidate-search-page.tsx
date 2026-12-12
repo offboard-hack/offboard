@@ -167,7 +167,7 @@ export function CandidateSearchPage({
             maxLength={200}
             value={text}
             placeholder="Ex.: dev backend que fala inglês e já liderou time"
-            className="h-11 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
+            className="h-11 flex-1 border-0 bg-transparent px-0 shadow-none hover:shadow-none focus-visible:shadow-none dark:bg-transparent"
             onChange={(event) => setText(event.target.value)}
           />
           <Button type="submit" size="lg" className="h-11 rounded-full px-5">
