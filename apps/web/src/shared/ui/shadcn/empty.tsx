@@ -55,16 +55,6 @@ function EmptyMedia({
   );
 }
 
-function EmptyTitle({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="empty-title"
-      className={cn("font-heading text-lg font-medium tracking-tight", className)}
-      {...props}
-    />
-  );
-}
-
 function EmptyDescription({ className, ...props }: ComponentProps<"p">) {
   return (
     <div
@@ -78,17 +68,4 @@ function EmptyDescription({ className, ...props }: ComponentProps<"p">) {
   );
 }
 
-function EmptyContent({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="empty-content"
-      className={cn(
-        "flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMedia };
+export { Empty, EmptyHeader, EmptyDescription, EmptyMedia };

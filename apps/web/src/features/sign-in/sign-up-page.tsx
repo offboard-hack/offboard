@@ -5,7 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { SignInLayout } from "./sign-in-layout";
 import { Button } from "@/shared/ui/shadcn/button";
-import { Input } from "@/shared/ui/shadcn/input";
+import { Input, InputError, InputField } from "@/shared/ui/shadcn/input";
 import { Label } from "@/shared/ui/shadcn/label";
 import { Spinner } from "@/shared/ui/shadcn/spinner";
 
@@ -122,7 +122,7 @@ export function SignUpPage({ signInLink }: { signInLink?: ReactNode }) {
               const error = field.state.meta.errors[0]?.message;
 
               return (
-                <div className="grid gap-2">
+                <InputField>
                   <Label htmlFor={name}>{label}</Label>
                   <Input
                     id={name}
@@ -147,12 +147,8 @@ export function SignUpPage({ signInLink }: { signInLink?: ReactNode }) {
                     className="h-12 px-4 text-base sm:text-sm"
                     required
                   />
-                  {error && (
-                    <p id={`${name}-error`} role="alert" className="text-sm text-destructive">
-                      {error}
-                    </p>
-                  )}
-                </div>
+                  {error && <InputError id={`${name}-error`}>{error}</InputError>}
+                </InputField>
               );
             }}
           </form.Field>

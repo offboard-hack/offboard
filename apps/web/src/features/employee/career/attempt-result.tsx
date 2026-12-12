@@ -2,6 +2,7 @@ import LinkSquare02Icon from "@hugeicons/core-free-icons/LinkSquare02Icon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type AiAttempt, aiScreenshotUrl, isAttemptRunning, useAiCheck } from "@/entities/career";
 import type { EmployeeAccount } from "@/entities/employee";
+import { FileName } from "@/shared/ui/file-name";
 import { Badge } from "@/shared/ui/shadcn/badge";
 import { Button, buttonVariants } from "@/shared/ui/shadcn/button";
 import { Spinner } from "@/shared/ui/shadcn/spinner";
@@ -89,7 +90,7 @@ function Evidence({ attempt }: { attempt: AiAttempt }) {
   if (!evidence) return null;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <p className="text-sm font-medium">O que foi preenchido</p>
       <dl className="grid gap-2 text-sm">
         {evidence.fields.map((field, index) => (
@@ -100,9 +101,18 @@ function Evidence({ attempt }: { attempt: AiAttempt }) {
         ))}
       </dl>
       {evidence.files.length ? (
-        <p className="text-sm text-muted-foreground wrap-anywhere">
-          Arquivos: {evidence.files.join(", ")}
-        </p>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm text-muted-foreground">
+          <span className="shrink-0">Arquivos:</span>
+          {evidence.files.map((file, index) => (
+            <span
+              key={`${index}:${file}`}
+              className="inline-flex max-w-full min-w-0 items-baseline"
+            >
+              <FileName name={file} />
+              {index < evidence.files.length - 1 ? <span aria-hidden="true">,</span> : null}
+            </span>
+          ))}
+        </div>
       ) : null}
       {evidence.finalUrl ? (
         <a
@@ -171,6 +181,8 @@ export function AttemptProgress({
           <img
             src={`${aiScreenshotUrl(attempt.id)}?v=${encodeURIComponent(attempt.confirmedAt ?? attempt.preparedAt)}`}
             alt={`Formulário de ${attempt.job.company} preenchido pela IA`}
+            loading="lazy"
+            decoding="async"
             className="w-full rounded-xl border"
           />
         </figure>

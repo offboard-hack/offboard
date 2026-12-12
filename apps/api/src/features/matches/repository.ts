@@ -270,5 +270,3 @@ export function createMatchesRepository(db: Database) {
     profilesForMatching,
   };
 }
-
-export type MatchesRepository = ReturnType<typeof createMatchesRepository>;

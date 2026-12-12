@@ -1,11 +1,8 @@
 import { z } from "zod";
 
-export const demoDaySchema = z.enum(["24", "25", "26", "27"]);
+const demoDaySchema = z.enum(["24", "25", "26", "27"]);
 const daySchema = z.union([demoDaySchema, z.iso.date()]);
 const slotSchema = z.enum(["morning", "afternoon"]);
-
-export const bookingDayOptions = demoDaySchema.options;
-export const bookingSlotOptions = slotSchema.options;
 
 const addressSchema = z
   .string()
@@ -16,7 +13,7 @@ const addressSchema = z
     "Informe a rua, o número e a cidade.",
   );
 
-export const bookingSchema = z.discriminatedUnion("method", [
+const bookingSchema = z.discriminatedUnion("method", [
   z.object({
     method: z.literal("pickup"),
     day: daySchema,
@@ -32,40 +29,7 @@ export const bookingSchema = z.discriminatedUnion("method", [
 
 export type Booking = z.infer<typeof bookingSchema>;
 
-const bookingAddressField = z.string().max(240, "Use até 240 caracteres.");
-
-export const bookingFormSchema = z
-  .object({
-    method: z.enum(["pickup", "office"]),
-    day: daySchema.nullable(),
-    slot: slotSchema.nullable(),
-    address: bookingAddressField,
-  })
-  .superRefine((draft, context) => {
-    if (draft.day === null) {
-      context.addIssue({ code: "custom", path: ["day"], message: "Escolha um dia." });
-    }
-
-    if (draft.slot === null) {
-      context.addIssue({ code: "custom", path: ["slot"], message: "Escolha um horário." });
-    }
-
-    if (draft.method === "pickup") {
-      const address = addressSchema.safeParse(draft.address);
-
-      if (!address.success) {
-        context.addIssue({
-          code: "custom",
-          path: ["address"],
-          message: address.error.issues[0]?.message ?? "Confira o endereço.",
-        });
-      }
-    }
-  });
-
-export type BookingForm = z.input<typeof bookingFormSchema>;
-
-export const ratingSchema = z.union([
+const ratingSchema = z.union([
   z.literal(1),
   z.literal(2),
   z.literal(3),
@@ -73,7 +37,7 @@ export const ratingSchema = z.union([
   z.literal(5),
 ]);
 
-export const responseOptions = ["Sim", "Em parte", "Não"] as const;
+const responseOptions = ["Sim", "Em parte", "Não"] as const;
 const responseSchema = z.enum(responseOptions);
 
 export const exitSurveyRatings = [
@@ -111,30 +75,6 @@ const feedbackSchema = z.object({
   documents: optionalRating,
   topics: z.array(z.enum(feedbackTopics)).max(feedbackTopics.length).default([]),
 });
-
-export const feedbackFormSchema = feedbackSchema
-  .extend({
-    recommendation: z
-      .string()
-      .trim()
-      .regex(/^(10|[0-9])?$/, "Informe uma nota inteira de 0 a 10."),
-  })
-  .superRefine((value, context) => {
-    if (
-      value.assessment === null &&
-      value.clarity === null &&
-      value.respect === null &&
-      !value.comment &&
-      !value.recommendation
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "Responda pelo menos uma pergunta para enviar.",
-      });
-    }
-  });
-
-export type FeedbackForm = z.input<typeof feedbackFormSchema>;
 
 export const departureSchema = z.object({
   handoffCompleted: z.array(z.string().max(100)).max(100),

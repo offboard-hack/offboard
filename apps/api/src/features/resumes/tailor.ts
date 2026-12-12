@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { GenerateStructured } from "../../shared/ai.js";
+import { serializeJobPrompt } from "../../shared/prompt-serialize.js";
 import { digitRuns, resumeDigits } from "../../shared/resume-digits.js";
 import { escapeUntrustedTags } from "../../shared/untrusted-json.js";
 import { clipText, storableText } from "../../shared/storable-text.js";
@@ -8,11 +9,9 @@ import { textNodes, type TextNode } from "./score.js";
 
 export type TailorJob = { title: string; company: string; description: string };
 
-export type NodeDiff = { nodeId: string; kind: TextNode["kind"]; before: string; after: string };
+type NodeDiff = { nodeId: string; kind: TextNode["kind"]; before: string; after: string };
 
 const resumeLimit = 60_000;
-const descriptionLimit = 6_000;
-const headingLimit = 300;
 
 const tailorSchema = z.object({
   rewrites: z.array(z.object({ nodeId: z.string(), text: z.string() })),
@@ -63,17 +62,7 @@ function serializeResume(content: ResumeContent) {
 }
 
 function serializeJob(job: TailorJob) {
-  const json = JSON.stringify(
-    {
-      title: clipText(job.title, headingLimit),
-      company: clipText(job.company, headingLimit),
-      description: clipText(job.description, descriptionLimit),
-    },
-    null,
-    2,
-  );
-
-  return escapeUntrustedTags(json, ["resume", "job"]);
+  return serializeJobPrompt(job);
 }
 
 function ordered<T extends { id: string }>(items: T[], ids: string[]) {

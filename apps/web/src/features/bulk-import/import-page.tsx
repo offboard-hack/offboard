@@ -8,10 +8,12 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert, AlertDescription } from "@/shared/ui/shadcn/alert";
 import { offboardingsQuery } from "@/entities/offboarding";
+import { foldText } from "@/shared/lib/format";
 import { Spinner } from "@/shared/ui/shadcn/spinner";
 import { Empty, EmptyDescription } from "@/shared/ui/shadcn/empty";
 import { classProps } from "../../shared/lib/class-props";
 import { Dropzone } from "@/shared/ui/shadcn/dropzone";
+import { FileName } from "@/shared/ui/file-name";
 import { Input } from "@/shared/ui/shadcn/input";
 import { Toggle } from "@/shared/ui/shadcn/toggle";
 import { useActor } from "@xstate/react";
@@ -106,7 +108,7 @@ function FileIdentity({ file }: { file: File }) {
         <ImportMark kind="file" />
       </span>
       <span {...classProps(ui.fileText)}>
-        <span {...classProps(ui.fullName)}>{file.name}</span>
+        <FileName name={file.name} className={ui.fullName} />
         <span {...classProps(ui.detail)}>
           {file.size >= 1000 ? `${fileSize.format(file.size / 1000)} KB` : `${file.size} bytes`}
         </span>
@@ -235,12 +237,7 @@ function FileSelection({
   );
 }
 
-function normalized(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-}
+const normalized = foldText;
 
 function FileReview({
   file,
@@ -278,7 +275,9 @@ function FileReview({
           <h2 id="review-title" ref={stageHeading} tabIndex={-1} {...classProps(s.workHeading)}>
             Revise a planilha
           </h2>
-          <p {...classProps(ui.detail)}>{file.name}</p>
+          <p {...classProps(ui.detail, "min-w-0")}>
+            <FileName name={file.name} />
+          </p>
         </div>
         <div {...classProps(ui.validateSummary)}>
           <span>
@@ -472,7 +471,11 @@ export function ImportPage({
             <h2 id="reading-title" ref={stageHeading} tabIndex={-1} {...classProps(s.workHeading)}>
               Lendo o CSV…
             </h2>
-            {file && <p {...classProps(ui.detail)}>{file.name}</p>}
+            {file && (
+              <p {...classProps(ui.detail, "min-w-0")}>
+                <FileName name={file.name} />
+              </p>
+            )}
           </div>
           <div {...classProps(ui.actions)}>
             <Button onClick={() => send({ type: "remove" })}>

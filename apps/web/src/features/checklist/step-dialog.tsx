@@ -429,10 +429,13 @@ export function StepDialog({
                         onClick={() => field.handleChange({ subject: "", body: "" })}
                       >
                         <img
-                          src="/brands/gmail.png"
+                          src="/brands/gmail-32.webp"
+                          srcSet="/brands/gmail-16.webp 1x, /brands/gmail-32.webp 2x"
                           alt=""
                           width={16}
                           height={16}
+                          loading="lazy"
+                          decoding="async"
                           className="shrink-0"
                         />
                         Enviar e-mail
@@ -443,10 +446,13 @@ export function StepDialog({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 font-semibold">
                           <img
-                            src="/brands/gmail.png"
+                            src="/brands/gmail-32.webp"
+                            srcSet="/brands/gmail-16.webp 1x, /brands/gmail-32.webp 2x"
                             alt=""
                             width={16}
                             height={16}
+                            loading="lazy"
+                            decoding="async"
                             className="shrink-0"
                           />
                           Enviar e-mail
@@ -537,6 +543,8 @@ export function StepDialog({
                           alt=""
                           width={16}
                           height={16}
+                          loading="lazy"
+                          decoding="async"
                           className="shrink-0"
                         />
                         Notificar no Slack
@@ -551,6 +559,8 @@ export function StepDialog({
                             alt=""
                             width={16}
                             height={16}
+                            loading="lazy"
+                            decoding="async"
                             className="shrink-0"
                           />
                           Notificar no Slack

@@ -470,7 +470,7 @@ export function SectionSheet({
         <form
           id="resume-section"
           noValidate
-          className="grid flex-1 content-start gap-4 overflow-y-auto px-4 pb-4"
+          className="grid flex-1 content-start gap-4 overflow-y-auto px-4 pb-4 [scrollbar-gutter:stable]"
           onSubmit={(event) => {
             event.preventDefault();
 

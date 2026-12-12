@@ -14,6 +14,7 @@ import {
   formatCep,
   formatCpf,
 } from "../../shared/profile-formats.js";
+import { plainResumeData } from "../../shared/prompt-serialize.js";
 import { digitRuns, resumeDigits } from "../../shared/resume-digits.js";
 import { shareFilteredResume } from "../../shared/shared-resume.js";
 import { clipText, sanitizeText } from "../../shared/storable-text.js";
@@ -171,26 +172,7 @@ function allowedText(resume: ResumeContent, values: string[]) {
 
 function serializeResume(content: ResumeContent) {
   return {
-    headline: content.headline.text,
-    summary: content.summary.text,
-    experiences: content.experiences.map((experience) => ({
-      company: experience.company,
-      role: experience.role,
-      start: experience.start,
-      end: experience.end,
-      bullets: experience.bullets.map((bullet) => bullet.text),
-    })),
-    education: content.education.map((education) => ({
-      institution: education.institution,
-      degree: education.degree,
-      start: education.start,
-      end: education.end,
-    })),
-    skills: content.skills.map((skill) => skill.name),
-    languages: content.languages.map((language) => ({
-      name: language.name,
-      level: language.level,
-    })),
+    ...plainResumeData(content),
     contact: {
       phone: content.contact.phone,
       city: content.contact.city,

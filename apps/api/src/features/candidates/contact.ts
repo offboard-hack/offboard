@@ -1,10 +1,4 @@
-function escapeHtml(text: string) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
+import { escapeHtml } from "../../shared/html-text.js";
 
 export type ContactRequest = {
   name: string;

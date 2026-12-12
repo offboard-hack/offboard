@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState } from "react";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Checkbox } from "@/shared/ui/shadcn/checkbox";
-import { Input } from "@/shared/ui/shadcn/input";
+import { Input, InputError, InputField } from "@/shared/ui/shadcn/input";
 import { Label } from "@/shared/ui/shadcn/label";
 import {
   Dialog,
@@ -116,7 +116,7 @@ export function NewCaseDialog({ onCreate }: { onCreate: (record: NewCase) => Pro
                   const error = field.state.meta.errors[0]?.message;
 
                   return (
-                    <div className="grid content-start gap-2">
+                    <InputField>
                       <Label htmlFor={inputId}>{label}</Label>
                       <Input
                         id={inputId}
@@ -130,16 +130,8 @@ export function NewCaseDialog({ onCreate }: { onCreate: (record: NewCase) => Pro
                         className="min-h-11"
                         required={required}
                       />
-                      {error && (
-                        <p
-                          id={`${inputId}-error`}
-                          className="text-sm text-destructive"
-                          role="alert"
-                        >
-                          {error}
-                        </p>
-                      )}
-                    </div>
+                      {error && <InputError id={`${inputId}-error`}>{error}</InputError>}
+                    </InputField>
                   );
                 }}
               </form.Field>

@@ -108,5 +108,3 @@ export function careerPlanOf(standing: CareerStanding, now: Date) {
     },
   };
 }
-
-export type CareerPlan = ReturnType<typeof careerPlanOf>;
