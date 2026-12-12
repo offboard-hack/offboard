@@ -86,7 +86,7 @@ export function resumesRoutes(
     .use(talentAccess)
     .post(
       "/me/resume/read",
-      async ({ body, status }) => {
+      async ({ me, body, status }) => {
         const { generate } = deps;
 
         if (!generate) return status(503, { error: "Résumé reading not configured" });
@@ -94,6 +94,8 @@ export function resumesRoutes(
         const file = await readFile(body.file);
 
         if ("error" in file) return status(422, file);
+
+        if (await capped(me.id)) return status(429, { error: "Daily AI limit reached" });
 
         const content = await extractResume(generate, file).catch(
           logFailure("résumé extraction failed"),
@@ -111,6 +113,7 @@ export function resumesRoutes(
         response: {
           200: t.Object({ content: resumeContent }),
           422: errorResponse,
+          429: errorResponse,
           502: errorResponse,
           503: errorResponse,
         },

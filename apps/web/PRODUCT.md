@@ -30,7 +30,7 @@ The product is named Offboard. The HR workspace is labeled “Portal do RH” in
 
 ## Evidence on Hand
 
-- `src/entities/offboarding.ts` contains example departure cases and tasks.
+- `src/entities/offboarding.ts` defines the departure case and task types and the queries that load them from the API.
 - `public/modelo-desligamentos.csv` is the bulk-import template.
 - `public/offboard-logo.svg` contains the Open O mark and wordmark. `public/offboard-icon.svg` is the source for the favicon and app icons.
 

@@ -14,7 +14,7 @@
   "scripts": {
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
-    "seed": "tsx src/seed.ts",
+    "seed": "tsx --env-file-if-exists=../../.env src/seed.ts",
     "test": "vitest run --coverage",
     "lint": "tsc --noEmit && oxlint src"
   },

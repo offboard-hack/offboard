@@ -9,6 +9,7 @@ import {
 } from "./features/automation-rules/engine.js";
 import { fireTaskStatusChanged, type FireRules } from "./shared/rule-dispatch.js";
 import { saoPauloDate } from "./shared/sao-paulo-date.js";
+import { parsePublicUrl, type ParseOutboundUrl } from "./shared/public-url.js";
 import type { PortalAuth } from "./shared/portal-auth.js";
 import { employeeRoutes } from "./features/employee/routes.js";
 import { applicationsRoutes } from "./features/applications/routes.js";
@@ -107,6 +108,7 @@ type AppOptions = {
   slackSigningSecret?: string;
   secretKey?: string;
   slackApiUrl?: string;
+  parseOutboundUrl?: ParseOutboundUrl;
   abacatepay?: AbacatePayGateway;
   abacatepayWebhookSecret?: string;
   generateStructured?: GenerateStructured;
@@ -159,6 +161,7 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
     equipment: repos.equipment,
     slack: { apiUrl: slackApiUrl, readToken: readSlackToken },
     emailEnabled: (orgId) => repos.integrations.isConnected(orgId, emailIntegration),
+    parseOutboundUrl: options.parseOutboundUrl ?? parsePublicUrl,
   };
 
   const fireRules: FireRules = async (trigger, context) => {

@@ -42,7 +42,36 @@ jobs:
       - run: npm run migrate -w @offboard/db
       - run: npm test
       - run: npm run build -w @offboard/web
-      - run: npm run build:vercel -w @offboard/api
+      - run: npm run build:cloudflare -w @offboard/web
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Scan the repository history for secrets
+        env:
+          GITLEAKS_VERSION: 8.21.2
+          GITLEAKS_SHA256: 5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --quiet
+          mkdir "$RUNNER_TEMP/gitleaks"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --no-banner --verbose --redact .
+      - name: Block high and critical advisories in the packages that ship
+        run: npm audit --omit=dev --omit=peer --omit=optional --audit-level=high
+      - name: Report advisories in build and test tooling
+        continue-on-error: true
+        run: npm audit --audit-level=high
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.OFFBOARD_EMPLOYEE_SCHEMA_READY == '1'
@@ -88,6 +117,7 @@ jobs:
           cd landing
           landing_assets=$(mktemp -d)
           cp ../src/features/landing/recolocacao/index.html "$landing_assets/index.html"
+          cp ../public/robots.txt ../public/llms.txt "$landing_assets/"
           ../../../node_modules/.bin/cf deploy "$landing_assets" --no-provision
           curl --fail --silent --show-error --retry 5 --retry-all-errors https://off-board.xyz/ --output /dev/null
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' https://off-board.xyz/api/health)" = 404

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePublicUrl } from "./public-url.ts";
+import { parseAnyUrl, parsePublicUrl } from "./public-url.ts";
 
 describe("parsePublicUrl", () => {
   it("accepts a public https url", () => {
@@ -46,5 +46,17 @@ describe("parsePublicUrl", () => {
     "not a url",
   ])("rejects %s", (raw) => {
     expect(parsePublicUrl(raw)).toBe("invalid_url");
+  });
+});
+
+describe("parseAnyUrl", () => {
+  it("accepts a loopback address with a port", () => {
+    expect(parseAnyUrl("http://127.0.0.1:4010/hook")).toEqual(
+      new URL("http://127.0.0.1:4010/hook"),
+    );
+  });
+
+  it("rejects text that is not a url", () => {
+    expect(parseAnyUrl("not a url")).toBe("invalid_url");
   });
 });

@@ -33,16 +33,48 @@ apps/
 
 packages/
   db           Drizzle schema, migrations, seed
-  api-client   Generated Eden Treaty client
+  api-client   Eden Treaty client typed from the API's App type
   access       Shared access-control helpers
   employee     Employee plan sync logic
   ui           Shared UI components
 ```
 
+## Architecture
+
+```mermaid
+flowchart LR
+  B["Browser: HR portal and collaborator app"] -->|"same-origin /api, session cookie"| E
+  L["Landing: off-board.xyz (static Worker)"] -->|"links to the app; demo search over CORS"| E
+
+  subgraph W["Cloudflare Worker: app.off-board.xyz"]
+    E["Worker entry: fetch and scheduled"] -->|"/api paths"| API["Elysia API (apps/api)"]
+    E -->|"other paths"| SSR["TanStack Start SSR (apps/web)"]
+    SSR -->|"Eden client, in-process call"| API
+    E -->|"cron: background drain, Correios check"| API
+  end
+
+  API -->|"Drizzle, one pool per request"| HD["Hyperdrive"] --> PG[("PostgreSQL 16 + pgvector")]
+  API --> R2[("R2: résumé files")]
+  API --> AI["Claude and Workers AI embeddings"]
+  API <--> PAY["AbacatePay"]
+  API --> MAIL["Cloudflare Email or Resend"]
+  API <--> SL["Slack"]
+  API --> EXT["Job feeds, Correios tracking, Browserbase, Turnstile"]
+```
+
+- **One deployable.** A single Cloudflare Worker (`apps/web/cloudflare.worker.ts`) serves the SSR app, the API and the static assets. The landing page is a second, static Worker. Locally the same API runs on Node (`apps/api/src/server.ts`, port 3001) behind the Vite dev proxy (port 5173).
+- **Composition.** `apps/api/src/app.ts` wires the feature slices under `apps/api/src/features/<name>`, each with its own routes, validation, services and repository. Features never import each other: what one needs from another is injected by the composition. The Node and Worker entry points call the same `createApp`.
+- **Contract.** The API exports only its `App` type. `@offboard/api-client` builds an Eden client from it, so the web app infers request and response types instead of redefining them.
+- **Web layers.** Imports go from `app` through `features` and `entities` to `shared`. `npm run lint` enforces this, and the workspace boundaries, with `turbo boundaries` and a custom oxlint rule.
+- **Data.** `packages/db` owns the schema, migrations and fixtures. Tenant tables carry `org_id`, and repositories take the caller's organization on every call.
+- **Auth.** HR members and collaborators sign in with one-time codes (better-auth) and get separate sessions: a collaborator session cannot reach the HR portal. Permissions are CASL abilities from `@offboard/access`, enforced by the API and reused by the web app to hide what a role cannot do.
+- **Background work.** A Postgres queue (`background_jobs`, claimed with `SKIP LOCKED`, with leases and retries) is drained every 5 minutes by a cron trigger. The same tick resets the demo organization once a day and syncs the job feeds.
+- **Request flow, HR opens a case.** Browser, Worker, SSR loader, in-process `GET /api/offboardings/:id`, the `permit` guard resolves the session and its ability, repository, PostgreSQL through Hyperdrive.
+
 ## Prerequisites
 
 - **Node.js >= 22.18** (see `engines` in `package.json`)
-- **PostgreSQL 16** with the **pgvector** extension
+- **Docker**, for the bundled PostgreSQL 16 with pgvector, or your own **PostgreSQL 16** with the **pgvector** extension
 - **npm 10.9+** (ships with Node 22)
 
 ## Setup
@@ -53,17 +85,16 @@ git clone <repo-url>
 cd offboard
 npm ci
 
-# 2. Create the database
-createdb offboard
-psql offboard -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+# 2. Start PostgreSQL 16 with pgvector
+docker compose up -d
 
-# 3. Set environment variables (see below)
-cp .env.example .env   # or create manually
+# 3. Create your local configuration
+cp .env.example .env
 
 # 4. Run migrations
 npm run migrate -w @offboard/db
 
-# 5. Seed demo data
+# 5. Load sample data
 npm run seed -w @offboard/db
 
 # 6. Start dev
@@ -72,9 +103,20 @@ npm run dev
 
 This starts the API on `http://localhost:3001` and the web app on `http://localhost:5173`.
 
+**Sign in locally.** Open `http://localhost:5173/entrar?demo=1` to enter the demo organization, which the local API recreates on every start. To sign in as a seeded user such as `beatriz.castro@offboard.com`, request a code at `/entrar` and copy it from the API log: with `EMAIL_PROVIDER=console` the API prints e-mails instead of sending them.
+
+**Without Docker.** Create the database yourself and point `POSTGRES_URL` in `.env` at it:
+
+```bash
+createdb offboard
+psql offboard -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+```
+
+**Worker-only features.** Semantic candidate search and AI Apply need Cloudflare bindings, so on the local Node server those endpoints answer 503 and job matching falls back to text.
+
 ## Environment Variables
 
-Create a `.env` file at the repo root (it is gitignored).
+`npm run dev`, `migrate`, `seed` and `scenario` load `.env` from the repository root (it is gitignored). A variable exported in the shell wins over the file.
 
 ### Required
 
@@ -83,16 +125,25 @@ Create a `.env` file at the repo root (it is gitignored).
 | `POSTGRES_URL`       | PostgreSQL connection string, e.g. `postgresql://user:pass@localhost:5432/offboard`   |
 | `BETTER_AUTH_SECRET` | Random string (>= 32 chars) for session signing. Generate with `openssl rand -hex 32` |
 
+`migrate` and `seed` use `DATABASE_URL` when it is set and `POSTGRES_URL` otherwise.
+
+### E-mail
+
+The API needs one of these to start:
+
+| Variables                                        | Description                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `EMAIL_PROVIDER=console`, `NODE_ENV=development` | Local development, the `.env.example` default. Sign-in e-mails are written to the API log |
+| `RESEND_API_KEY`, `AUTH_EMAIL_FROM`              | Sends real e-mail through Resend from a verified sender address                           |
+
 ### Optional (features degrade gracefully without these)
 
 | Variable             | Description                                                      |
 | -------------------- | ---------------------------------------------------------------- |
-| `ANTHROPIC_API_KEY`  | Enables AI features (résumé analysis, job matching, AI Apply)    |
-| `RESEND_API_KEY`     | Enables email sending (sign-in links, invites, notifications)    |
-| `AUTH_EMAIL_FROM`    | Sender address for auth emails (e.g. `noreply@your-domain.com`)  |
+| `ANTHROPIC_API_KEY`  | Enables AI features (résumé analysis, job matching)              |
 | `RESUME_STORAGE_DIR` | Local directory for résumé file storage (dev only; prod uses R2) |
 
-The remaining secrets (`ABACATEPAY_API_KEY`, `BROWSERBASE_API_KEY`, `SLACK_SIGNING_SECRET`, `TURNSTILE_*`, `TRACKING_*`, etc.) are only needed in production or for specific integrations. See `apps/api/src/server.ts` for the full list.
+The remaining variables (`ABACATEPAY_API_KEY`, `SLACK_SIGNING_SECRET`, `TRACKING_*`, `TURNSTILE_*` and the Worker bindings) are only needed in production or for specific integrations. [apps/api/README.md](apps/api/README.md#run-locally) lists all of them.
 
 ## Commands
 
@@ -136,9 +187,25 @@ The demonstration shows a separate organization, `Empresa Demo` (id `00000000-00
 
 Known limits: the demonstration is view-only, so flows that depend on a saved change stop at the refusal. Preview reads are anonymous and have no quota of their own beyond the platform's, and each résumé PDF download is rendered on request.
 
+## Security
+
+- **No secrets in the repository.** CI scans the full git history with gitleaks on every pull request and fails on high or critical advisories in the packages that ship. Secrets live on the Worker.
+- **Every route is guarded unless it is public by design.** The public ones are health, sign-in, signup, public résumé pages, the demo and candidate search, and webhooks that verify a secret or signature. Every other route declares a guard (`permit`, `talent` or `machine`) that resolves the session and the caller's organization, and repositories scope their queries to it.
+- **Sign-in.** One-time codes allow 3 attempts each and 5 requests per 15 minutes per address. Requests that change data must come from the app's own origin, and a collaborator session cannot be replayed against the HR portal.
+- **Machine endpoints.** The scheduled endpoints need a bearer secret, compared in constant time. Slack events are verified by signature with a 5-minute replay window.
+- **Response headers.** The Worker adds `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Strict-Transport-Security` and `Permissions-Policy` to every page and API response. There is no Content-Security-Policy yet.
+- **Uploads.** Résumés are capped at 5 MB, checked by content type signature and stored under server-generated keys.
+- **Outbound requests.** Automation webhooks and job feeds only reach `https` addresses on public hostnames: no IP literals, ports, credentials or internal suffixes, and redirects are not followed. The check reads the URL and does not resolve DNS. With `NODE_ENV=development` the local server also allows loopback targets, which the scenario runner uses.
+- **Demo code.** The fixed sign-in code above is public on purpose. [Demo account](#demo-account) explains what it can reach and what is blocked.
+
 ## Testing
 
 ```bash
+# Once: a separate database for the tests
+docker compose exec postgres createdb -U offboard offboard_test
+export TEST_DATABASE_URL=postgresql://offboard:offboard@localhost:5432/offboard_test
+DATABASE_URL=$TEST_DATABASE_URL npm run migrate -w @offboard/db
+
 # All tests
 npm test
 
@@ -148,16 +215,23 @@ npm test -w @offboard/web
 npm test -w @offboard/db
 
 # Watch mode
-npx vitest -w @offboard/api
+npm exec -w @offboard/api -- vitest
 ```
 
-Tests run against a real PostgreSQL database. Set `DATABASE_URL` (or `TEST_DATABASE_URL`) to a test database — the CI workflow uses `pgvector/pgvector:pg16` as a service container.
+Tests run against a real PostgreSQL database and rebuild its schema, so give them their own database and never the one you develop on. The role must be able to create the `vector` extension, as the compose role can. Without `TEST_DATABASE_URL` the integration tests are skipped and the coverage threshold fails. The CI workflow uses `pgvector/pgvector:pg16` as a service container.
 
 ## Production
 
-The API runs as a Cloudflare Worker. The web app is a Cloudflare Pages deployment. Pushes to `main` auto-deploy when configured.
+Everything runs on Cloudflare. `.github/workflows/verify.yml` checks every pull request (format, lint, migrations, tests, both builds, secret scan and dependency audit) and deploys every push to `main` with `cf deploy` once `verify` passes.
 
-Additional production bindings (set as Worker secrets):
+| Host                | What it serves                                                                            | Source                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `app.off-board.xyz` | One Worker: the SSR app (HR portal and collaborator app), the API under `/api` and assets | `apps/web/cloudflare.worker.ts`, `apps/web/cloudflare.config.ts`                                |
+| `off-board.xyz`     | A static Worker with the landing page only                                                | `apps/web/src/features/landing/recolocacao/index.html`, `apps/web/landing/cloudflare.config.ts` |
+
+The landing links to the app host for sign-in, sign-up and the demo, and `llms.txt` is served from the app host. Schema migrations are applied to the production database before the code that needs them is merged. [apps/api/README.md](apps/api/README.md#deploy-a-cloudflare-preview) explains how to deploy a preview.
+
+The Worker's bindings are declared in `apps/web/cloudflare.config.ts`. Secrets are set on the Worker and never stored in the repository.
 
 | Binding      | Description                                  |
 | ------------ | -------------------------------------------- |

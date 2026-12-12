@@ -88,7 +88,7 @@ export function exitSurveysRoutes(repos: ExitSurveysRepository, access: PortalAc
         return { ...created, submittedAt: created.submittedAt.toISOString() };
       },
       {
-        permit: ["read", "Offboarding"],
+        permit: ["manage", "ExitSurveys"],
         body: t.Object({
           caseId: t.String({ format: "uuid" }),
           npsScore: t.Integer({ minimum: 0, maximum: 10 }),

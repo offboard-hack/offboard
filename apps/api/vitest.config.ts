@@ -9,7 +9,6 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       exclude: [
         "src/server.ts",
-        "src/vercel.ts",
         "src/worker.ts",
         "src/scenario/cli.ts",
 
