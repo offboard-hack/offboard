@@ -7,6 +7,7 @@ import { createAbacatePayGateway } from "./features/billing/abacatepay.js";
 import { createRuntimeAuth } from "./features/auth/auth.js";
 import { createGenerateStructured, resolveModel } from "./shared/ai.js";
 import { diskStorage } from "./shared/disk-storage.js";
+import { parseAnyUrl } from "./shared/public-url.js";
 import { saoPauloDate } from "./shared/sao-paulo-date.js";
 
 const config = z
@@ -52,6 +53,7 @@ createApp(origin, repos, {
   storage: process.env.RESUME_STORAGE_DIR ? diskStorage(process.env.RESUME_STORAGE_DIR) : undefined,
   publicPageOrigin: process.env.PUBLIC_PAGE_ORIGIN,
   landingOrigin: process.env.LANDING_ORIGIN,
+  parseOutboundUrl: process.env.NODE_ENV === "development" ? parseAnyUrl : undefined,
 }).listen({
   hostname: config.API_HOST,
   reusePort: false,

@@ -80,6 +80,7 @@ import { zipSync } from "fflate";
 import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import type { PortalAuth } from "./shared/portal-auth.js";
 import { addMonths, saoPauloDate } from "./shared/sao-paulo-date.js";
+import { parseAnyUrl } from "./shared/public-url.js";
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const webOrigin = "http://localhost:5173";
@@ -157,6 +158,7 @@ const appOptions = {
   catalog: [],
   runInBackground: () => undefined,
   landingOrigin: "https://landing.example",
+  parseOutboundUrl: parseAnyUrl,
 };
 
 function vectorAt(offset: number) {
@@ -3548,6 +3550,20 @@ describe.skipIf(!url)("api", () => {
         expect(content.experiences[0].bullets[0].text).toBe("Fez X");
         expect(store.puts).toEqual([]);
         expect((await request(instance, id, "/me/resume")).status).toBe(404);
+      });
+
+      it("stops reading résumés once the daily AI limit is reached", async () => {
+        const { instance } = resumesApp();
+        const id = await profile();
+
+        for (let call = 0; call < 30; call += 1) {
+          await repos.llmUsage.takeLlmCall(id, new Date());
+        }
+
+        const res = await readFile(instance, id);
+
+        expect(res.status).toBe(429);
+        expect(await res.json()).toEqual({ error: "Daily AI limit reached" });
       });
 
       it("refuses to read unsupported files, non-résumés and failed extractions", async () => {
@@ -9576,6 +9592,21 @@ describe.skipIf(!url)("api", () => {
     expect(res.status).toBe(422);
   });
 
+  it("rejects an import that is too large or has an overlong field", async () => {
+    const person = { name: "Bia", department: "Marketing" };
+
+    const tooMany = await call("/offboardings/import", "POST", {
+      rows: Array.from({ length: 501 }, () => person),
+    });
+
+    const tooLong = await call("/offboardings/import", "POST", {
+      rows: [{ ...person, name: "a".repeat(256) }],
+    });
+
+    expect(tooMany.status).toBe(422);
+    expect(tooLong.status).toBe(422);
+  });
+
   it("updates a task status", async () => {
     const list = await (await call("/offboardings")).json();
     const detail = await (await call(`/offboardings/${list[0].id}`)).json();
@@ -9933,6 +9964,20 @@ describe.skipIf(!url)("api", () => {
         await repos.automationRules.deleteRule(defaultOrgId, rule.id);
       }
     }
+
+    it("does not call a webhook on a private address unless the app allows it", async () => {
+      const strict = createApp(webOrigin, repos, { ...appOptions, parseOutboundUrl: undefined });
+      const [{ person: _person, ...first }] = await (await call("/equipment")).json();
+      const next = first.status === "transit" ? "scheduled" : "transit";
+
+      await withRule(next, async () => {
+        const res = await call(`/equipment/${first.id}`, "PUT", { status: next }, strict);
+
+        expect(res.status).toBe(200);
+      });
+
+      expect(hooks).toHaveLength(0);
+    });
 
     it("fires equipment.status_changed rules with the case and previous status", async () => {
       const [{ person: _person, ...first }] = await (await call("/equipment")).json();
@@ -10824,7 +10869,7 @@ describe.skipIf(!url)("api", () => {
     expect(invalid.status).toBe(422);
   });
 
-  it("restricts survey reads to admin and rh while any role can submit", async () => {
+  it("restricts survey reads to admin and rh and survey writes to admin", async () => {
     const send = (role: string, path: string, method = "GET", body?: SurveyPayload) =>
       app.handle(
         new Request(`http://localhost/api${path}`, {
@@ -10844,14 +10889,12 @@ describe.skipIf(!url)("api", () => {
     expect((await send("rh", "/exit-surveys/comments")).status).toBe(200);
     expect((await send("visualizador", "/exit-surveys/comments")).status).toBe(403);
 
-    const submit = await send("visualizador", "/exit-surveys", "POST", {
-      caseId: missingCaseId,
-      npsScore: 5,
-      responses: {},
-      topics: [],
-    });
+    const survey = { caseId: missingCaseId, npsScore: 5, responses: {}, topics: [] };
 
-    expect(submit.status).toBe(404);
+    expect((await send("visualizador", "/exit-surveys", "POST", survey)).status).toBe(403);
+    expect((await send("gestor", "/exit-surveys", "POST", survey)).status).toBe(403);
+    expect((await send("rh", "/exit-surveys", "POST", survey)).status).toBe(403);
+    expect((await send("admin", "/exit-surveys", "POST", survey)).status).toBe(404);
   });
 
   it("rejects an invalid integration status", async () => {

@@ -64,7 +64,9 @@ function jsonResponse(payload: string) {
   });
 }
 
-const text = t.String({ minLength: 1 });
+const text = t.String({ minLength: 1, maxLength: 255 });
+
+const maxImportedPeople = 500;
 
 export function offboardingsRoutes(
   repos: OffboardingsRepository,
@@ -210,7 +212,9 @@ export function offboardingsRoutes(
       {
         permit: ["create", "Offboarding"],
         body: t.Object({
-          rows: t.Array(t.Object({ name: text, department: text })),
+          rows: t.Array(t.Object({ name: text, department: text }), {
+            maxItems: maxImportedPeople,
+          }),
         }),
         response: { 201: t.Array(caseSummary) },
       },

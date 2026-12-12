@@ -1,0 +1,11 @@
+title = "Offboard secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder secrets that exist only in the test suites"
+regexes = [
+  '''(integration|scenario)-secret-key-for-tests-0001''',
+  '''abacatepay-test-secret-with-32-chars''',
+]

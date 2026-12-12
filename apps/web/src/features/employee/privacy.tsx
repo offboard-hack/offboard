@@ -82,7 +82,7 @@ export function Privacy({ account, state }: PrivacyChoice) {
       <Alert role="note">
         <HugeiconsIcon icon={SecurityCheckIcon} aria-hidden="true" />
         <AlertTitle>Dados vinculados à sua conta</AlertTitle>
-        <AlertDescription>Seu progresso fica disponível no aplicativo e na web.</AlertDescription>
+        <AlertDescription>Seu progresso fica salvo na sua conta.</AlertDescription>
       </Alert>
       <EmployeePanel title="Termos e política">
         <div className="divide-y">

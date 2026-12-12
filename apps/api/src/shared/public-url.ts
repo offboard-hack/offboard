@@ -13,7 +13,12 @@ const isPublicHostname = (hostname: string) => {
   );
 };
 
-export const parsePublicUrl = (raw: string) => {
+export type ParseOutboundUrl = (raw: string) => URL | "invalid_url";
+
+export const parseAnyUrl: ParseOutboundUrl = (raw) =>
+  URL.canParse(raw) ? new URL(raw) : "invalid_url";
+
+export const parsePublicUrl: ParseOutboundUrl = (raw) => {
   const invalid = "invalid_url" as const;
 
   if (!URL.canParse(raw)) return invalid;

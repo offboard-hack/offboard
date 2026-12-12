@@ -26,6 +26,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { createRuntimeAuth } from "../features/auth/auth.js";
 import { latestCode, readOutbox } from "../shared/dev-outbox.js";
+import { parseAnyUrl } from "../shared/public-url.js";
 import { createRepositories } from "../repositories.js";
 import type { Context } from "./context.js";
 import { createHttp } from "./http.js";
@@ -60,6 +61,7 @@ describe.skipIf(!url)("scenario runner against the in-process API", () => {
     auth,
     sendEmail: (message) => sender.send(message),
     secretKey: "scenario-secret-key-for-tests-0001",
+    parseOutboundUrl: parseAnyUrl,
     abacatepayWebhookSecret: webhookSecret,
     abacatepay: {
       configured: true,

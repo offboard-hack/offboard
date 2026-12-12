@@ -8,6 +8,7 @@ import type {
 } from "@offboard/db/schema";
 import { Resend } from "resend";
 import { z } from "zod";
+import type { ParseOutboundUrl } from "../../shared/public-url.js";
 import type { RuleContext } from "../../shared/rule-dispatch.js";
 import { postSlackMessage } from "../../shared/slack.js";
 import { demoOrgId } from "@offboard/access";
@@ -47,6 +48,7 @@ export type EngineRepos = {
     readToken: (orgId: string) => Promise<string | undefined>;
   };
   emailEnabled: (orgId: string) => Promise<boolean>;
+  parseOutboundUrl: ParseOutboundUrl;
 };
 
 export const MAX_CHAIN_DEPTH = 3;
@@ -205,10 +207,15 @@ async function sendSlack(action: RuleAction, context: RuleContext, repos: Engine
   const webhookUrl = text(action.webhookUrl);
 
   if (webhookUrl) {
-    const response = await fetch(webhookUrl, {
+    const target = repos.parseOutboundUrl(webhookUrl);
+
+    if (target === "invalid_url") return fail("webhookUrl must be a public https address");
+
+    const response = await fetch(target, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text: rendered }),
+      redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
 
@@ -249,15 +256,20 @@ async function sendEmail(action: RuleAction, context: RuleContext, repos: Engine
   return error ? fail(error.message) : succeed();
 }
 
-async function callWebhook(action: RuleAction, context: RuleContext) {
+async function callWebhook(action: RuleAction, context: RuleContext, repos: EngineRepos) {
   const url = text(action.url);
 
   if (!url) return fail("webhook requires url");
 
-  const response = await fetch(url, {
+  const target = repos.parseOutboundUrl(url);
+
+  if (target === "invalid_url") return fail("url must be a public https address");
+
+  const response = await fetch(target, {
     method: text(action.method) ?? "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...context, orgId: undefined }),
+    redirect: "manual",
     signal: AbortSignal.timeout(10_000),
   });
 
@@ -290,7 +302,7 @@ async function runAction(
     case "email":
       return sendEmail(action, context, repos);
     case "webhook":
-      return callWebhook(action, context);
+      return callWebhook(action, context, repos);
     case "correios_check":
       return runCorreiosCheck(context, repos);
     default:

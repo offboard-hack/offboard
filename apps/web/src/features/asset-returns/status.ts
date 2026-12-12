@@ -10,10 +10,11 @@ export const trackingStatus = {
 export function getTrackingStatus(
   trackingCode: string | null,
   tracking: { delivered: boolean; lastUpdate: string } | null | undefined,
+  lookupSettled: boolean,
 ) {
   if (!trackingCode) return "none";
 
-  if (!tracking) return "loading";
+  if (!tracking) return lookupSettled ? "unavailable" : "loading";
 
   if (tracking.delivered) return "delivered";
 

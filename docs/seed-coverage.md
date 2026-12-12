@@ -10,15 +10,14 @@ Everything uses fictional people and `example.com` addresses. Nothing in the rep
 ## Run it
 
 ```sh
-docker compose up -d postgres
-export DATABASE_URL=postgresql://offboard:offboard@127.0.0.1:5432/offboard
-export POSTGRES_URL=$DATABASE_URL
+docker compose up -d
+cp .env.example .env
 npm run migrate -w @offboard/db
 
-BETTER_AUTH_SECRET=$(openssl rand -hex 32) NODE_ENV=development EMAIL_PROVIDER=console npm run dev
+npm run dev
 ```
 
-In another terminal, with the same `DATABASE_URL`:
+In another terminal:
 
 ```sh
 npm run scenario -- add-person
@@ -74,10 +73,6 @@ Set `ABACATEPAY_API_KEY` (a sandbox key) and `ABACATEPAY_WEBHOOK_SECRET` both on
 The `benefit-copay` scenario has no `checkoutId` in the co-pay route response, so it reads the `bill_` id from the checkout URL and fails if the URL does not carry one. It needs a `copay_products` row for the person's tier; those are registered outside the catalog seed, so without one it logs that no co-pay is on offer and skips. It also skips when her co-pay is already active or canceled, and after `benefits-manual` she holds a manual benefit with no next tier.
 
 The company step calls `POST /api/billing/subscription`, reads the issued checkout id from `POST /api/billing/checkout`, and the signed event carries that id, which activation requires.
-
-## Backoffice
-
-Set `BACKOFFICE_STAFF_EMAILS` on the API to an HR admin address, for example `beatriz.castro@aurora.example.com`, and run `npm run dev -w @offboard/backoffice` in place of the portal (both default to port 5173, the origin the API trusts). Sign in with that address. It shows all three orgs.
 
 ## Audit of the `seed` command
 
