@@ -48,10 +48,31 @@ export function Case() {
     const previousList = queryClient.getQueryData(offboardingsQuery.queryKey);
     const previousDetail = queryClient.getQueryData(detailQuery.queryKey);
 
-    queryClient.setQueryData(offboardingsQuery.queryKey, (list) =>
-      list?.map((item) => (item.id === caseId ? update(item) : item)),
-    );
-    queryClient.setQueryData(detailQuery.queryKey, (item) => (item ? update(item) : item));
+    let updatedDetail: OffboardingCase | null | undefined;
+    queryClient.setQueryData(detailQuery.queryKey, (item) => {
+      updatedDetail = item ? update(item) : item;
+
+      return updatedDetail;
+    });
+
+    if (updatedDetail) {
+      const next = updatedDetail;
+      const pendingByTeam: Record<string, number> = {};
+
+      for (const task of next.tasks) {
+        if (task.status !== "done") {
+          pendingByTeam[task.team] = (pendingByTeam[task.team] ?? 0) + 1;
+        }
+      }
+
+      queryClient.setQueryData(offboardingsQuery.queryKey, (list) =>
+        list?.map((item) =>
+          item.id === caseId
+            ? { ...item, completed: next.completed, total: next.total, pendingByTeam }
+            : item,
+        ),
+      );
+    }
 
     return () => {
       if (previousList) queryClient.setQueryData(offboardingsQuery.queryKey, previousList);

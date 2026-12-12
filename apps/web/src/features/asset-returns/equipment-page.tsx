@@ -435,11 +435,7 @@ export function EquipmentPage() {
 
   const tasks = useMemo(
     () =>
-      cases.flatMap((entry) =>
-        entry.tasks
-          .filter((task) => task.trackingCode)
-          .map((task) => ({ task, person: entry.name })),
-      ),
+      cases.flatMap((entry) => entry.trackedTasks.map((task) => ({ task, person: entry.name }))),
     [cases],
   );
 

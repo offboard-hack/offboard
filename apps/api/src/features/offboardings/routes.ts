@@ -40,6 +40,30 @@ const task = t.Object({
 
 const offboardingCase = t.Composite([caseSummary, t.Object({ tasks: t.Array(task) })]);
 
+const trackedTask = t.Object({
+  id: t.String(),
+  title: t.String(),
+  dueDate: t.Union([t.String(), t.Null()]),
+  trackingCode: t.String(),
+});
+
+const offboardingSummary = t.Composite([
+  caseSummary,
+  t.Object({
+    pendingByTeam: t.Record(t.String(), t.Number()),
+    trackedTasks: t.Array(trackedTask),
+  }),
+]);
+
+function jsonResponse(payload: string) {
+  return new Response(payload, {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
+  });
+}
+
 const text = t.String({ minLength: 1 });
 
 export function offboardingsRoutes(
@@ -119,10 +143,20 @@ export function offboardingsRoutes(
     })
     .get(
       "/offboardings/with-tasks",
-      ({ principal }) => repos.listOffboardingsWithTasks(principal.orgId),
+      async ({ principal }) =>
+        jsonResponse(await repos.listOffboardingsWithTasksJson(principal.orgId)),
       {
         permit: ["read", "Offboarding"],
         response: t.Array(offboardingCase),
+      },
+    )
+    .get(
+      "/offboardings/summary",
+      async ({ principal }) =>
+        jsonResponse(await repos.listOffboardingsSummaryJson(principal.orgId)),
+      {
+        permit: ["read", "Offboarding"],
+        response: t.Array(offboardingSummary),
       },
     )
     .post(
