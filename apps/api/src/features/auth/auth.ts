@@ -555,9 +555,13 @@ export function createAuth({
       return new Response(response.body, { status: response.status, headers });
     },
     async resolvePrincipal(headers) {
+      const cookie = headers.get("cookie");
+
+      if (!cookie) return { kind: "anonymous" };
+
       const session =
-        (await staffAuth.api.getSession({ headers })) ??
-        (await memberAuth.api.getSession({ headers }));
+        (cookie.includes(`${staffCookie}.`) ? await staffAuth.api.getSession({ headers }) : null) ??
+        (cookie.includes("better-auth.") ? await memberAuth.api.getSession({ headers }) : null);
 
       if (!session) return { kind: "anonymous" };
 

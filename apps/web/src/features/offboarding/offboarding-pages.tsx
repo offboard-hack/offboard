@@ -1,4 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
+import { foldText } from "@/shared/lib/format";
 import { listPagination } from "@/shared/lib/list-pagination";
 import {
   Alert02Icon,
@@ -29,7 +30,12 @@ import {
   formatShortDeadline,
   todayAtWorkspace,
 } from "../../entities/offboarding";
-import type { CaseSummary, OffboardingCase, Task } from "../../entities/offboarding";
+import type {
+  CaseSummary,
+  OffboardingCase,
+  OffboardingSummary,
+  Task,
+} from "../../entities/offboarding";
 import { DataTable } from "../../shared/ui/data-table";
 import type { TableColumn } from "../../shared/ui/data-table";
 import { ProgressBar } from "../../shared/ui/progress";
@@ -71,12 +77,7 @@ const statusLabel = {
   todo: "A fazer",
 } satisfies { [Status in Task["status"]]: string };
 
-function searchKey(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-}
+const searchKey = foldText;
 
 const route = getRouteApi("/_portal/desligamentos");
 
@@ -95,7 +96,7 @@ export function CasesPage({
   breadcrumb,
   onOpenCase,
 }: {
-  cases: OffboardingCase[];
+  cases: OffboardingSummary[];
   department: string;
   status: string;
   team: string;
@@ -131,9 +132,7 @@ export function CasesPage({
   const teams = [
     ...new Set([
       ...(team ? [team] : []),
-      ...cases.flatMap(({ tasks }) =>
-        tasks.filter(({ status }) => status !== "done").map(({ team }) => team),
-      ),
+      ...cases.flatMap(({ pendingByTeam }) => Object.keys(pendingByTeam)),
     ]),
   ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -197,13 +196,13 @@ export function CasesPage({
         (item) =>
           (!department || item.department === department) &&
           (!status || getCaseStatus(item, today) === status) &&
-          (!team || item.tasks.some((task) => task.team === team && task.status !== "done")) &&
+          (!team || (item.pendingByTeam[team] ?? 0) > 0) &&
           (!term || searchKey(item.name).includes(term)),
       ),
     [cases, department, status, team, term, today],
   );
 
-  const columns = useMemo<TableColumn<OffboardingCase>[]>(
+  const columns = useMemo<TableColumn<OffboardingSummary>[]>(
     () => [
       {
         id: "name",
@@ -257,11 +256,7 @@ export function CasesPage({
         id: "pendingTeams",
         header: "Pendente em",
         cell: ({ row }) => {
-          const teams = [
-            ...new Set(
-              row.original.tasks.filter((task) => task.status !== "done").map((task) => task.team),
-            ),
-          ];
+          const teams = Object.keys(row.original.pendingByTeam);
 
           const extraTeams = teams.slice(2);
 

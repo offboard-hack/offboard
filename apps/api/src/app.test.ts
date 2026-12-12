@@ -8694,9 +8694,15 @@ describe.skipIf(!url)("api", () => {
       new Request("http://localhost/api/offboardings/with-tasks", { headers }),
     );
 
+    const summary = await app.handle(
+      new Request("http://localhost/api/offboardings/summary", { headers }),
+    );
+
     expect(team.status).toBe(expected);
     expect(bundled.status).toBe(expected);
     expect(bundled.headers.get("cache-control")).toBe("no-store");
+    expect(summary.status).toBe(expected);
+    expect(summary.headers.get("cache-control")).toBe("no-store");
     expect(principal.status).toBe(expected);
     expect(cases.status).toBe(expected);
     expect(principal.headers.get("cache-control")).toBe("no-store");
@@ -8813,12 +8819,68 @@ describe.skipIf(!url)("api", () => {
     const list = await res.json();
 
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(list).toContainEqual(
       expect.objectContaining({
         name: "Marina Lopes",
         tasks: expect.arrayContaining([expect.objectContaining({ id: expect.any(String) })]),
       }),
     );
+
+    const marina = list.find((item: { name: string }) => item.name === "Marina Lopes");
+    const detail = await (await call(`/offboardings/${marina.id}`)).json();
+
+    expect(marina).toEqual(detail);
+  });
+
+  it("lists offboardings summary matching pending teams and tracked tasks", async () => {
+    const [withTasksRes, summaryRes] = await Promise.all([
+      call("/offboardings/with-tasks"),
+      call("/offboardings/summary"),
+    ]);
+
+    expect(summaryRes.status).toBe(200);
+    expect(summaryRes.headers.get("cache-control")).toBe("no-store");
+
+    const withTasks: {
+      id: string;
+      name: string;
+      role: string;
+      department: string;
+      deadline: string;
+      completed: number;
+      total: number;
+      tasks: {
+        id: string;
+        title: string;
+        team: string;
+        status: string;
+        dueDate: string | null;
+        trackingCode: string | null;
+      }[];
+    }[] = await withTasksRes.json();
+
+    const summary = await summaryRes.json();
+
+    const expected = withTasks.map(({ tasks: caseTasks, ...rest }) => {
+      const pendingByTeam: Record<string, number> = {};
+
+      for (const task of caseTasks) {
+        if (task.status !== "done") {
+          pendingByTeam[task.team] = (pendingByTeam[task.team] ?? 0) + 1;
+        }
+      }
+
+      const trackedTasks = caseTasks
+        .filter(
+          (task): task is typeof task & { trackingCode: string } => task.trackingCode !== null,
+        )
+        .map(({ id, title, dueDate, trackingCode }) => ({ id, title, dueDate, trackingCode }));
+
+      return { ...rest, pendingByTeam, trackedTasks };
+    });
+
+    expect(summary).toEqual(expected);
   });
 
   it("returns not found for a malformed offboarding id", async () => {

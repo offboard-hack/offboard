@@ -142,19 +142,150 @@ export function createOffboardingsRepository(db: Database) {
     };
   }
 
-  async function listOffboardingsWithTasks(orgId: string) {
-    const rows = await db.query.offboardingCases.findMany({
-      where: eq(offboardingCases.orgId, orgId),
-      orderBy: [asc(offboardingCases.deadline), asc(offboardingCases.name)],
-      with: {
-        tasks: {
-          orderBy: asc(tasks.position),
-          with: { subtasks: { orderBy: asc(subtasks.position) } },
-        },
-      },
-    });
+  async function listOffboardingsWithTasksJson(orgId: string) {
+    const result = await db.execute<{ payload: string }>(sql`
+      WITH subs AS (
+        SELECT
+          task_id,
+          json_agg(row_to_json(s_row) ORDER BY pos ASC) AS subtasks
+        FROM (
+          SELECT task_id, position AS pos, (SELECT x FROM (SELECT id, title, done) x) AS s_row
+          FROM subtasks
+          WHERE org_id = ${orgId}
+        ) q
+        GROUP BY task_id
+      ),
+      ts AS (
+        SELECT
+          case_id,
+          count(*) FILTER (WHERE status = 'done')::int AS completed,
+          count(*)::int AS total,
+          json_agg(row_to_json(t_row) ORDER BY pos ASC) AS tasks
+        FROM (
+          SELECT
+            t.case_id,
+            t.status,
+            t.position AS pos,
+            (SELECT x FROM (
+              SELECT
+                t.id,
+                t.title,
+                t.team,
+                t.status,
+                t.description,
+                t.due_date AS "dueDate",
+                t.tracking_code AS "trackingCode",
+                COALESCE(s.subtasks, '[]'::json) AS subtasks
+            ) x) AS t_row
+          FROM tasks t
+          LEFT JOIN subs s ON s.task_id = t.id
+          WHERE t.org_id = ${orgId}
+        ) q
+        GROUP BY case_id
+      )
+      SELECT COALESCE(
+        json_agg(row_to_json(c_row) ORDER BY deadline ASC, name ASC),
+        '[]'::json
+      )::text AS payload
+      FROM (
+        SELECT
+          c.deadline,
+          c.name,
+          (SELECT x FROM (
+            SELECT
+              c.id,
+              c.name,
+              c.role,
+              c.department,
+              c.deadline,
+              COALESCE(ts.completed, 0)::int AS completed,
+              COALESCE(ts.total, 0)::int AS total,
+              COALESCE(ts.tasks, '[]'::json) AS tasks
+          ) x) AS c_row
+        FROM offboarding_cases c
+        LEFT JOIN ts ON ts.case_id = c.id
+        WHERE c.org_id = ${orgId}
+      ) q
+    `);
 
-    return rows.map(serializeOffboarding);
+    return result.rows[0].payload;
+  }
+
+  async function listOffboardingsWithTasks(orgId: string) {
+    const payload = await listOffboardingsWithTasksJson(orgId);
+
+    // WARNING: listOffboardingsWithTasksJson builds the exact serializeOffboarding shape in SQL.
+    return JSON.parse(payload) as ReturnType<typeof serializeOffboarding>[];
+  }
+
+  async function listOffboardingsSummaryJson(orgId: string) {
+    const result = await db.execute<{ payload: string }>(sql`
+      WITH per_team AS (
+        SELECT
+          case_id,
+          team,
+          count(*) FILTER (WHERE status = 'done')::int AS done_cnt,
+          count(*)::int AS total_cnt,
+          count(*) FILTER (WHERE status <> 'done')::int AS pending_cnt,
+          min(position) FILTER (WHERE status <> 'done') AS first_pending_pos
+        FROM tasks
+        WHERE org_id = ${orgId}
+        GROUP BY case_id, team
+      ),
+      per_case AS (
+        SELECT
+          case_id,
+          sum(done_cnt)::int AS completed,
+          sum(total_cnt)::int AS total,
+          json_object_agg(team, pending_cnt ORDER BY first_pending_pos ASC)
+            FILTER (WHERE pending_cnt > 0) AS pending_by_team
+        FROM per_team
+        GROUP BY case_id
+      ),
+      tracked AS (
+        SELECT
+          case_id,
+          json_agg(
+            json_build_object(
+              'id', id,
+              'title', title,
+              'dueDate', due_date,
+              'trackingCode', tracking_code
+            )
+            ORDER BY position ASC
+          ) AS tracked_tasks
+        FROM tasks
+        WHERE org_id = ${orgId} AND tracking_code IS NOT NULL
+        GROUP BY case_id
+      )
+      SELECT COALESCE(
+        json_agg(row_to_json(c_row) ORDER BY deadline ASC, name ASC),
+        '[]'::json
+      )::text AS payload
+      FROM (
+        SELECT
+          c.deadline,
+          c.name,
+          (SELECT x FROM (
+            SELECT
+              c.id,
+              c.name,
+              c.role,
+              c.department,
+              c.deadline,
+              COALESCE(pc.completed, 0)::int AS completed,
+              COALESCE(pc.total, 0)::int AS total,
+              COALESCE(pc.pending_by_team, '{}'::json) AS "pendingByTeam",
+              COALESCE(tr.tracked_tasks, '[]'::json) AS "trackedTasks"
+          ) x) AS c_row
+        FROM offboarding_cases c
+        LEFT JOIN per_case pc ON pc.case_id = c.id
+        LEFT JOIN tracked tr ON tr.case_id = c.id
+        WHERE c.org_id = ${orgId}
+      ) q
+    `);
+
+    return result.rows[0].payload;
   }
 
   async function createOffboarding(
@@ -349,6 +480,8 @@ export function createOffboardingsRepository(db: Database) {
   return {
     listOffboardings,
     listOffboardingsWithTasks,
+    listOffboardingsWithTasksJson,
+    listOffboardingsSummaryJson,
     getOffboarding,
     createOffboarding,
     bulkCreateOffboardings,
