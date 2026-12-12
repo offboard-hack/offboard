@@ -1,3 +1,4 @@
+import { personKey } from "@offboard/employee";
 import type { ManualEquipment } from "./repository.js";
 
 export type ImportedEquipment = ManualEquipment & { person: string };
@@ -10,10 +11,6 @@ type CaseMatch = {
   email: string | null;
   personalEmail: string | null;
 };
-
-export function personKey(person: string) {
-  return person.trim().toLowerCase();
-}
 
 export function resolveImport(
   rows: ImportedEquipment[],

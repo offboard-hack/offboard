@@ -90,3 +90,8 @@ export function employeeDate(date: string, options: Intl.DateTimeFormatOptions) 
     new Date(date + "T12:00:00Z"),
   );
 }
+
+/** Identifies a person by name or email across imports: trimmed and case-insensitive. */
+export function personKey(person: string) {
+  return person.trim().toLowerCase();
+}

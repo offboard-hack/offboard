@@ -4,6 +4,10 @@ import { getApiClient } from "@/shared/lib/api-client";
 
 export type CaseSummary = Treaty.Data<ApiClient["api"]["offboardings"]["get"]>[number];
 
+export type OffboardingSummary = Treaty.Data<
+  ApiClient["api"]["offboardings"]["summary"]["get"]
+>[number];
+
 type CaseDetail = Treaty.Data<ReturnType<ApiClient["api"]["offboardings"]>["get"]>;
 
 export type Task = CaseDetail["tasks"][number];
@@ -30,7 +34,7 @@ export const offboardingTeams = [
 ] as const;
 
 async function listOffboardings({ signal }: { signal: AbortSignal }) {
-  const { data, error } = await getApiClient().api.offboardings["with-tasks"].get({
+  const { data, error } = await getApiClient().api.offboardings.summary.get({
     fetch: { signal },
   });
 
@@ -47,7 +51,7 @@ export const offboardingsQuery = queryOptions({
   staleTime: offboardingsStaleTime,
 });
 
-export function offboardingQuery(caseId: string, client: QueryClient) {
+export function offboardingQuery(caseId: string, _client?: QueryClient) {
   return queryOptions<CaseDetail | null>({
     queryKey: ["offboardings", caseId],
     queryFn: async ({ signal }) => {
@@ -62,9 +66,6 @@ export function offboardingQuery(caseId: string, client: QueryClient) {
       return data;
     },
     staleTime: offboardingsStaleTime,
-    initialData: () =>
-      client.getQueryData(offboardingsQuery.queryKey)?.find(({ id }) => id === caseId),
-    initialDataUpdatedAt: () => client.getQueryState(offboardingsQuery.queryKey)?.dataUpdatedAt,
   });
 }
 
@@ -152,8 +153,6 @@ export async function updateTaskStatus(taskId: string, status: Task["status"]) {
 
   return result.data;
 }
-
-export type TaskTracking = Treaty.Data<ReturnType<ApiClient["api"]["tasks"]>["tracking"]["get"]>;
 
 export function taskTrackingQuery(taskId: string) {
   return queryOptions({

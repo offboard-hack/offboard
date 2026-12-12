@@ -9,7 +9,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { formatDeadline, todayAtWorkspace } from "../../entities/offboarding";
 import { caseBreakdown } from "./case-breakdown";
-import type { OffboardingCase } from "../../entities/offboarding";
+import type { OffboardingSummary } from "../../entities/offboarding";
 import { PortalFilter } from "../../shared/ui/select";
 import { portalStyles as s } from "../../shared/ui/surface.styles";
 import { deadlineGroups, deadlineLabels } from "./deadline";
@@ -56,7 +56,7 @@ export function DashboardPage({
   renderCaseLink,
   emptyAction,
 }: {
-  cases: OffboardingCase[];
+  cases: OffboardingSummary[];
   areaFilter: string;
   deadlineFilter: DeadlineFilter;
   onAreaChange: (area: string) => void;
@@ -65,27 +65,31 @@ export function DashboardPage({
   emptyAction?: ReactNode;
 }) {
   const [today] = useState(todayAtWorkspace);
-  const tasks = cases.flatMap((item) => item.tasks);
-  const pending = tasks.filter((task) => task.status !== "done");
   const areaCounts = new Map<string, number>();
+  let totalTasks = 0;
+  let completed = 0;
 
-  for (const task of pending) {
-    areaCounts.set(task.team, (areaCounts.get(task.team) ?? 0) + 1);
+  for (const item of cases) {
+    totalTasks += item.total;
+    completed += item.completed;
+
+    for (const [team, count] of Object.entries(item.pendingByTeam)) {
+      areaCounts.set(team, (areaCounts.get(team) ?? 0) + count);
+    }
   }
 
+  const pendingCount = totalTasks - completed;
   const areas = [...areaCounts].sort((left, right) => right[1] - left[1]);
   const areaSeries = areas.map(([area, count]) => ({ area, count }));
 
-  const teams = [
-    ...new Set([...(areaFilter ? [areaFilter] : []), ...pending.map((task) => task.team)]),
-  ].sort((left, right) => left.localeCompare(right, "pt-BR"));
+  const teams = [...new Set([...(areaFilter ? [areaFilter] : []), ...areaCounts.keys()])].sort(
+    (left, right) => left.localeCompare(right, "pt-BR"),
+  );
 
   const queue = cases
     .map((item) => ({
       item,
-      count: item.tasks.filter(
-        (task) => task.status !== "done" && (!areaFilter || task.team === areaFilter),
-      ).length,
+      count: areaFilter ? (item.pendingByTeam[areaFilter] ?? 0) : item.total - item.completed,
     }))
     .filter(({ count }) => count > 0)
     .sort(
@@ -104,8 +108,7 @@ export function DashboardPage({
   const displayedCount =
     deadlineFilter === "all" ? queue.length : visibleGroups[deadlineFilter].length;
 
-  const completed = tasks.length - pending.length;
-  const progress = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
+  const progress = totalTasks ? Math.round((completed / totalTasks) * 100) : 0;
 
   const breakdown = caseBreakdown(cases, today);
 
@@ -117,7 +120,7 @@ export function DashboardPage({
 
   const progressSeries = [
     { name: "Concluídas", count: completed, fill: "var(--chart-2)" },
-    { name: "Pendentes", count: pending.length, fill: "var(--chart-1)" },
+    { name: "Pendentes", count: pendingCount, fill: "var(--chart-1)" },
   ];
 
   return (
