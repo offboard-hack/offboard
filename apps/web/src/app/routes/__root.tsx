@@ -1,10 +1,19 @@
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, redirect } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext } from "@tanstack/react-router";
+import { isPreview } from "@/shared/lib/preview";
+import { outsidePreview } from "@/shared/lib/preview-path";
 import stylesUrl from "@/styles.css?url";
 import { Document, NotFoundPage } from "../portal";
 
+const previewRoutes = new Set<string>(["/_portal", "/colaborador"]);
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location, matches }) => {
+    if (isPreview() && !matches.some((match) => previewRoutes.has(match.routeId))) {
+      throw redirect({ href: outsidePreview(location.href), reloadDocument: true, replace: true });
+    }
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },

@@ -4,18 +4,9 @@ HR platform for employee offboarding, career transition, and benefit management.
 
 ## Try it
 
-Open [off-board.xyz](https://off-board.xyz) and click **Testar com a conta demo**. You land in the HR portal of **Empresa Demo**, already filled with offboardings, equipment, feedback and a team. From the banner at the top, **Ver como colaborador** opens the portal of Marina Lopes, a departing employee with a scored résumé, AI suggestions, job preferences and applications.
+Open [off-board.xyz](https://off-board.xyz) and click **Ver o portal por dentro**, or go straight to [app.off-board.xyz/demo](https://app.off-board.xyz/demo). You are looking at the real HR portal of **Empresa Demo**, already filled with offboardings, equipment, feedback and a team. From the banner at the top, **Ver portal do colaborador** opens the real portal of Marina Lopes, a departing employee with a scored résumé, AI suggestions, job preferences and applications ([app.off-board.xyz/demo/colaborador](https://app.off-board.xyz/demo/colaborador)).
 
-Everyone shares the same demo company. It goes back to its original data once a day, so feel free to create and edit anything.
-
-| Who          | E-mail                           | Code     |
-| ------------ | -------------------------------- | -------- |
-| HR (admin)   | `demo@off-board.xyz`             | `246810` |
-| Collaborator | `colaborador.demo@off-board.xyz` | `246810` |
-
-The buttons enter the code for you. Typing it on `/entrar` or `/colaborador/entrar` works too.
-
-Blocked in the demo, because they reach the outside world or cost money: inviting people, team changes, integrations and automations, billing and checkout, AI Apply, deleting the account, and publishing a public résumé page or joining the public candidate search. Automation e-mails, Slack messages and webhooks run as no-ops, and no sign-in code is ever e-mailed to a demo address.
+There is nothing to sign in to. The demonstration is public and read-only: every screen, form and button is there, and anything that would change data is refused by the API. To use the product with your own data, create an organization at `/cadastro`.
 
 ## Stack
 
@@ -131,19 +122,19 @@ npm run migrate -w @offboard/db
 
 **Seed** (`npm run seed -w @offboard/db`) wipes and refills the local database with the `Default` organization, plans, users, sample offboarding cases, talent profiles, résumés and jobs. Never run it against production.
 
-## Demo account
+## Public demonstration
 
-The public demo is a separate organization, `Empresa Demo` (id `00000000-0000-4000-8000-00000000de00`, slug `offboard-demo`).
+The demonstration shows a separate organization, `Empresa Demo` (id `00000000-0000-4000-8000-00000000de00`, slug `offboard-demo`), to anyone, without a session.
 
 - **Data.** `apps/api/src/features/demo/organization.ts` deletes every row of that organization and recreates it from the dev fixtures in `packages/db/src/demo.fixture.ts`. Dates are shifted so the fixtures always look current. Colleagues use `@demo.off-board.xyz` addresses, so they never collide with real people. Applications point at the newest open jobs already in the catalog; the reset never writes to `plans` or `jobs`.
 - **Reset.** The 5-minute background drain resets the organization once per São Paulo day. The local API server resets it on start.
-- **Sign-in.** `generateOTP` in `apps/api/src/features/auth/auth.ts` returns the fixed code only for the demo HR address in the member audience and the demo collaborator address in the employee audience, and only while that member or grant belongs to the demo organization. Codes for demo-organization addresses are never e-mailed, and the demo addresses are exempt from the per-e-mail code cap. better-auth's per-IP limit (3 code requests per minute) still applies.
-- **HR restrictions.** The demo member is `admin`, so every page renders, but `portalAccess` (`apps/api/src/shared/access.ts`) swaps in `createDemoAbility()` from `@offboard/access`: create and update offboardings, and every `GET` passes even where the route asks for `manage`, so pages like the automatic checklist and invoices load. Any other write answers `403 { "error": "Indisponível na conta demo", "code": "demo" }`. `inviteEmployee` never sends for the demo organization, and the demo collaborator's e-mail cannot be moved off its case.
-- **Collaborator restrictions.** `talentAccess` (`apps/api/src/shared/talent-access.ts`) refuses AI Apply (create, confirm, run), plan checkout, co-pay and cancel, `DELETE /me`, search consent, `POST /me/resume/read` and `PATCH /me/page` for demo profiles. Paths are matched with trailing slashes removed.
+- **Marker.** A request that carries the header `x-offboard-preview: 1`, or the query `?preview=1` for plain links such as the résumé PDF, is a preview request (`apps/api/src/shared/preview.ts`). A `GET` or `HEAD` is answered as the demo HR admin or the demo collaborator, looked up by their fixture e-mail and only while they belong to the demo organization. Any other method answers `403 { "error": "Indisponível na demonstração", "code": "demo" }` before a principal is resolved. The marker wins over a session: a signed-in visitor who sends it gets the demonstration, never their own organization.
+- **No sign-in.** The demo organization has no sessions. `apps/api/src/features/auth/auth.ts` issues no code for a member or collaborator of the demo organization, and a session whose member or collaborator lands there stops resolving. As a second line, `portalAccess` (`apps/api/src/shared/access.ts`) refuses every write from a principal of the demo organization, and `talentAccess` (`apps/api/src/shared/talent-access.ts`) refuses any session on a demo-organization profile.
+- **No side effects.** Reading the demonstration writes nothing: no collaborator profile is created or bridged, and `GET /me/resume` never queues a résumé rescoring for the demo organization. The automation engine runs e-mail, Slack and webhook actions of the demo organization as no-ops, and no sign-in code is ever e-mailed to a demo-organization address.
 - **Reserved values.** Signup refuses the `offboard-demo` slug and the `demo@off-board.xyz` admin e-mail. No team can add a demo address, and the reset takes the collaborator address back from any other organization.
-- **Web.** `/entrar?demo=1` signs in automatically unless a session already exists. The landing links point there. `apps/web/src/app/demo-banner.tsx` shows the banner and the collaborator button.
+- **Web.** Everything under `/demo` is the demonstration. The router strips and restores the prefix (`apps/web/src/shared/lib/preview-path.ts`), so the portal routes, loaders and links are the same ones signed-in users get. Under `/demo` the API client sends the marker and no cookies, on the server and in the browser. Only the two portals are served there; any other path under `/demo` redirects to the same path without the prefix. `apps/web/src/app/preview-banner.tsx` shows the banner, the link to the other portal and a notice when a change is refused. Old `/entrar?demo=1` links redirect to `/demo`.
 
-Known limits: the demo profile shares one daily LLM quota, so one heavy visitor can use it up for everyone until the next reset. Testers behind a single IP share better-auth's code limit.
+Known limits: the demonstration is view-only, so flows that depend on a saved change stop at the refusal. Preview reads are anonymous and have no quota of their own beyond the platform's, and each résumé PDF download is rendered on request.
 
 ## Testing
 

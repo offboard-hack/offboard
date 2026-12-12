@@ -49,7 +49,7 @@ describe.skipIf(!url)("employee access settings", () => {
       employeeRoutes(
         repo,
         portalAccess(auth, webOrigin),
-        async () => null,
+        { resolveEmployee: async () => null },
         webOrigin,
         async () => undefined,
         async () => "sent",
