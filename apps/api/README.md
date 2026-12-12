@@ -25,9 +25,10 @@ server renders and uses the browser origin on the client.
 
 ## Run locally
 
-From the repository root, run `npm install` and start PostgreSQL with
-`docker compose up -d postgres`. Set `DATABASE_URL` and `POSTGRES_URL` to
-`postgresql://offboard:offboard@127.0.0.1:5432/offboard`.
+From the repository root, run `npm ci`, start PostgreSQL with
+`docker compose up -d` and copy `.env.example` to `.env`. The dev, migrate,
+seed and scenario scripts load that file; a variable exported in the shell
+wins over it.
 
 Run `npm run migrate -w @offboard/db` to apply the database migrations.
 

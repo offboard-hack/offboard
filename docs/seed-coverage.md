@@ -10,15 +10,14 @@ Everything uses fictional people and `example.com` addresses. Nothing in the rep
 ## Run it
 
 ```sh
-docker compose up -d postgres
-export DATABASE_URL=postgresql://offboard:offboard@127.0.0.1:5432/offboard
-export POSTGRES_URL=$DATABASE_URL
+docker compose up -d
+cp .env.example .env
 npm run migrate -w @offboard/db
 
-BETTER_AUTH_SECRET=$(openssl rand -hex 32) NODE_ENV=development EMAIL_PROVIDER=console npm run dev
+npm run dev
 ```
 
-In another terminal, with the same `DATABASE_URL`:
+In another terminal:
 
 ```sh
 npm run scenario -- add-person
