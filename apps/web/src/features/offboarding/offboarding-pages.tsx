@@ -5,6 +5,7 @@ import {
   ArrowDown01Icon,
   ArrowRight01Icon,
   LaptopIcon,
+  Search01Icon,
   Tick02Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
@@ -315,6 +316,7 @@ export function CasesPage({
                 type="search"
                 aria-label="Buscar desligamentos por nome"
                 placeholder="Buscar por nome"
+                leading={<HugeiconsIcon icon={Search01Icon} aria-hidden="true" />}
                 value={search}
                 ref={searchInput}
                 onChange={(event) => {
