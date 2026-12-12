@@ -8,6 +8,18 @@ export function saoPauloDayStart(now: Date) {
   return new Date(Date.parse(`${saoPauloDate(now)}T00:00:00Z`) + saoPauloOffsetMs);
 }
 
+export function saoPauloClock(now: Date) {
+  const local = new Date(now.getTime() - saoPauloOffsetMs);
+
+  return {
+    minute: local.getUTCMinutes(),
+    hour: local.getUTCHours(),
+    dayOfMonth: local.getUTCDate(),
+    month: local.getUTCMonth() + 1,
+    dayOfWeek: local.getUTCDay(),
+  };
+}
+
 export function addMonths(date: string, months: number) {
   const result = new Date(`${date}T00:00:00Z`);
   const day = result.getUTCDate();

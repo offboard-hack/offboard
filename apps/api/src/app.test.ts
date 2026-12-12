@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createPortalAbility } from "@offboard/access";
 import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
-import type { ConfigValue } from "@offboard/db/schema";
+import type { ConfigValue, RuleAction } from "@offboard/db/schema";
 import { demoOrgId } from "@offboard/db/demo-fixture";
 import { demoEmployeeEmail, demoMemberEmail, previewHeader, previewQuery } from "@offboard/access";
 import {
@@ -11094,41 +11094,96 @@ describe.skipIf(!url)("api", () => {
     expect((await send("visualizador", "POST", ruleBody)).status).toBe(403);
   });
 
-  it("runs scheduled automation rules only with the cron secret", async () => {
-    const rule = await repos.automationRules.createRule(defaultOrgId, {
-      name: "Nightly",
-      trigger: "schedule.cron",
-      conditions: {},
-      actions: [{ type: "correios_check" }, { type: "email", to: "rh@example.com" }],
-      cronSchedule: "0 9 * * *",
-    });
+  describe("scheduled automation rules", () => {
+    const nineInSaoPaulo = Date.parse("2026-12-14T12:00:00.000Z");
 
-    const run = (authorization?: string) =>
-      app.handle(
+    const runScheduled = (clock: () => number, authorization = `Bearer ${cronSecret}`) =>
+      createApp(webOrigin, repos, { ...appOptions, clock }).handle(
         new Request("http://localhost/api/automation-rules/run-scheduled", {
           method: "POST",
-          headers: authorization ? { authorization } : {},
+          headers: { authorization },
         }),
       );
 
-    try {
-      expect((await run()).status).toBe(401);
-      expect((await run("Bearer wrong")).status).toBe(401);
-
-      await call("/integrations/E-mail", "PUT", { status: "disconnected" });
-
-      const ok = await run(`Bearer ${cronSecret}`);
-
-      expect(ok.status).toBe(200);
-      expect(await ok.json()).toContainEqual({
-        ruleId: rule.id,
-        matched: true,
-        errors: ["correios_check: correios_check is not available", "email: E-mail disabled"],
+    async function withDailyRule(actions: RuleAction[], run: (ruleId: string) => Promise<void>) {
+      const rule = await repos.automationRules.createRule(defaultOrgId, {
+        name: "Daily at nine",
+        trigger: "schedule.cron",
+        conditions: {},
+        actions,
+        cronSchedule: "0 9 * * *",
       });
-    } finally {
-      await call("/integrations/E-mail", "PUT", { status: "connected" });
-      await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+
+      try {
+        await run(rule.id);
+      } finally {
+        await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+      }
     }
+
+    it("runs due scheduled rules only with the cron secret", async () => {
+      const actions: RuleAction[] = [
+        { type: "correios_check" },
+        { type: "email", to: "rh@example.com" },
+      ];
+
+      await withDailyRule(actions, async (ruleId) => {
+        const anonymous = await app.handle(
+          new Request("http://localhost/api/automation-rules/run-scheduled", { method: "POST" }),
+        );
+
+        expect(anonymous.status).toBe(401);
+        expect((await runScheduled(() => nineInSaoPaulo, "Bearer wrong")).status).toBe(401);
+
+        await call("/integrations/E-mail", "PUT", { status: "disconnected" });
+
+        try {
+          const ok = await runScheduled(() => nineInSaoPaulo);
+
+          expect(ok.status).toBe(200);
+          expect(await ok.json()).toContainEqual({
+            ruleId,
+            matched: true,
+            errors: ["correios_check: correios_check is not available", "email: E-mail disabled"],
+          });
+        } finally {
+          await call("/integrations/E-mail", "PUT", { status: "connected" });
+        }
+      });
+    });
+
+    it("leaves a scheduled rule alone outside its five-minute slot", async () => {
+      await withDailyRule([{ type: "webhook", url: hookUrl }], async (ruleId) => {
+        hooks.length = 0;
+
+        const early = await runScheduled(() => nineInSaoPaulo - 1);
+        const late = await runScheduled(() => nineInSaoPaulo + 5 * 60_000);
+
+        expect(await early.json()).not.toContainEqual(expect.objectContaining({ ruleId }));
+        expect(await late.json()).not.toContainEqual(expect.objectContaining({ ruleId }));
+        expect(hooks).toEqual([]);
+      });
+    });
+
+    it("runs a due scheduled rule once on the background drain", async () => {
+      await withDailyRule([{ type: "webhook", url: hookUrl }], async () => {
+        hooks.length = 0;
+
+        const drain = (clock: () => number) =>
+          createApp(webOrigin, repos, { ...appOptions, clock }).handle(
+            new Request("http://localhost/api/background/drain", {
+              method: "POST",
+              headers: { authorization: `Bearer ${cronSecret}` },
+            }),
+          );
+
+        expect((await drain(() => nineInSaoPaulo + 2_000)).status).toBe(200);
+        expect(hooks).toHaveLength(1);
+
+        expect((await drain(() => nineInSaoPaulo + 5 * 60_000 + 2_000)).status).toBe(200);
+        expect(hooks).toHaveLength(1);
+      });
+    });
   });
 
   it("lists seeded team members ordered by name", async () => {

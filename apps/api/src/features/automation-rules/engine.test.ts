@@ -441,17 +441,79 @@ describe.skipIf(!url)("automation rules engine", () => {
     expect(await fireRulesForTrigger("task.status_changed", context, engine, 3)).toEqual([]);
   });
 
-  it("runs scheduled rules across multiple orgs", async () => {
-    await addRule("schedule.cron", [{ type: "correios_check" }], {}, defaultOrgId);
-    await addRule("schedule.cron", [{ type: "correios_check" }], {}, otherOrgId);
-    await addRule("schedule.cron", [{ type: "correios_check" }], {}, otherOrgId, false);
+  async function addCronRule(cronSchedule: string | null, orgId = defaultOrgId, enabled = true) {
+    const [row] = await db
+      .insert(automationRules)
+      .values({
+        orgId,
+        name: `cron ${cronSchedule}`,
+        trigger: "schedule.cron",
+        actions: [{ type: "correios_check" }],
+        enabled,
+        cronSchedule,
+      })
+      .returning();
+
+    return row;
+  }
+
+  const runAt = (instant: string) => runScheduledRules(engine, new Date(instant));
+
+  it("runs due scheduled rules across multiple orgs", async () => {
+    await addCronRule("0 9 * * *");
+    await addCronRule("0 9 * * *", otherOrgId);
+    await addCronRule("0 9 * * *", otherOrgId, false);
     await addRule("correios.delivered", [{ type: "correios_check" }], {}, otherOrgId);
 
-    const results = await runScheduledRules(engine);
+    const results = await runAt("2026-12-14T12:00:20.000Z");
 
     expect(results).toHaveLength(2);
     expect(results.every((r) => r.matched && r.errors.length === 0)).toBe(true);
     expect(correiosChecks.sort()).toEqual([defaultOrgId, otherOrgId].sort());
+  });
+
+  it("runs a scheduled rule only in the five-minute slot that holds its minute", async () => {
+    const onTheHour = await addCronRule("0 9 * * *");
+    const offGrid = await addCronRule("3 9 * * 1-5");
+
+    const due = async (instant: string) => (await runAt(instant)).map(({ ruleId }) => ruleId);
+
+    expect(await due("2026-12-14T11:59:59.999Z")).toEqual([]);
+    expect(await due("2026-12-14T12:00:00.000Z")).toEqual([onTheHour.id]);
+    expect(await due("2026-12-14T12:04:59.999Z")).toEqual([onTheHour.id]);
+    expect(await due("2026-12-14T12:05:00.000Z")).toEqual([offGrid.id]);
+    expect(await due("2026-12-14T12:09:59.999Z")).toEqual([offGrid.id]);
+    expect(await due("2026-12-14T12:10:00.000Z")).toEqual([]);
+    expect(await due("2026-12-13T12:05:00.000Z")).toEqual([]);
+  });
+
+  it("reads schedules in São Paulo time", async () => {
+    const rule = await addCronRule("0 9 * * *");
+
+    expect(await runAt("2026-12-14T09:00:00.000Z")).toEqual([]);
+    expect(await runAt("2026-12-14T12:00:00.000Z")).toEqual([
+      { ruleId: rule.id, matched: true, errors: [] },
+    ]);
+  });
+
+  it("runs a rule once per run even when several minutes of the slot match", async () => {
+    const rule = await addCronRule("* * * * *");
+
+    expect(await runAt("2026-12-14T12:07:00.000Z")).toEqual([
+      { ruleId: rule.id, matched: true, errors: [] },
+    ]);
+    expect(correiosChecks).toEqual([defaultOrgId]);
+  });
+
+  it("never runs a scheduled rule with a missing or unparseable schedule", async () => {
+    await addCronRule(null);
+    await addCronRule("");
+    await addCronRule("todo dia às 9h");
+    await addCronRule("0 9 * *");
+    await addCronRule("0 25 * * *");
+
+    expect(await runAt("2026-12-14T12:00:00.000Z")).toEqual([]);
+    expect(correiosChecks).toEqual([]);
   });
 
   it("succeeds without calling out for slack, e-mail and webhook actions in the demo organization", async () => {

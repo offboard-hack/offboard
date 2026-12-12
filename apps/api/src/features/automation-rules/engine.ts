@@ -7,9 +7,11 @@ import type {
   tasks,
 } from "@offboard/db/schema";
 import { z } from "zod";
+import { cronMatcher } from "../../shared/cron.js";
 import { escapeHtml, htmlToText } from "../../shared/html-text.js";
 import type { ParseOutboundUrl } from "../../shared/public-url.js";
 import type { RuleContext } from "../../shared/rule-dispatch.js";
+import { saoPauloClock } from "../../shared/sao-paulo-date.js";
 import { postSlackMessage } from "../../shared/slack.js";
 import { demoOrgId } from "@offboard/access";
 
@@ -27,7 +29,7 @@ export type RuleEmail = { to: string; subject: string; text: string; html: strin
 export type EngineRepos = {
   automationRules: {
     getEnabledRulesByTrigger: (orgId: string, trigger: RuleTrigger) => Promise<Rule[]>;
-    getAllCronRules: () => Promise<(Rule & { orgId: string })[]>;
+    getAllCronRules: () => Promise<(Rule & { orgId: string; cronSchedule: string | null })[]>;
   };
   offboardings: {
     updateTaskStatus: (
@@ -55,6 +57,10 @@ export type EngineRepos = {
 };
 
 export const MAX_CHAIN_DEPTH = 3;
+
+export const scheduledRunIntervalMinutes = 5;
+
+const minuteMs = 60_000;
 
 const outboundActions = new Set(["slack", "email", "webhook"]);
 
@@ -362,12 +368,32 @@ export async function fireRulesForTrigger(
   return results;
 }
 
-export async function runScheduledRules(repos: EngineRepos) {
+function latestSlotEnd(now: Date) {
+  const slotMs = scheduledRunIntervalMinutes * minuteMs;
+
+  return Math.floor(now.getTime() / slotMs) * slotMs;
+}
+
+function dueInSlot(cronSchedule: string | null, slotEnd: number) {
+  const matches = cronMatcher(cronSchedule ?? "");
+
+  if (!matches) return false;
+
+  return Array.from(
+    { length: scheduledRunIntervalMinutes },
+    (_, minutesBack) => new Date(slotEnd - minutesBack * minuteMs),
+  ).some((minute) => matches(saoPauloClock(minute)));
+}
+
+export async function runScheduledRules(repos: EngineRepos, now: Date) {
+  const slotEnd = latestSlotEnd(now);
   const rules = await repos.automationRules.getAllCronRules();
   const results: RuleResult[] = [];
 
-  for (const { orgId, ...rule } of rules) {
-    results.push(await executeRule(rule, { orgId }, repos));
+  for (const { orgId, cronSchedule, ...rule } of rules) {
+    if (dueInSlot(cronSchedule, slotEnd)) {
+      results.push(await executeRule(rule, { orgId }, repos));
+    }
   }
 
   return results;

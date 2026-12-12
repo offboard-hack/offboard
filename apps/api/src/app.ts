@@ -153,6 +153,8 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
 
   const box = options.secretKey ? secretBox(options.secretKey) : undefined;
 
+  const clock = options.clock ?? Date.now;
+
   const slackApiUrl = options.slackApiUrl ?? defaultSlackApiUrl;
   const readSlackToken = slackTokenReader(repos.integrations, box);
 
@@ -549,7 +551,6 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
       .expiredCopays(saoPauloDate(new Date()), copaySweepLimit)
       .catch(logFailure("co-pay expiry sweep failed"));
 
-    const clock = options.clock ?? Date.now;
     const started = clock();
 
     for (const { profileId, copaySubscriptionId } of expired ?? []) {
@@ -575,7 +576,9 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
     await sweepExpiredCopays();
     await repos.aiApply.sweepStale(new Date()).catch(logFailure("AI application sweep failed"));
     await scheduleSources();
-    await runScheduledRules(engineRepos).catch(logFailure("scheduled rules failed"));
+    await runScheduledRules(engineRepos, new Date(clock())).catch(
+      logFailure("scheduled rules failed"),
+    );
     await repos.aiApply
       .queuedIds()
       .then((ids) => repos.background.enqueueMany("ai_apply", ids))
@@ -654,7 +657,7 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
       automationRulesRoutes(
         repos.automationRules,
         access,
-        () => runScheduledRules(engineRepos),
+        () => runScheduledRules(engineRepos, new Date(clock())),
         options.cronSecret,
       ),
     )
