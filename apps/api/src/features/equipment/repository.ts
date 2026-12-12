@@ -3,7 +3,8 @@ import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { employeeAccess, equipment, offboardingCases } from "@offboard/db/schema";
 import { normalizeHolderEmail } from "../../shared/equipment-holder.js";
 import { uniqueViolation } from "../../shared/http.js";
-import { personKey, resolveImport, type ImportedEquipment } from "./import.js";
+import { personKey } from "@offboard/employee";
+import { resolveImport, type ImportedEquipment } from "./import.js";
 
 type EquipmentStatus = (typeof equipment.$inferSelect)["status"];
 
