@@ -11150,6 +11150,7 @@ describe.skipIf(!url)("api", () => {
 
   it("rejects a Slack bot token or webhook URL written into a rule's actions", async () => {
     const inline = [{ type: "slack", botToken: "xoxb-inline-1234", channel: "#rh", message: "oi" }];
+
     const webhook = [
       {
         type: "slack",
@@ -11158,6 +11159,7 @@ describe.skipIf(!url)("api", () => {
         message: "oi",
       },
     ];
+
     const rule = await (await call("/automation-rules", "POST", ruleBody)).json();
 
     try {
