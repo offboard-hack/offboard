@@ -19,7 +19,6 @@ import {
   useToggleIntegration,
   type ConnectionStatus,
 } from "@/entities/integration";
-import { foldText } from "@/shared/lib/format";
 import { ListBreadcrumb, ListPage } from "@/shared/ui/list-page";
 import { PortalFilter } from "@/shared/ui/select";
 import { Badge } from "@/shared/ui/shadcn/badge";
@@ -148,7 +147,11 @@ const catalog: Integration[] = [
 const route = getRouteApi("/_portal/integracoes");
 
 function searchKey(text: string) {
-  return foldText(text.trim());
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
 }
 
 function resolveStatus(statusMap: Map<string, ConnectionStatus>, key: string) {
@@ -229,16 +232,22 @@ export function IntegrationsPage() {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Input
-          ref={searchInput}
-          type="search"
-          aria-label="Buscar sistema"
-          placeholder="Buscar sistema"
-          leading={<HugeiconsIcon icon={Search01Icon} aria-hidden="true" />}
-          className="min-h-11 w-full pl-[13px] sm:max-w-xs"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-        />
+        <div className="relative w-full sm:max-w-xs">
+          <HugeiconsIcon
+            icon={Search01Icon}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            ref={searchInput}
+            type="search"
+            aria-label="Buscar sistema"
+            placeholder="Buscar sistema"
+            className="min-h-11 rounded-full bg-input/30 pl-10"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+        </div>
         <PortalFilter
           label="Status da conexão"
           className="min-h-11 w-full sm:w-auto"
