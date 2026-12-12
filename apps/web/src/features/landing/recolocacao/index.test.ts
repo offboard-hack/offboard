@@ -52,11 +52,16 @@ test("the summary credits the organization and shows the article dates", () => {
   expect(organization.sameAs).toContain("https://github.com/offboard-hack");
   expect(article.author["@id"]).toBe(organization["@id"]);
   expect(summary).toContain(`rel="author">${organization.name}</a>`);
-  expect(summary).toContain("TL;DR");
 
   for (const date of [article.datePublished, article.dateModified]) {
     expect(summary).toContain(`<time datetime="${date.slice(0, 10)}">`);
   }
+});
+
+test("the first heading after the title introduces the summary before the dashboard", () => {
+  const intro = html.split("</h1>")[1].split('class="preview"')[0];
+
+  expect(intro.trim()).toMatch(/^<h2>TL;DR<\/h2>\s*<p>\s*A Offboard/);
 });
 
 test("the published FAQ matches the questions and answers that visitors read", () => {
