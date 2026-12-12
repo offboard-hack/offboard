@@ -5,8 +5,6 @@ import { textHash } from "./embed.js";
 
 export function createSearchQuota(db: Database) {
   async function take(buckets: { bucket: string; limit: number }[], day: string) {
-    let allowed = true;
-
     for (const { bucket, limit } of buckets) {
       const [row] = await db
         .insert(demoSearchUsage)
@@ -17,10 +15,10 @@ export function createSearchQuota(db: Database) {
         })
         .returning({ searches: demoSearchUsage.searches });
 
-      if (row.searches > limit) allowed = false;
+      if (row.searches > limit) return false;
     }
 
-    return allowed;
+    return true;
   }
 
   async function takeForVisitor(

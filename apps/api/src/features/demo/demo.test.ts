@@ -201,6 +201,20 @@ describe.skipIf(!url)("demo people search", () => {
     expect(anonymous.status).toBe(429);
   });
 
+  it("keeps a visitor over their own limit from using up the shared budget", async () => {
+    const app = demoRoutes(repo, quota, fakeEmbed().embed, catalog);
+
+    for (let index = 0; index < 35; index += 1) await search(app, "Go");
+
+    const usage = await db
+      .select({ bucket: demoSearchUsage.bucket, searches: demoSearchUsage.searches })
+      .from(demoSearchUsage);
+
+    expect(usage.find((row) => row.bucket === "demo:all")?.searches).toBe(30);
+    expect(usage.find((row) => row.bucket !== "demo:all")?.searches).toBe(35);
+    expect((await search(app, "Go", "198.51.100.2")).status).toBe(200);
+  });
+
   it("answers 503 without embeddings, 502 when embedding fails and 422 for short queries", async () => {
     expect((await search(demoRoutes(repo, quota, undefined, catalog), "Go")).status).toBe(503);
 
