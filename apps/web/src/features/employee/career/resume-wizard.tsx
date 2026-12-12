@@ -16,6 +16,7 @@ import {
 } from "@/entities/career";
 import type { EmployeeAccount } from "@/entities/employee";
 import { cn } from "@/shared/lib/utils";
+import { FileName } from "@/shared/ui/file-name";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Spinner } from "@/shared/ui/shadcn/spinner";
 import { EmployeeError } from "../ui";
@@ -107,7 +108,7 @@ function Option({
   children?: ReactNode;
 }) {
   return (
-    <div className="grid gap-3 py-4 first:pt-0">
+    <div className="grid min-w-0 gap-3 py-4 first:pt-0">
       <label className="flex cursor-pointer items-start gap-3">
         <input
           type="radio"
@@ -183,11 +184,11 @@ export function ResumeWizard({
       />
       <Button
         variant="outline"
-        className="h-14 w-full border-dashed border-primary/50 bg-primary/5 text-primary"
+        className="h-14 w-full min-w-0 overflow-hidden border-dashed border-primary/50 bg-primary/5 text-primary"
         onClick={() => picker.current?.click()}
       >
-        <HugeiconsIcon icon={File01Icon} aria-hidden="true" />
-        {context.file ? context.file.name : "Escolher arquivo"}
+        <HugeiconsIcon icon={File01Icon} aria-hidden="true" className="shrink-0" />
+        {context.file ? <FileName name={context.file.name} /> : "Escolher arquivo"}
       </Button>
       <EmployeeError message={rejected} />
     </>
@@ -275,10 +276,14 @@ export function ResumeWizard({
           {done ? "Lemos seu currículo" : failed ? "Não deu para ler" : "Lendo seu currículo…"}
         </h2>
         {file ? (
-          <div className="flex items-center gap-3">
-            <HugeiconsIcon icon={File01Icon} aria-hidden="true" className="size-5 text-primary" />
+          <div className="flex min-w-0 items-center gap-3">
+            <HugeiconsIcon
+              icon={File01Icon}
+              aria-hidden="true"
+              className="size-5 shrink-0 text-primary"
+            />
             <span className="grid min-w-0 flex-1">
-              <span className="truncate font-medium">{file.name}</span>
+              <FileName name={file.name} className="font-medium" />
               <span className="text-sm text-muted-foreground">{fileSize(file.size)}</span>
             </span>
             <Button variant="link" className="px-0" onClick={() => send({ type: "back" })}>
