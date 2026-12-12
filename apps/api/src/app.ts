@@ -98,6 +98,7 @@ const usageRetentionMs = 7 * dayMs;
 const copaySweepLimit = 20;
 const copaySweepBudgetMs = 20_000;
 const aiApplyBudgetMs = 210_000;
+const ruleEmailsPerOrgPerDay = 50;
 
 type AppOptions = {
   adapter?: NonNullable<ConstructorParameters<typeof Elysia>[0]>["adapter"];
@@ -178,6 +179,12 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
       : undefined,
     slack: { apiUrl: slackApiUrl, readToken: readSlackToken },
     emailEnabled: (orgId) => repos.integrations.isConnected(orgId, emailIntegration),
+    isOrgRecipient: repos.automationRules.isOrgRecipient,
+    takeEmailQuota: (orgId) =>
+      repos.searchQuota.take(
+        [{ bucket: `rule-email:${orgId}`, limit: ruleEmailsPerOrgPerDay }],
+        new Date(clock()).toISOString().slice(0, 10),
+      ),
     sendEmail: options.sendEmail,
     parseOutboundUrl: options.parseOutboundUrl ?? parsePublicUrl,
   };

@@ -151,7 +151,6 @@ describe.skipIf(!url)("demo people search", () => {
       id: "go",
       name: "Pessoa go",
       headline: "Engenheira Go",
-      summary: "",
       city: "Recife, PE",
       match: expect.any(Number),
       experiences: [
