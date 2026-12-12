@@ -587,6 +587,10 @@ describe.skipIf(!databaseUrl)("invite-only sign-in with PostgreSQL", () => {
       await staffRequest("/sign-in/email-otp", { email: staffEmail, otp: codes.get(staffEmail) }),
     );
 
+    expect(await staffAuth.resolvePrincipal(new Headers())).toEqual({ kind: "anonymous" });
+    expect(await staffAuth.resolvePrincipal(new Headers({ cookie: "theme=dark" }))).toEqual({
+      kind: "anonymous",
+    });
     expect(await staffAuth.resolvePrincipal(headers)).toEqual({ kind: "staff", email: staffEmail });
 
     const revokedAuth = createAuth({

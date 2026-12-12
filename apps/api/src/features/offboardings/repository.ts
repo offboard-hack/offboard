@@ -208,7 +208,7 @@ export function createOffboardingsRepository(db: Database) {
       ) q
     `);
 
-    return result.rows[0]?.payload ?? "[]";
+    return result.rows[0].payload;
   }
 
   async function listOffboardingsWithTasks(orgId: string) {
@@ -285,7 +285,7 @@ export function createOffboardingsRepository(db: Database) {
       ) q
     `);
 
-    return result.rows[0]?.payload ?? "[]";
+    return result.rows[0].payload;
   }
 
   async function createOffboarding(
