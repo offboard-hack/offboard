@@ -24,7 +24,8 @@ export const importStyles = {
   reviewToolbar: "flex flex-wrap items-center gap-2",
   search: "max-w-sm flex-1 basis-56",
   issueToggle: "gap-1",
-  preview: "max-h-96 overflow-auto overscroll-contain focus-visible:outline-offset-[-2px]",
+  preview:
+    "max-h-96 overflow-auto overscroll-contain [scrollbar-gutter:stable] focus-visible:outline-offset-[-2px]",
   stickyHead: "sticky top-0",
   reviewTable: "table-fixed sm:table-auto",
   department: "w-2/5",
