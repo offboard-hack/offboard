@@ -4,7 +4,7 @@ import { seedExitSurveys } from "./exit-survey.fixture.ts";
 import { seedIntegrations } from "./integration.fixture.ts";
 import { seedCases } from "./offboarding.fixture.ts";
 import { seedTalentPreferences } from "./preferences.fixture.ts";
-import { seedResumes } from "./resume.fixture.ts";
+import { seedResumes, seedTailoredResumes } from "./resume.fixture.ts";
 import { baseSeedTeamMembers, type SeedTeamMember } from "./team-member.fixture.ts";
 
 export const demoOrgId = "00000000-0000-4000-8000-00000000de00";
@@ -49,6 +49,11 @@ const fixtureFor = <Item extends { caseName: string }>(items: readonly Item[]) =
 };
 
 export const demoResume = fixtureFor(seedResumes);
+
+export const demoTailoredResumes = seedTailoredResumes.filter(
+  (item) => item.caseName === demoProfileCase,
+);
+
 export const demoPreferences = fixtureFor(seedTalentPreferences);
 
 export { applicationStages } from "./application.fixture.ts";

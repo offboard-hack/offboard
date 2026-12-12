@@ -28,7 +28,7 @@ import {
   tasks,
   teamMembers,
 } from "@offboard/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { emptyEmployeePlan } from "@offboard/employee";
@@ -87,6 +87,7 @@ describe.skipIf(!url)("demo organization", () => {
   beforeEach(async () => {
     await repo.clear();
     await db.delete(applications);
+    await db.delete(resumes).where(eq(resumes.kind, "tailored"));
     await db.delete(jobs);
     await db.delete(equipment).where(eq(equipment.orgId, otherOrgId));
     await db.delete(offboardingCases).where(eq(offboardingCases.orgId, otherOrgId));
@@ -314,6 +315,46 @@ describe.skipIf(!url)("demo organization", () => {
     expect(applied.map((item) => item.jobId).sort()).toEqual([...newer].sort());
     expect(applied.some((item) => item.jobId === oldest || item.jobId === closed)).toBe(false);
     expect(applied.map((item) => item.status).sort()).toEqual(["in_review", "interview", "sent"]);
+  });
+
+  it("keeps a résumé version for each of the next open jobs", async () => {
+    const applied = [await addJob("a", 3), await addJob("b", 2), await addJob("c", 1)];
+    const next = [await addJob("d", 4), await addJob("e", 5)];
+    await addJob("f", 6);
+
+    await repo.reset("2026-12-01");
+
+    const versions = await db
+      .select()
+      .from(resumes)
+      .where(and(eq(resumes.profileId, (await demoProfile()).id), eq(resumes.kind, "tailored")))
+      .orderBy(desc(resumes.updatedAt));
+
+    expect(versions.map((item) => item.jobId)).toEqual(next);
+    expect(versions.map((item) => item.status)).toEqual(["ready", "draft"]);
+    expect(versions.map((item) => item.matchScore)).toEqual([92, 85]);
+    expect(versions.some((item) => applied.includes(item.jobId ?? ""))).toBe(false);
+
+    const used = await db.select({ resumeId: applications.resumeId }).from(applications);
+    expect(used.some((item) => versions.some((version) => version.id === item.resumeId))).toBe(
+      false,
+    );
+  });
+
+  it("keeps one version when a single open job is left after the applications", async () => {
+    await addJob("a", 3);
+    await addJob("b", 2);
+    await addJob("c", 1);
+    const next = await addJob("d", 4);
+
+    await repo.reset("2026-12-01");
+
+    const versions = await db
+      .select()
+      .from(resumes)
+      .where(and(eq(resumes.profileId, (await demoProfile()).id), eq(resumes.kind, "tailored")));
+
+    expect(versions.map((item) => [item.jobId, item.status])).toEqual([[next, "ready"]]);
   });
 
   it("resets while the demo member has a session", async () => {

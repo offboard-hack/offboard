@@ -15,6 +15,7 @@ import {
   demoPreferences,
   demoProfileCase,
   demoResume,
+  demoTailoredResumes,
   publicToken,
   demoIntegrations,
   shiftDate,
@@ -55,6 +56,7 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Executor = Database | Transaction;
 
 const dayMs = 86_400_000;
+const hourMs = 3_600_000;
 const sponsoredDays = 120;
 const demoApplications = 3;
 const demoPlanSlug = "platinum-premium";
@@ -224,9 +226,24 @@ async function insertProfile(tx: Transaction, caseId: string, today: string) {
     .from(jobs)
     .where(isNull(jobs.closedAt))
     .orderBy(desc(jobs.postedAt))
-    .limit(demoApplications);
+    .limit(demoApplications + demoTailoredResumes.length);
 
-  for (const [index, job] of openJobs.entries()) {
+  for (const [index, job] of openJobs.slice(demoApplications).entries()) {
+    const tailored = demoTailoredResumes[index];
+
+    await tx.insert(resumes).values({
+      profileId: profile.id,
+      kind: "tailored",
+      status: tailored.status,
+      jobId: job.id,
+      content: tailored.content,
+      matchScore: tailored.matchScore,
+      createdAt: scoredAt,
+      updatedAt: new Date(Date.now() - tailored.updatedHoursAgo * hourMs),
+    });
+  }
+
+  for (const [index, job] of openJobs.slice(0, demoApplications).entries()) {
     const stages = applicationStages.slice(0, index + 1);
     const appliedAt = new Date(Date.now() - (index + 1) * 3 * dayMs);
     const at = (stage: number) => new Date(appliedAt.getTime() + stage * dayMs);
