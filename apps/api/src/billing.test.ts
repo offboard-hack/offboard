@@ -673,6 +673,26 @@ describe.skipIf(!url)("billing", () => {
     expect(created).toMatchObject({ status: "paid", amountCents: 24900 });
   });
 
+  it("dates an invoice opened late in the evening on the São Paulo day", async () => {
+    await db.delete(invoices).where(eq(invoices.status, "pending"));
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T01:30:00Z"));
+
+    try {
+      await webhook("subscription.renewed", { payment: undefined });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const created = (await allInvoices()).find(
+      (invoice) => invoice.abacatepayBillingId === "log_1",
+    );
+
+    expect(created?.dueDate).toBe("2026-12-10");
+    expect((await currentSubscription()).currentPeriodStart).toBe("2026-12-10");
+  });
+
   it("falls back to the subscription id when the event has no payment or delivery id", async () => {
     await call(`/billing/webhook?webhookSecret=${webhookSecret}`, {
       method: "POST",

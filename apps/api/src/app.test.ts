@@ -9420,6 +9420,22 @@ describe.skipIf(!url)("api", () => {
     expect(await res.json()).toEqual([]);
   });
 
+  it("counts the default deadline of a bulk import from the São Paulo day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T01:30:00Z"));
+
+    try {
+      const res = await call("/offboardings/import", "POST", {
+        rows: [{ name: "Noite Adentro", department: "Ops" }],
+      });
+
+      expect(res.status).toBe(201);
+      expect(await res.json()).toMatchObject([{ name: "Noite Adentro", deadline: "2026-12-24" }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("publishes a shared checklist and applies ordered matching tasks to new and existing empty cases", async () => {
     const employeeStep = {
       id: "onboarding-return",

@@ -363,7 +363,7 @@ async function openInvoice(
 
   if (open) return open;
 
-  return repos.createInvoice(orgId, subscriptionId, amount, new Date().toISOString().slice(0, 10));
+  return repos.createInvoice(orgId, subscriptionId, amount, saoPauloDate(new Date()));
 }
 
 const copayPrefix = "copay:";

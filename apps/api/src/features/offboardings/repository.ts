@@ -5,6 +5,7 @@ import { emptyEmployeePlan, personKey } from "@offboard/employee";
 
 import { attachWaitingEquipment, normalizeHolderEmail } from "../../shared/equipment-holder.js";
 import { checklistPhases, type ChecklistLayout } from "../../shared/checklist.js";
+import { saoPauloDate } from "../../shared/sao-paulo-date.js";
 
 function checklistTasks(
   orgId: string,
@@ -67,7 +68,7 @@ type NewOffboarding = Pick<
 type BulkOffboardingRow = Pick<NewOffboarding, "name" | "department">;
 
 function defaultDeadline() {
-  const date = new Date();
+  const date = new Date(`${saoPauloDate(new Date())}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 14);
 
   return date.toISOString().slice(0, 10);
