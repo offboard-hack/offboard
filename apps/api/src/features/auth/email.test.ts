@@ -127,11 +127,5 @@ it("allows console mail only in an explicitly local environment", () => {
   expect(() => createEmailSender({ EMAIL_PROVIDER: "console", NODE_ENV: "staging" })).toThrow(
     refused,
   );
-  expect(() =>
-    createEmailSender({ EMAIL_PROVIDER: "console", NODE_ENV: "development", VERCEL: "1" }),
-  ).toThrow(refused);
-  expect(() =>
-    createEmailSender({ EMAIL_PROVIDER: "console", NODE_ENV: "test", VERCEL: "0" }),
-  ).toThrow(refused);
   expect(() => createEmailSender({ EMAIL_PROVIDER: "console", NODE_ENV: "test" })).not.toThrow();
 });

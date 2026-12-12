@@ -53,11 +53,7 @@ function createCloudflareSender(from: string, binding: CloudflareEmailBinding) {
 function createConsoleSender(env: Record<string, string | undefined>) {
   const local = env.NODE_ENV === "development" || env.NODE_ENV === "test";
 
-  if (!local || env.VERCEL !== undefined) {
-    throw new Error(
-      "EMAIL_PROVIDER=console requires NODE_ENV=development or test and no VERCEL variable",
-    );
-  }
+  if (!local) throw new Error("EMAIL_PROVIDER=console requires NODE_ENV=development or test");
 
   const path = outboxPath(env);
 

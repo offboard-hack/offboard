@@ -127,8 +127,7 @@ export function createAuth({
   talent,
   sendLink,
   sendCode,
-  onVercel = false,
-  ipAddressHeaders = onVercel ? ["x-vercel-forwarded-for"] : [],
+  ipAddressHeaders = [],
   staffEmails,
 }: {
   db: Database;
@@ -138,7 +137,6 @@ export function createAuth({
   staffEmails: ReadonlySet<string>;
   sendLink: (message: { email: string; url: string }) => Promise<void>;
   sendCode?: (message: { email: string; code: string }) => Promise<void>;
-  onVercel?: boolean;
   ipAddressHeaders?: string[];
 }) {
   const schema = {
@@ -621,10 +619,7 @@ export function createRuntimeAuth(
 ) {
   const secret = authSecret.parse(env.BETTER_AUTH_SECRET);
 
-  const previewOrigin =
-    env.VERCEL_ENV === "preview" && env.VERCEL_URL ? `https://${env.VERCEL_URL}` : undefined;
-
-  const origin = originSchema.parse(env.BETTER_AUTH_URL ?? previewOrigin ?? webOrigin);
+  const origin = originSchema.parse(env.BETTER_AUTH_URL ?? webOrigin);
   const sender = createEmailSender(env, cloudflareEmail);
 
   const auth = createAuth({
@@ -633,7 +628,6 @@ export function createRuntimeAuth(
     secret,
     talent,
     staffEmails: parseStaffEmails(env.BACKOFFICE_STAFF_EMAILS),
-    onVercel: env.VERCEL === "1",
     ipAddressHeaders:
       ipAddressHeaders ?? (env.EMAIL_PROVIDER === "console" ? ["x-forwarded-for"] : undefined),
     async sendLink(message) {
