@@ -38,6 +38,7 @@ import {
 } from "@/features/employee/departure";
 import { Privacy, PrivacyNotice, Profile } from "@/features/employee/privacy";
 import { Rights } from "@/features/employee/rights-view";
+import { isPreview } from "@/shared/lib/preview";
 import { subscribeToSessionChanges } from "@/shared/lib/session-change";
 import { ListPage, type ListMetric } from "@/shared/ui/list-page";
 import { ListPendingPage } from "@/shared/ui/list-pending-page";
@@ -57,6 +58,7 @@ import {
 } from "@/shared/ui/shadcn/sidebar";
 import { Skeleton } from "@/shared/ui/shadcn/skeleton";
 import { RouteError } from "./portal";
+import { PreviewBanner } from "./preview-banner";
 import type { Route as EmployeeRoute } from "./routes/colaborador";
 import { PortalLayout, PortalSidebarLink } from "./shell";
 import { PortalSignOut, SidebarUser, SidebarUserItem } from "./sidebar-user";
@@ -137,12 +139,15 @@ export function EmployeePage() {
 
   if (consent.key !== "consent") throw new Error("Não foi possível abrir suas escolhas.");
 
+  const preview = isPreview();
+
   return (
     <PortalLayout
       key={account.grantId}
       fullWidth
       focusOnSearch
       onMainMount={onMainMount}
+      banner={preview ? <PreviewBanner portal="colaborador" /> : undefined}
       workspaceName={journey.plan.company ?? workspaceName}
       sidebarDescription={sidebarDescription}
       navigation={<EmployeeNavigation screen={screen} />}
@@ -165,7 +170,7 @@ export function EmployeePage() {
         ) : (
           <EmployeeContent screen={screen} account={account} />
         )}
-        {!consent.value.accepted && (
+        {!consent.value.accepted && !preview && (
           <PrivacyNotice account={account} state={consent} visible={screen !== "privacidade"} />
         )}
       </div>

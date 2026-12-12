@@ -11,7 +11,7 @@ import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
 import type { ConfigValue } from "@offboard/db/schema";
 import { demoOrgId } from "@offboard/db/demo-fixture";
-import { demoEmployeeEmail, demoMemberEmail, demoSignInCode } from "@offboard/access";
+import { demoEmployeeEmail, demoMemberEmail, previewHeader, previewQuery } from "@offboard/access";
 import {
   aiApplications,
   answerQuestions,
@@ -8475,7 +8475,7 @@ describe.skipIf(!url)("api", () => {
   });
 
   describe("demo organization", () => {
-    const demoRefusal = { error: "Indisponível na conta demo", code: "demo" };
+    const demoRefusal = { error: "Indisponível na demonstração", code: "demo" };
 
     const demoApp = createApp(webOrigin, repos, {
       ...appOptions,
@@ -8505,33 +8505,7 @@ describe.skipIf(!url)("api", () => {
       );
     }
 
-    it("lets the demo member read every portal area", async () => {
-      for (const path of [
-        "/team",
-        "/integrations",
-        "/automation-rules",
-        "/checklist-model",
-        "/billing/invoices",
-      ]) {
-        expect((await asDemo(path)).status, path).toBe(200);
-      }
-    });
-
-    it("still lets the demo member create an offboarding", async () => {
-      await drain();
-
-      const res = await asDemo("/offboardings", "POST", {
-        name: "Teste Demo",
-        role: "Dev",
-        department: "Eng",
-        deadline: "2026-12-20",
-        email: `${crypto.randomUUID()}@example.com`,
-      });
-
-      expect(res.status).toBe(201);
-    });
-
-    it("refuses checkout to a talent session on the demo profile", async () => {
+    it("never serves a demonstration profile to a talent session", async () => {
       await drain();
 
       const [profile] = await db
@@ -8539,45 +8513,24 @@ describe.skipIf(!url)("api", () => {
         .from(talentProfiles)
         .where(eq(talentProfiles.orgId, demoOrgId));
 
-      const res = await app.handle(
-        new Request("http://localhost/api/me/plan/checkout", {
-          method: "POST",
-          headers: {
-            origin: webOrigin,
-            "x-test-session": "talent",
-            "x-test-talent-id": profile.id,
-          },
-        }),
-      );
+      for (const [path, method] of [
+        ["/me", "GET"],
+        ["/me/plan/checkout", "POST"],
+      ] as const) {
+        const res = await app.handle(
+          new Request(`http://localhost/api${path}`, {
+            method,
+            headers: {
+              origin: webOrigin,
+              "x-test-session": "talent",
+              "x-test-talent-id": profile.id,
+            },
+          }),
+        );
 
-      expect(res.status).toBe(403);
-      expect(await res.json()).toEqual({ error: "Indisponível na conta demo", code: "demo" });
-    });
-
-    it("keeps the demo collaborator's e-mail on its case", async () => {
-      await drain();
-
-      const [access] = await db
-        .select({ caseId: employeeAccess.caseId, revision: employeeAccess.revision })
-        .from(employeeAccess)
-        .where(eq(employeeAccess.email, demoEmployeeEmail));
-
-      const res = await asDemo(`/employee-access/${access.caseId}`, "PUT", {
-        email: "someone@example.com",
-        plan: emptyEmployeePlan,
-        revision: access.revision,
-      });
-
-      expect(res.status).toBe(403);
-      expect(await res.json()).toEqual({ error: "Indisponível na conta demo", code: "demo" });
-
-      const kept = await asDemo(`/employee-access/${access.caseId}`, "PUT", {
-        email: demoEmployeeEmail,
-        plan: emptyEmployeePlan,
-        revision: access.revision,
-      });
-
-      expect(kept.status).toBe(200);
+        expect(res.status, path).toBe(403);
+        expect(await res.json(), path).toEqual(demoRefusal);
+      }
     });
 
     it("never adds the demo addresses to a team", async () => {
@@ -8588,38 +8541,24 @@ describe.skipIf(!url)("api", () => {
       }
     });
 
-    it("never e-mails an invite from the demo organization", async () => {
+    it("refuses every write to a session that lands in the demo organization", async () => {
       await drain();
 
-      const before = invitedEmails.length;
-
-      const created = await asDemo("/offboardings", "POST", {
-        name: "Convite Demo",
-        role: "Dev",
-        department: "Eng",
-        deadline: "2026-12-20",
-        email: `${crypto.randomUUID()}@example.com`,
-        invite: true,
-      });
-
-      expect(created.status).toBe(201);
-
-      const { id } = await created.json();
-
-      const changed = await asDemo(`/employee-access/${id}`, "PUT", {
-        email: `${crypto.randomUUID()}@example.com`,
-        plan: emptyEmployeePlan,
-        revision: 1,
-      });
-
-      expect(changed.status).toBe(200);
-      expect(invitedEmails.length).toBe(before);
-    });
-
-    it("refuses team, integrations, billing and invites to the demo member with the demo message", async () => {
       const caseId = crypto.randomUUID();
+      const before = await demoCaseIds();
 
       const refused = [
+        [
+          "/offboardings",
+          "POST",
+          {
+            name: "Teste Demo",
+            role: "Dev",
+            department: "Eng",
+            deadline: "2026-12-20",
+            email: "teste@example.com",
+          },
+        ],
         ["/team", "POST", { name: "Ana", email: "ana@example.com", role: "rh" }],
         ["/integrations/E-mail", "PUT", { status: "disconnected" }],
         ["/billing/checkout", "POST", { planSlug: "gold" }],
@@ -8648,6 +8587,7 @@ describe.skipIf(!url)("api", () => {
 
       expect(scripted.status).toBe(403);
       expect(await scripted.json()).toEqual(demoRefusal);
+      expect(await demoCaseIds()).toEqual(before);
     });
 
     const drain = (target = app) =>
@@ -12969,44 +12909,328 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     return code;
   }
 
-  describe("demo account sign-in", () => {
+  describe("public preview", () => {
+    const refusal = { error: "Indisponível na demonstração", code: "demo" };
+
+    type VisitBody =
+      | EmployeeState
+      | { done: boolean }
+      | { searchable: boolean }
+      | { enabled: boolean }
+      | { status: string }
+      | { planSlug: string }
+      | { name: string; email: string; role: string }
+      | { name: string; role: string; department: string; deadline: string; email: string }
+      | { revision: number; steps: readonly []; knownRowIds: readonly [] };
+
+    function visit(
+      path: string,
+      {
+        method = "GET",
+        marker = "header",
+        cookie,
+        grantId,
+        body,
+      }: {
+        method?: string;
+        marker?: "header" | "query";
+        cookie?: string;
+        grantId?: string;
+        body?: VisitBody;
+      } = {},
+    ) {
+      const headers = new Headers({ origin: webOrigin });
+      const target = new URL(`${webOrigin}/api${path}`);
+
+      if (marker === "header") headers.set(previewHeader, "1");
+      else target.searchParams.set(previewQuery, "1");
+
+      if (cookie) headers.set("cookie", cookie);
+
+      if (grantId) headers.set(employeeGrantHeader, grantId);
+
+      if (body) headers.set("content-type", "application/json");
+
+      return app.handle(
+        new Request(target, { method, headers, body: body ? JSON.stringify(body) : undefined }),
+      );
+    }
+
+    async function visitor() {
+      const session = await visit("/employee/session");
+
+      expect(session.status).toBe(200);
+
+      return z
+        .object({ grantId: z.uuid(), caseId: z.uuid(), name: z.string() })
+        .parse(await session.json());
+    }
+
+    async function stored() {
+      const [sessions, users, states, cases, profiles] = await Promise.all([
+        db.$count(authSession),
+        db.$count(authUser),
+        db.$count(employeeStates, eq(employeeStates.orgId, demoOrgId)),
+        db
+          .select()
+          .from(offboardingCases)
+          .where(eq(offboardingCases.orgId, demoOrgId))
+          .orderBy(asc(offboardingCases.id)),
+        db.select().from(talentProfiles).where(eq(talentProfiles.orgId, demoOrgId)),
+      ]);
+
+      return { sessions, users, states, cases, profiles };
+    }
+
     beforeAll(async () => {
       await repos.demoOrganization.reset("2026-12-01");
     });
 
-    it("signs the demo member in with the fixed code and sends no e-mail", async () => {
-      expect((await sendMemberCode(demoMemberEmail)).status).toBe(200);
-      expect(codes.has(demoMemberEmail)).toBe(false);
+    it("shows the demo HR portal to a visitor who has no session", async () => {
+      const session = await visit("/session");
 
-      const response = await signInMember(demoMemberEmail, demoSignInCode);
-
-      expect(response.status).toBe(200);
-
-      const session = await request("/session", "GET", sessionCookie(response));
-
+      expect(session.status).toBe(200);
+      expect(session.headers.getSetCookie()).toEqual([]);
+      expect(session.headers.get("cache-control")).toBe("no-store");
       expect(await session.json()).toMatchObject({
         email: demoMemberEmail,
         orgId: demoOrgId,
         role: "admin",
       });
+
+      for (const path of [
+        "/offboardings",
+        "/offboardings/with-tasks",
+        "/equipment",
+        "/equipment-returns",
+        "/exit-surveys",
+        "/checklist-model",
+        "/automation-rules",
+        "/integrations",
+        "/team",
+        "/billing/invoices",
+      ]) {
+        expect((await visit(path)).status, path).toBe(200);
+      }
+
+      expect((await visit("/session", { marker: "query" })).status).toBe(200);
+      expect((await request("/session")).status).toBe(401);
     });
 
-    it("lets the demo address ask for a code more than five times in a row", async () => {
-      for (let attempt = 0; attempt < 7; attempt++) {
-        expect((await sendMemberCode(demoMemberEmail)).status).toBe(200);
+    it("shows the demo collaborator's journey and career", async () => {
+      const { grantId, name } = await visitor();
+
+      expect(name).toBe("Marina Lopes");
+
+      for (const path of [
+        "/employee/journey",
+        "/employee/tracking",
+        "/employee/state/consent",
+        "/employee/state/departure-v1",
+        "/me",
+        "/me/plan",
+        "/me/resume",
+        "/me/resumes",
+        "/me/resume/suggestions",
+        "/me/preferences",
+        "/me/applications",
+        "/me/applications/summary",
+        "/me/interviews?from=2026-12-01&to=2026-12-31",
+        "/me/jobs",
+      ]) {
+        expect((await visit(path, { grantId })).status, path).toBe(200);
+      }
+
+      const resume = z
+        .object({ id: z.uuid() })
+        .parse(await (await visit("/me/resume", { grantId })).json());
+
+      const pdf = await visit(`/me/resume/${resume.id}/pdf`, { marker: "query" });
+
+      expect(pdf.status).toBe(200);
+      expect(pdf.headers.get("content-type")).toBe("application/pdf");
+    });
+
+    it("refuses every write and stores nothing while it serves the preview", async () => {
+      const before = await stored();
+      const { grantId } = await visitor();
+      const id = randomUUID();
+
+      const refused = [
+        [
+          "/offboardings",
+          "POST",
+          {
+            name: "Visitante",
+            role: "Dev",
+            department: "Eng",
+            deadline: "2026-12-20",
+            email: "visitante@example.com",
+          },
+        ],
+        [`/tasks/${id}/status`, "PATCH", { status: "done" }],
+        ["/checklist-model", "PUT", { revision: 0, steps: [], knownRowIds: [] }],
+        ["/team", "POST", { name: "Ana", email: `ana-${id}@example.com`, role: "rh" }],
+        ["/integrations/E-mail", "PUT", { status: "disconnected" }],
+        ["/billing/checkout", "POST", { planSlug: "gold" }],
+        [`/employee-access/${id}/invite`, "POST", undefined],
+        ["/employee/state", "PUT", { key: "consent", revision: 0, value: { accepted: true } }],
+        [`/employee/checklist/${id}`, "PATCH", { done: true }],
+        ["/me/plan/checkout", "POST", undefined],
+        ["/me/search-consent", "PUT", { searchable: true }],
+        ["/me/page", "PATCH", { enabled: true }],
+        ["/me", "DELETE", undefined],
+      ] as const;
+
+      for (const [path, method, body] of refused) {
+        for (const marker of ["header", "query"] as const) {
+          const res = await visit(path, { method, marker, grantId, body });
+
+          expect(res.status, `${method} ${path}`).toBe(403);
+          expect(await res.json(), `${method} ${path}`).toEqual(refusal);
+        }
+      }
+
+      const consent = await visit("/employee/state/consent", { grantId });
+
+      expect(await consent.json()).toMatchObject({ value: { accepted: false } });
+      expect(await stored()).toEqual(before);
+    });
+
+    it("puts the marker ahead of a real session and never lets it write for one", async () => {
+      const email = `preview-${randomUUID()}@offboard.example`;
+      const added = `added-${randomUUID()}@offboard.example`;
+
+      const member = await repos.team.createTeamMember(defaultOrgId, {
+        email,
+        name: "Pessoa real",
+        role: "admin",
+      });
+
+      try {
+        await sendMemberCode(email);
+
+        const cookie = sessionCookie(await signInMember(email, deliveredCode(email)));
+
+        expect(await (await request("/session", "GET", cookie)).json()).toMatchObject({
+          orgId: defaultOrgId,
+        });
+        expect(await (await visit("/session", { cookie })).json()).toMatchObject({
+          orgId: demoOrgId,
+        });
+
+        const write = await visit("/team", {
+          method: "POST",
+          cookie,
+          body: { name: "Outra pessoa", email: added, role: "rh" },
+        });
+
+        expect(write.status).toBe(403);
+        expect(await write.json()).toEqual(refusal);
+        expect(await db.$count(teamMembers, eq(teamMembers.email, added))).toBe(0);
+      } finally {
+        await db.delete(teamMembers).where(eq(teamMembers.id, member.id));
       }
     });
 
-    it("signs in after three wrong codes once a new code is requested", async () => {
-      await sendMemberCode(demoMemberEmail);
+    it("closes while the demo organization is missing", async () => {
+      await repos.demoOrganization.clear();
 
-      for (let attempt = 0; attempt < 3; attempt++) {
-        expect((await signInMember(demoMemberEmail, "000000")).status).not.toBe(200);
+      try {
+        for (const path of ["/session", "/offboardings", "/employee/session", "/me"]) {
+          expect((await visit(path)).status, path).toBe(403);
+        }
+      } finally {
+        await repos.demoOrganization.reset("2026-12-01");
+      }
+    });
+
+    it("signs no one in to the demo organization, not even with a code issued before", async () => {
+      for (const [email, audience] of [
+        [demoMemberEmail, "member"],
+        [demoEmployeeEmail, "employee"],
+      ] as const) {
+        expect((await sendMemberCode(email, { audience })).status).toBe(200);
+        expect(codes.has(email)).toBe(false);
+        expect((await signInMember(email, "246810", { audience })).status).not.toBe(200);
       }
 
-      await sendMemberCode(demoMemberEmail);
+      const email = `moved-${randomUUID()}@offboard.example`;
 
-      expect((await signInMember(demoMemberEmail, demoSignInCode)).status).toBe(200);
+      const member = await repos.team.createTeamMember(defaultOrgId, {
+        email,
+        name: "Pessoa movida",
+        role: "rh",
+      });
+
+      try {
+        await sendMemberCode(email);
+
+        const code = deliveredCode(email);
+
+        await db.update(teamMembers).set({ orgId: demoOrgId }).where(eq(teamMembers.id, member.id));
+
+        expect((await signInMember(email, code)).status).not.toBe(200);
+      } finally {
+        await db.delete(teamMembers).where(eq(teamMembers.id, member.id));
+      }
+    });
+
+    it("limits how often a demo address can ask for a code", async () => {
+      const statuses: number[] = [];
+
+      for (let attempt = 0; attempt < 6; attempt++) {
+        statuses.push((await sendMemberCode(demoMemberEmail)).status);
+      }
+
+      expect(statuses).toContain(429);
+    });
+
+    it("drops a session whose member or collaborator lands in the demo organization", async () => {
+      const hrEmail = `landed-hr-${randomUUID()}@offboard.example`;
+      const employeeEmail = `landed-employee-${randomUUID()}@offboard.example`;
+
+      const member = await repos.team.createTeamMember(defaultOrgId, {
+        email: hrEmail,
+        name: "RH que mudou",
+        role: "admin",
+      });
+
+      const record = await repos.offboardings.createOffboarding(defaultOrgId, {
+        name: "Colaborador que mudou",
+        role: "Analista",
+        department: "RH",
+        deadline: "2027-02-01",
+        email: employeeEmail,
+      });
+
+      try {
+        await sendMemberCode(hrEmail);
+
+        const hr = sessionCookie(await signInMember(hrEmail, deliveredCode(hrEmail)));
+        const employee = await authenticate(employeeEmail);
+
+        expect((await request("/session", "GET", hr)).status).toBe(200);
+        expect((await request("/employee/session", "GET", employee)).status).toBe(200);
+
+        await db.update(teamMembers).set({ orgId: demoOrgId }).where(eq(teamMembers.id, member.id));
+        await db
+          .update(offboardingCases)
+          .set({ orgId: demoOrgId })
+          .where(eq(offboardingCases.id, record.id));
+        await db
+          .update(employeeAccess)
+          .set({ orgId: demoOrgId })
+          .where(eq(employeeAccess.caseId, record.id));
+
+        expect((await request("/session", "GET", hr)).status).toBe(403);
+        expect((await request("/offboardings", "GET", hr)).status).toBe(403);
+        expect((await request("/employee/session", "GET", employee)).status).toBe(401);
+        expect((await request("/me", "GET", employee)).status).toBe(401);
+      } finally {
+        await db.delete(teamMembers).where(eq(teamMembers.id, member.id));
+        await db.delete(offboardingCases).where(eq(offboardingCases.id, record.id));
+      }
     });
 
     it("sends no code to a collaborator of the demo organization", async () => {
@@ -13027,170 +13251,11 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
         .insert(employeeAccess)
         .values({ caseId: created.id, orgId: demoOrgId, email, plan: emptyEmployeePlan });
 
-      expect((await sendMemberCode(email, { audience: "employee" })).status).toBe(200);
-      expect(codes.has(email)).toBe(false);
-    });
-
-    it("does not accept the fixed code for the demo address as a collaborator", async () => {
-      const [created] = await db
-        .insert(offboardingCases)
-        .values({
-          orgId: demoOrgId,
-          name: "Colaborador Demo Falso",
-          role: "x",
-          department: "y",
-          deadline: "2026-12-20",
-        })
-        .returning({ id: offboardingCases.id });
-
-      await db.insert(employeeAccess).values({
-        caseId: created.id,
-        orgId: demoOrgId,
-        email: demoMemberEmail,
-        plan: emptyEmployeePlan,
-      });
-
       try {
-        await sendMemberCode(demoMemberEmail, { audience: "employee" });
-
-        expect(
-          (await signInMember(demoMemberEmail, demoSignInCode, { audience: "employee" })).status,
-        ).not.toBe(200);
+        expect((await sendMemberCode(email, { audience: "employee" })).status).toBe(200);
+        expect(codes.has(email)).toBe(false);
       } finally {
         await db.delete(offboardingCases).where(eq(offboardingCases.id, created.id));
-      }
-    });
-
-    async function demoCollaborator() {
-      expect((await sendMemberCode(demoEmployeeEmail, { audience: "employee" })).status).toBe(200);
-      expect(codes.has(demoEmployeeEmail)).toBe(false);
-
-      const response = await signInMember(demoEmployeeEmail, demoSignInCode, {
-        audience: "employee",
-      });
-
-      expect(response.status).toBe(200);
-
-      const cookie = sessionCookie(response);
-
-      await rememberGrant(cookie);
-
-      return cookie;
-    }
-
-    let collaboratorCalls = 0;
-
-    type CollaboratorBody =
-      | { answers: readonly [] }
-      | { searchable: boolean }
-      | { targetPlanId: string }
-      | { enabled: boolean };
-
-    function asCollaborator(cookie: string, path: string, method: string, body?: CollaboratorBody) {
-      collaboratorCalls += 1;
-
-      return app.handle(
-        new Request(`${webOrigin}/api${path}`, {
-          method,
-          headers: {
-            origin: webOrigin,
-            cookie,
-            "content-type": "application/json",
-            "x-test-employee-ip": `203.0.113.${collaboratorCalls % 250}`,
-            [employeeGrantHeader]: grants.get(cookie) ?? "",
-          },
-          body: body ? JSON.stringify(body) : undefined,
-        }),
-      );
-    }
-
-    it("signs the demo collaborator in with the fixed code and sends no e-mail", async () => {
-      const cookie = await demoCollaborator();
-
-      expect((await request("/employee/session", "GET", cookie)).status).toBe(200);
-    });
-
-    it("refuses AI Apply, checkout, account deletion and search consent to the demo collaborator", async () => {
-      const cookie = await demoCollaborator();
-      const id = randomUUID();
-
-      const refused = [
-        [`/me/jobs/${id}/ai-apply`, "POST"],
-        [`/me/ai-applications/${id}/confirm`, "POST", { answers: [] }],
-        [`/me/ai-applications/${id}/run`, "POST"],
-        ["/me/plan/checkout", "POST"],
-        ["/me/plan/copay-checkout", "POST", { targetPlanId: id }],
-        ["/me/plan/copay-cancel", "POST"],
-        ["/me/plan/cancel", "POST"],
-        ["/me", "DELETE"],
-        ["/me/search-consent", "PUT", { searchable: true }],
-        ["/me/page", "PATCH", { enabled: true }],
-        ["/me/plan/checkout/", "POST"],
-        ["/me/", "DELETE"],
-        [`/me/jobs/${id}/ai-apply/`, "POST"],
-        ["/me/search-consent/", "PUT", { searchable: true }],
-      ] as const;
-
-      for (const [path, method, body] of refused) {
-        const res = await asCollaborator(cookie, path, method, body);
-
-        expect(res.status, path).toBe(403);
-        expect(await res.json(), path).toEqual({
-          error: "Indisponível na conta demo",
-          code: "demo",
-        });
-      }
-
-      const form = new FormData();
-
-      form.set("file", new File(["Marina Lopes"], "cv.txt", { type: "text/plain" }));
-
-      const read = await app.handle(
-        new Request(`${webOrigin}/api/me/resume/read`, {
-          method: "POST",
-          headers: {
-            origin: webOrigin,
-            cookie,
-            [employeeGrantHeader]: grants.get(cookie) ?? "",
-          },
-          body: form,
-        }),
-      );
-
-      expect(read.status).toBe(403);
-    });
-
-    it("lets the demo collaborator read the résumé and career areas", async () => {
-      const cookie = await demoCollaborator();
-
-      for (const path of ["/me/resume", "/me/preferences", "/me/applications"]) {
-        expect((await asCollaborator(cookie, path, "GET")).status, path).toBe(200);
-      }
-    });
-
-    it("does not accept the fixed code for the demo collaborator address outside the demo organization", async () => {
-      await repos.demoOrganization.clear();
-
-      const [created] = await db
-        .insert(offboardingCases)
-        .values({ name: "Fora da Demo", role: "x", department: "y", deadline: "2026-12-20" })
-        .returning({ id: offboardingCases.id });
-
-      await db.insert(employeeAccess).values({
-        caseId: created.id,
-        email: demoEmployeeEmail,
-        plan: emptyEmployeePlan,
-      });
-
-      try {
-        await sendMemberCode(demoEmployeeEmail, { audience: "employee" });
-
-        expect(
-          (await signInMember(demoEmployeeEmail, demoSignInCode, { audience: "employee" })).status,
-        ).not.toBe(200);
-      } finally {
-        await db.delete(offboardingCases).where(eq(offboardingCases.id, created.id));
-        await repos.demoOrganization.reset("2026-12-01");
       }
     });
 

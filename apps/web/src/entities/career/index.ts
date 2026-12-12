@@ -1,3 +1,4 @@
+import { previewQuery } from "@offboard/access";
 import type { ApiClient, Treaty } from "@offboard/api-client";
 import { type QueryClient, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,6 +9,7 @@ import {
   retryEmployeeRead,
 } from "@/entities/employee";
 import { getApiClient } from "@/shared/lib/api-client";
+import { isPreview } from "@/shared/lib/preview";
 import { careerFailure, deleteAccountFailure } from "./failure";
 import { jobsRefetchInterval, resumeRefetchInterval, scoreArrived } from "./refresh";
 
@@ -685,12 +687,16 @@ export function useAiCheck(account: EmployeeAccount) {
   });
 }
 
+function previewMarker() {
+  return isPreview() ? `?${previewQuery}=1` : "";
+}
+
 export function resumePdfUrl(resumeId: string) {
-  return `/api/me/resume/${encodeURIComponent(resumeId)}/pdf`;
+  return `/api/me/resume/${encodeURIComponent(resumeId)}/pdf${previewMarker()}`;
 }
 
 export function aiScreenshotUrl(attemptId: string) {
-  return `/api/me/ai-applications/${encodeURIComponent(attemptId)}/screenshot`;
+  return `/api/me/ai-applications/${encodeURIComponent(attemptId)}/screenshot${previewMarker()}`;
 }
 
 export function careerPreferencesQuery(account: EmployeeAccount) {

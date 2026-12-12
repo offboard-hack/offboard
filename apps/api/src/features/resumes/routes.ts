@@ -1,3 +1,4 @@
+import { demoOrgId } from "@offboard/access";
 import { Elysia, t } from "elysia";
 import { errorResponse } from "../../shared/http.js";
 import type { GenerateStructured } from "../../shared/ai.js";
@@ -175,7 +176,8 @@ export function resumesRoutes(
 
         if (!resume) return status(404, { error: "Résumé not found" });
 
-        if (resume.rescoring || !deps.generate || scoreIsCurrent(resume)) return resume;
+        if (me.orgId === demoOrgId || resume.rescoring || !deps.generate || scoreIsCurrent(resume))
+          return resume;
 
         if (await repos.lastScoreFailed(resume.id)) return resume;
 

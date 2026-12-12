@@ -8,6 +8,7 @@ import {
   removeOtherEmployeeQueries,
 } from "@/entities/employee";
 import { getApiClient } from "@/shared/lib/api-client";
+import { isPreview } from "@/shared/lib/preview";
 
 const screens = z.enum([
   "hoje",
@@ -38,6 +39,8 @@ export const Route = createFileRoute("/colaborador")({
   }),
   beforeLoad: async ({ context }) => {
     const result = await getApiClient().api.employee.session.get();
+
+    if (isPreview() && result.error) throw new Error("A demonstração está indisponível.");
 
     if (result.status === 401 || result.status === 403) {
       context.queryClient.removeQueries({ queryKey: employeeQueryKey });

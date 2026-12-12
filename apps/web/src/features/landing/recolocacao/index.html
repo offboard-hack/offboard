@@ -361,15 +361,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         max-width: 52ch;
         color: var(--muted);
       }
-      .hero-copy .cta {
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
         margin-top: 1.35rem;
       }
       .hero-demo {
         display: inline-flex;
+        min-height: 3rem;
         align-items: center;
-        min-height: 44px;
-        margin: 1.35rem 0 0 1.25rem;
-        font-weight: 700;
+        padding: 0.72rem 1.3rem;
+        border: 1px solid var(--line);
+        border-radius: 2rem;
+        background: var(--paper);
+        font-weight: 750;
+        line-height: 1.25;
+        text-decoration: none;
       }
       .caption,
       figcaption {
@@ -511,6 +520,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         .cta:hover {
           background: var(--accent-hover);
         }
+        .hero-demo:hover,
         .pause:hover {
           border-color: var(--ink);
         }
@@ -756,12 +766,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           padding: 0 0.95rem;
         }
       }
+      .demo-open,
       .people-real {
         margin: 1.8rem auto 0;
         text-align: center;
         color: var(--muted);
         font-size: 0.95rem;
       }
+      .demo-open a,
       .people-real a {
         display: inline-flex;
         align-items: center;
@@ -772,6 +784,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         font-weight: 700;
         text-decoration: none;
       }
+      .demo-open svg,
       .people-real svg {
         width: 1rem;
         height: 1rem;
@@ -779,6 +792,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         stroke: currentColor;
         stroke-width: 2;
       }
+      .demo-open a:hover,
+      .demo-open a:focus-visible,
       .people-real a:hover,
       .people-real a:focus-visible {
         text-decoration: underline;
@@ -1208,7 +1223,7 @@ THE SOFTWARE.
           <use href="#wordmark" />
         </svg>
         <nav class="portal-access" aria-label="Acesso aos portais">
-          <a href="https://app.off-board.xyz/entrar?demo=1">Testar com a conta demo</a>
+          <a href="https://app.off-board.xyz/demo">Demonstração</a>
           <a href="https://app.off-board.xyz/colaborador/entrar">Portal do colaborador</a>
           <a href="https://app.off-board.xyz/entrar">Portal do RH</a>
         </nav>
@@ -1426,25 +1441,25 @@ THE SOFTWARE.
               Na conversa de desligamento, o RH entrega o acesso. A pessoa consulta sua agenda,
               prepara o currículo e acompanha as próximas candidaturas.
             </p>
-            <a href="#demonstracao" class="cta"
-              >Ver a jornada do colaborador
-              <svg
-                aria-hidden="true"
-                class="icon"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <use href="#i-arrow" /></svg
-            ></a>
-            <a href="https://app.off-board.xyz/entrar?demo=1" class="hero-demo"
-              >Testar com a conta demo</a
-            >
+            <div class="hero-actions">
+              <a href="#demonstracao" class="cta"
+                >Ver a jornada do colaborador
+                <svg
+                  aria-hidden="true"
+                  class="icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <use href="#i-arrow" /></svg
+              ></a>
+              <a href="https://app.off-board.xyz/demo" class="hero-demo">Ver o portal por dentro</a>
+            </div>
           </div>
           <figure class="showcase">
             <div class="sample">
@@ -1594,6 +1609,15 @@ THE SOFTWARE.
               </figure>
             </section>
           </fieldset>
+          <p class="demo-open">
+            Quer ver por dentro, sem criar conta?
+            <a href="https://app.off-board.xyz/demo/colaborador"
+              >Abrir o portal do colaborador <svg aria-hidden="true"><use href="#i-arrow" /></svg
+            ></a>
+            <a href="https://app.off-board.xyz/demo"
+              >Abrir o portal do RH <svg aria-hidden="true"><use href="#i-arrow" /></svg
+            ></a>
+          </p>
         </div>
       </section>
       <section class="people" aria-labelledby="busca-pessoas">
