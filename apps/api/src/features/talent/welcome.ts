@@ -1,14 +1,7 @@
+import { escapeHtml } from "../../shared/html-text.js";
 import type { TalentProfile } from "../../shared/talent-profile.js";
 
 export type WelcomeMessage = { to: string; subject: string; text: string; html: string };
-
-function escapeHtml(text: string) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 export function welcomeEmail(
   { email, name, sponsoredUntil }: Pick<TalentProfile, "email" | "name" | "sponsoredUntil">,

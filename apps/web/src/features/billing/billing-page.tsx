@@ -15,6 +15,7 @@ import {
   type InvoiceRow,
   type PlanRow,
 } from "@/entities/billing";
+import { formatCents } from "@/shared/lib/format";
 import { ListMetrics } from "@/shared/ui/list-page";
 import { Badge } from "@/shared/ui/shadcn/badge";
 import { Button } from "@/shared/ui/shadcn/button";
@@ -35,8 +36,6 @@ const styles = {
   invoiceFooter: "flex flex-wrap items-center justify-between gap-2",
 };
 
-const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "UTC" });
 
 const monthFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -54,10 +53,6 @@ const invoiceStatuses = {
   InvoiceRow["status"],
   { label: string; variant: ComponentProps<typeof Badge>["variant"] }
 >;
-
-export function formatCents(cents: number) {
-  return currency.format(cents / 100);
-}
 
 function formatDate(date: string) {
   return dateFormat.format(new Date(`${date}T00:00:00Z`));

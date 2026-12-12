@@ -3,7 +3,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { getApiClient } from "@/shared/lib/api-client";
 
-export type IntegrationRow = Treaty.Data<ApiClient["api"]["integrations"]["get"]>[number];
+type IntegrationRow = Treaty.Data<ApiClient["api"]["integrations"]["get"]>[number];
 
 export type ConnectionStatus = IntegrationRow["status"];
 

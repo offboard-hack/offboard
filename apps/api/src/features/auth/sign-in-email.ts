@@ -1,4 +1,5 @@
 import { signInCodeSubject } from "../../shared/dev-outbox.js";
+import { escapeHtml } from "../../shared/html-text.js";
 
 export const signInLinkMinutes = 10;
 
@@ -148,14 +149,6 @@ export function signInCodeEmail({
 ${notice(`${expires} ${retry}`)}`,
     }),
   };
-}
-
-function escapeHtml(text: string) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 export function employeeInviteEmail({

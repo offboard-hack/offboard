@@ -4,10 +4,6 @@ import { getApiClient } from "@/shared/lib/api-client";
 
 export type PlanRow = Treaty.Data<ApiClient["api"]["billing"]["plans"]["get"]>[number];
 
-export type SubscriptionRow = NonNullable<
-  Treaty.Data<ApiClient["api"]["billing"]["subscription"]["get"]>
->;
-
 export type InvoiceRow = Treaty.Data<ApiClient["api"]["billing"]["invoices"]["get"]>[number];
 
 async function listPlans({ signal }: { signal: AbortSignal }) {

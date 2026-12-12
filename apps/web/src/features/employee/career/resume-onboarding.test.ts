@@ -267,7 +267,7 @@ describe("résumé onboarding machine", () => {
   });
 
   it("creates from scratch without a file and refuses an empty résumé", async () => {
-    const { actor, reads, creates, created } = start();
+    const { actor, reads, creates } = start();
 
     actor.send({ type: "start" });
     actor.send({ type: "choose", method: "scratch" });

@@ -8,6 +8,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert, AlertDescription } from "@/shared/ui/shadcn/alert";
 import { offboardingsQuery } from "@/entities/offboarding";
+import { foldText } from "@/shared/lib/format";
 import { Spinner } from "@/shared/ui/shadcn/spinner";
 import { Empty, EmptyDescription } from "@/shared/ui/shadcn/empty";
 import { classProps } from "../../shared/lib/class-props";
@@ -236,12 +237,7 @@ function FileSelection({
   );
 }
 
-function normalized(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-}
+const normalized = foldText;
 
 function FileReview({
   file,

@@ -2,11 +2,11 @@ import type { MongoAbility } from "@casl/ability";
 import { AbilityBuilder, createMongoAbility } from "@casl/ability";
 import { z } from "zod";
 
-export const memberRoleSchema = z.enum(["admin", "rh", "gestor", "visualizador"]);
+const memberRoleSchema = z.enum(["admin", "rh", "gestor", "visualizador"]);
 
 export type MemberRole = z.infer<typeof memberRoleSchema>;
 
-export const principalSchema = z.object({
+const principalSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.email(),

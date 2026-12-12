@@ -1,17 +1,15 @@
 import type { ResumeContent } from "@offboard/db/schema";
 import { z } from "zod";
 import type { GenerateStructured } from "../../shared/ai.js";
+import { serializeJobPrompt, serializePlainResume } from "../../shared/prompt-serialize.js";
 import { digitRuns, resumeDigits } from "../../shared/resume-digits.js";
-import { escapeUntrustedTags } from "../../shared/untrusted-json.js";
-import { clipText, sanitizeText } from "../../shared/storable-text.js";
+import { sanitizeText } from "../../shared/storable-text.js";
 
 export type CoverLetterJob = { title: string; company: string; description: string };
 
-export const coverLetterLimit = 1_500;
+const coverLetterLimit = 1_500;
 
 const resumeLimit = 60_000;
-const descriptionLimit = 6_000;
-const headingLimit = 300;
 
 const letterSchema = z.object({ coverLetter: z.string() });
 
@@ -24,49 +22,11 @@ const system = [
 ].join("\n");
 
 function serializeResume(content: ResumeContent) {
-  const json = JSON.stringify(
-    {
-      headline: content.headline.text,
-      summary: content.summary.text,
-      experiences: content.experiences.map((experience) => ({
-        company: experience.company,
-        role: experience.role,
-        start: experience.start,
-        end: experience.end,
-        bullets: experience.bullets.map((bullet) => bullet.text),
-      })),
-      education: content.education.map((education) => ({
-        institution: education.institution,
-        degree: education.degree,
-        start: education.start,
-        end: education.end,
-      })),
-      skills: content.skills.map((skill) => skill.name),
-      languages: content.languages.map((language) => ({
-        name: language.name,
-        level: language.level,
-      })),
-    },
-    null,
-    2,
-  );
-
-  return clipText(escapeUntrustedTags(json, ["resume", "job"]), resumeLimit);
+  return serializePlainResume(content, ["resume", "job"], resumeLimit);
 }
 
 function serializeJob(job: CoverLetterJob) {
-  return escapeUntrustedTags(
-    JSON.stringify(
-      {
-        title: clipText(job.title, headingLimit),
-        company: clipText(job.company, headingLimit),
-        description: clipText(job.description, descriptionLimit),
-      },
-      null,
-      2,
-    ),
-    ["resume", "job"],
-  );
+  return serializeJobPrompt(job);
 }
 
 export async function writeCoverLetter(

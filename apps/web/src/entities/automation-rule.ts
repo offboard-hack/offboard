@@ -4,8 +4,6 @@ import { getApiClient } from "@/shared/lib/api-client";
 
 export type AutomationRuleRow = Treaty.Data<ApiClient["api"]["automation-rules"]["get"]>[number];
 
-export type AutomationRuleInput = Treaty.Data<ApiClient["api"]["automation-rules"]["post"]>;
-
 export type AutomationRuleDraft = {
   name: string;
   trigger: AutomationRuleRow["trigger"];
