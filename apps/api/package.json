@@ -10,10 +10,10 @@
     }
   },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/server.ts",
     "build": "tsc",
-    "start": "tsx src/server.ts",
-    "scenario": "tsx src/scenario/cli.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/server.ts",
+    "scenario": "tsx --env-file-if-exists=../../.env src/scenario/cli.ts",
     "test": "vitest run --coverage",
     "lint": "tsc --noEmit && oxlint src"
   },
