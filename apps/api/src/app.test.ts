@@ -14444,7 +14444,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
       const created = () =>
         db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, slug));
 
-      for (let index = 0; index < 30; index += 1) {
+      for (let index = 0; index < 100; index += 1) {
         expect((await signup(reserved, "203.0.113.20")).status).toBe(409);
       }
 

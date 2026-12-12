@@ -4,7 +4,7 @@ import { errorResponse } from "../../shared/http.js";
 import type { SearchQuota } from "../../shared/search-quota.js";
 import type { OrganizationsRepository } from "./repository.js";
 
-const limits = { visitor: 30, total: 500 };
+const limits = { visitor: 100, total: 500 };
 
 const reservedSlugs = new Set([
   "admin",
