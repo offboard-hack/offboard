@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { z } from "zod";
 import type { PortalAccessPlugin } from "../../shared/access.js";
+import { logFailure } from "../../shared/error-summary.js";
 import { errorResponse, uniqueViolation } from "../../shared/http.js";
 import { hasBearer } from "../../shared/machine-auth.js";
 import type { ChecklistLayout } from "../../shared/checklist.js";
@@ -215,14 +216,14 @@ export function offboardingsRoutes(
 
         if (!updated) return status(404, { error: "Task not found" });
 
-        fireTaskStatusChanged(fireRules, {
+        await fireTaskStatusChanged(fireRules, {
           orgId,
           taskId: params.id,
           taskTitle: updated.title,
           status: body.status,
           phase: updated.phase,
           stepId: updated.stepId,
-        }).catch(() => {});
+        }).catch(logFailure("task rule dispatch failed"));
 
         return updated;
       },
@@ -261,14 +262,14 @@ export function offboardingsRoutes(
 
         if (!updated) return status(404, { error: "Task not found" });
 
-        fireTaskStatusChanged(fireRules, {
+        await fireTaskStatusChanged(fireRules, {
           orgId,
           taskId: params.taskId,
           taskTitle: updated.title,
           status: "done",
           phase: updated.phase,
           stepId: updated.stepId,
-        }).catch(() => {});
+        }).catch(logFailure("task rule dispatch failed"));
 
         return { accepted: true };
       },

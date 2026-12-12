@@ -6,11 +6,13 @@ import { emptyEmployeePlan, type EmployeePlan } from "@offboard/employee";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Elysia } from "elysia";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRepositories } from "../../repositories.js";
 import { portalAccess } from "../../shared/access.js";
 import type { AccessGranted } from "../../shared/employee-invite.js";
 import type { PortalAuth } from "../../shared/portal-auth.js";
+import type { FireRules } from "../../shared/rule-dispatch.js";
+import type { ChecklistChange } from "./checklist.js";
 import { employeeRoutes } from "./routes.js";
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
@@ -44,14 +46,18 @@ describe.skipIf(!url)("employee access settings", () => {
   const db = createClient(url ?? "");
   const repos = createRepositories(db);
 
-  function routes(repo = repos.employee, granted: AccessGranted = async () => undefined) {
+  function routes(
+    repo = repos.employee,
+    granted: AccessGranted = async () => undefined,
+    fireRules: FireRules = async () => undefined,
+  ) {
     return new Elysia().use(
       employeeRoutes(
         repo,
         portalAccess(auth, webOrigin),
         { resolveEmployee: async () => null },
         webOrigin,
-        async () => undefined,
+        fireRules,
         async () => "sent",
         granted,
         async () => null,
@@ -263,5 +269,61 @@ describe.skipIf(!url)("employee access settings", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Case not found" });
+  });
+
+  describe("rule dispatch for changed tasks", () => {
+    const change: ChecklistChange = {
+      orgId: defaultOrgId,
+      taskId: "00000000-0000-4000-8000-0000000000aa",
+      taskTitle: "Conferir equipamentos",
+      phase: "d0",
+      stepId: "inventory",
+      status: "done",
+    };
+
+    function confirmReceipt(fireRules: FireRules) {
+      const target = routes(
+        { ...repos.employee, updateReceipt: async () => ({ received: true, changes: [change] }) },
+        undefined,
+        fireRules,
+      );
+
+      return target.handle(
+        new Request(`http://localhost/equipment-returns/${change.taskId}/receipt`, {
+          method: "PATCH",
+          headers: { origin: webOrigin, "content-type": "application/json" },
+          body: JSON.stringify({ code: "NB-1", received: true }),
+        }),
+      );
+    }
+
+    it("runs the task rules before answering", async () => {
+      const fired: string[] = [];
+
+      const response = await confirmReceipt(async (trigger, context) => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        fired.push(`${trigger} ${context.task?.id} ${context.task?.status}`);
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ received: true });
+      expect(fired).toEqual([`task.status_changed ${change.taskId} done`]);
+    });
+
+    it("answers and logs when the task rules fail", async () => {
+      const logged = vi.spyOn(console, "error");
+
+      try {
+        const response = await confirmReceipt(() => Promise.reject(new Error("rules down")));
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ received: true });
+        expect(logged.mock.calls).toEqual([
+          ["task rule dispatch failed", { name: "Error", message: "rules down" }],
+        ]);
+      } finally {
+        logged.mockRestore();
+      }
+    });
   });
 });
