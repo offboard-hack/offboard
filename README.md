@@ -69,6 +69,7 @@ flowchart LR
 - **Data.** `packages/db` owns the schema, migrations and fixtures. Tenant tables carry `org_id`, and repositories take the caller's organization on every call.
 - **Auth.** HR members and collaborators sign in with one-time codes (better-auth) and get separate sessions: a collaborator session cannot reach the HR portal. Permissions are CASL abilities from `@offboard/access`, enforced by the API and reused by the web app to hide what a role cannot do.
 - **Background work.** A Postgres queue (`background_jobs`, claimed with `SKIP LOCKED`, with leases and retries) is drained every 5 minutes by a cron trigger. The same tick resets the demo organization once a day and syncs the job feeds.
+- **Automation.** Rules react to case events (a task or an equipment item changing status) and to schedules. Scheduled rules are evaluated on the same 5-minute tick against the São Paulo clock: a rule runs when its cron expression matches a minute of the slot that just ended. Actions update tasks and equipment, send e-mail through the configured sender, post to Slack with the organization's stored credential, call a webhook, or check the case's tracked shipments on Correios. The request that triggered a rule waits for its actions, each bounded by a 10-second timeout.
 - **Request flow, HR opens a case.** Browser, Worker, SSR loader, in-process `GET /api/offboardings/:id`, the `permit` guard resolves the session and its ability, repository, PostgreSQL through Hyperdrive.
 
 ## Prerequisites
