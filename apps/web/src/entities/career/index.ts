@@ -11,21 +11,13 @@ import { getApiClient } from "@/shared/lib/api-client";
 import { careerFailure, deleteAccountFailure } from "./failure";
 import { jobsRefetchInterval, resumeRefetchInterval, scoreArrived } from "./refresh";
 
-export { jobsRefetchInterval } from "./refresh";
-
 type Me = ApiClient["api"]["me"];
 
 export type AccountExport = Treaty.Data<Me["export"]["get"]>;
 
-export type CareerPlan = Treaty.Data<Me["plan"]["get"]>;
-
-export type CareerProfile = Treaty.Data<Me["get"]>;
-
 export type CareerResume = Treaty.Data<Me["resume"]["get"]>;
 
-export type ResumeSuggestion = Treaty.Data<Me["resume"]["suggestions"]["get"]>[number];
-
-export type CareerJobsPage = Treaty.Data<Me["jobs"]["get"]>;
+type CareerJobsPage = Treaty.Data<Me["jobs"]["get"]>;
 
 export type JobsView = "compatible" | "all";
 
@@ -38,8 +30,6 @@ export type CareerApplication = Treaty.Data<Me["applications"]["get"]>[number];
 export type CareerInterview = Treaty.Data<Me["interviews"]["get"]>[number];
 
 export type InterviewInput = Parameters<ReturnType<Me["applications"]>["interviews"]["post"]>[0];
-
-export type ApplicationsSummary = Treaty.Data<Me["applications"]["summary"]["get"]>;
 
 export type AiAttempt = Treaty.Data<Me["ai-applications"]["get"]>["items"][number];
 
@@ -308,7 +298,7 @@ export function aiAttemptsQuery(account: EmployeeAccount) {
   });
 }
 
-export function aiAttemptQuery(account: EmployeeAccount, id: string) {
+function aiAttemptQuery(account: EmployeeAccount, id: string) {
   return queryOptions({
     queryKey: [...careerKey(account), "ai-applications", id],
     staleTime: freshness,
@@ -323,7 +313,7 @@ export function aiAttemptQuery(account: EmployeeAccount, id: string) {
   });
 }
 
-export function refreshAfterScore(queryClient: QueryClient, account: EmployeeAccount) {
+function refreshAfterScore(queryClient: QueryClient, account: EmployeeAccount) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: resumeSuggestionsQuery(account).queryKey }),
     queryClient.invalidateQueries({ queryKey: [...careerKey(account), "jobs"] }),

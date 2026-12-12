@@ -70,7 +70,7 @@ export const employeeCodeSchema = z.object({
     .regex(/^\d{6}$/, "Informe o código de seis dígitos."),
 });
 
-export const consentSchema = z.object({ accepted: z.boolean() });
+const consentSchema = z.object({ accepted: z.boolean() });
 export const stateKindSchema = z.enum(["consent", "departure-v1", "career"]);
 
 const revision = z.number().int().min(0).max(2_147_483_646);

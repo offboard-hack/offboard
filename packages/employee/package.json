@@ -6,8 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./career": "./src/career.ts",
-    "./departure": "./src/departure.ts",
-    "./resume-document": "./src/resume-document.ts"
+    "./departure": "./src/departure.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

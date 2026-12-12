@@ -25,6 +25,7 @@ import {
   type BenefitPlanOption,
 } from "@/entities/benefits";
 import { offboardingDepartments } from "@/entities/offboarding";
+import { formatCents } from "@/shared/lib/format";
 import { DataTable, type TableColumn } from "@/shared/ui/data-table";
 import { ListMetrics } from "@/shared/ui/list-page";
 import { PortalFilter } from "@/shared/ui/select";
@@ -50,12 +51,6 @@ import {
 } from "./policy-form";
 
 const portalRoute = getRouteApi("/_portal");
-
-const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-
-function formatCents(cents: number) {
-  return currency.format(cents / 100);
-}
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "UTC" });
 

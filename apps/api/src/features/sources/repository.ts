@@ -240,5 +240,3 @@ export function createSourcesRepository(db: Database) {
 
   return { get, syncCatalog, dueIds, sync };
 }
-
-export type SourcesRepository = ReturnType<typeof createSourcesRepository>;

@@ -16,9 +16,7 @@ export const benefitPolicySchema = z.object({
   rules: z.array(ruleSchema).max(100),
 });
 
-export type BenefitPolicyForm = z.infer<typeof benefitPolicySchema>;
-
-export type RuleFormRow = z.infer<typeof ruleSchema>;
+type RuleFormRow = z.infer<typeof ruleSchema>;
 
 export const durationOptions = Array.from({ length: 24 }, (_, index) => {
   const months = index + 1;
