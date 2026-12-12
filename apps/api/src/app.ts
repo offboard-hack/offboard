@@ -161,6 +161,7 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
     equipment: repos.equipment,
     slack: { apiUrl: slackApiUrl, readToken: readSlackToken },
     emailEnabled: (orgId) => repos.integrations.isConnected(orgId, emailIntegration),
+    sendEmail: options.sendEmail,
     parseOutboundUrl: options.parseOutboundUrl ?? parsePublicUrl,
   };
 

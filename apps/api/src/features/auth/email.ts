@@ -37,7 +37,7 @@ function createResendSender(config: z.infer<typeof resendConfig>) {
     async send(message) {
       const { error } = await resend.emails.send({ from: config.AUTH_EMAIL_FROM, ...message });
 
-      if (error) throw new Error("Could not send the Offboard sign-in link");
+      if (error) throw new Error("Could not send the Offboard e-mail");
     },
   } satisfies EmailSender;
 }

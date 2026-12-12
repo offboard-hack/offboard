@@ -27,6 +27,7 @@ import {
   type EngineRepos,
   type Rule,
   type RuleContext,
+  type RuleEmail,
 } from "./engine.ts";
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
@@ -53,6 +54,7 @@ describe.skipIf(!url)("automation rules engine", () => {
   let correiosChecks: string[] = [];
   let tokenOrgs: string[] = [];
   let emailOn = true;
+  let emails: RuleEmail[] = [];
 
   const server = createServer((req, res) => {
     let body = "";
@@ -66,22 +68,6 @@ describe.skipIf(!url)("automation rules engine", () => {
       if (req.url === "/fail") {
         res.writeHead(500);
         res.end("error");
-
-        return;
-      }
-
-      if (req.url === "/emails") {
-        const parsed = JSON.parse(body);
-
-        if (parsed.to === "fail@example.com") {
-          res.writeHead(422);
-          res.end(JSON.stringify({ name: "validation_error", message: "Invalid recipient" }));
-
-          return;
-        }
-
-        res.writeHead(200);
-        res.end(JSON.stringify({ id: "email_1" }));
 
         return;
       }
@@ -150,6 +136,11 @@ describe.skipIf(!url)("automation rules engine", () => {
       },
     },
     emailEnabled: async () => emailOn,
+    sendEmail: async (message) => {
+      if (message.to === "fail@example.com") throw new Error("Invalid recipient");
+
+      emails.push(message);
+    },
     parseOutboundUrl: parseAnyUrl,
   } satisfies EngineRepos;
 
@@ -197,18 +188,6 @@ describe.skipIf(!url)("automation rules engine", () => {
     return row;
   }
 
-  async function withEmailEnv(run: () => Promise<void>) {
-    process.env.RESEND_API_KEY = "re_test_fake";
-    process.env.RESEND_BASE_URL = serverUrl;
-
-    try {
-      await run();
-    } finally {
-      delete process.env.RESEND_API_KEY;
-      delete process.env.RESEND_BASE_URL;
-    }
-  }
-
   beforeAll(async () => {
     await migrate(db, {
       migrationsFolder: fileURLToPath(
@@ -246,6 +225,7 @@ describe.skipIf(!url)("automation rules engine", () => {
     correiosChecks = [];
     tokenOrgs = [];
     emailOn = true;
+    emails = [];
     engine.slack.apiUrl = `${serverUrl}/`;
 
     const [task] = await db.select().from(tasks).limit(1);
@@ -487,6 +467,7 @@ describe.skipIf(!url)("automation rules engine", () => {
 
     expect(result.errors).toEqual([]);
     expect(received.length).toBe(before);
+    expect(emails).toEqual([]);
   });
 
   it("handles Slack webhook action", async () => {
@@ -596,66 +577,80 @@ describe.skipIf(!url)("automation rules engine", () => {
     ).toEqual(["slack: slack requires webhookUrl or botToken and channel"]);
   });
 
-  it("handles email action", async () => {
-    await withEmailEnv(async () => {
-      const result = await executeRule(
-        rule([
-          {
-            type: "email",
-            to: "dev@example.com",
-            subject: "{{tag}} devolvido",
-            body: "<p>{{case.name}}</p>",
-          },
-        ]),
-        context,
-        engine,
-      );
+  it("sends e-mail through the injected sender", async () => {
+    const result = await executeRule(
+      rule([
+        {
+          type: "email",
+          to: "dev@example.com",
+          subject: "{{tag}} devolvido",
+          body: "<p>{{case.name}}</p>",
+        },
+      ]),
+      context,
+      engine,
+    );
 
-      expect(result.errors).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(emails).toEqual([
+      {
+        to: "dev@example.com",
+        subject: "NB-1 devolvido",
+        text: "Marina Lopes",
+        html: "<p>Marina Lopes</p>",
+      },
+    ]);
+  });
 
-      const parsed = JSON.parse(received.find((r) => r.url === "/emails")!.body);
+  it("escapes context values in the e-mail body and keeps the subject as plain text", async () => {
+    const name = `Ana <script>alert("x")</script> & Cia`;
 
-      expect(parsed.from).toBe("Offboard <onboarding@resend.dev>");
-      expect(parsed.to).toBe("dev@example.com");
-      expect(parsed.subject).toBe("NB-1 devolvido");
-      expect(parsed.html).toBe("<p>Marina Lopes</p>");
-    });
+    const result = await executeRule(
+      rule([
+        {
+          type: "email",
+          to: "dev@example.com",
+          subject: "Caso {{case}}",
+          body: "<p>{{case}}</p><p>{{nope}}</p>",
+        },
+      ]),
+      { ...context, case: { id: caseId, name } },
+      engine,
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(emails).toEqual([
+      {
+        to: "dev@example.com",
+        subject: `Caso ${name}`,
+        text: `${name} {{nope}}`,
+        html: "<p>Ana &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; Cia</p><p>{{nope}}</p>",
+      },
+    ]);
   });
 
   it("uses default email subject and body", async () => {
-    await withEmailEnv(async () => {
-      await executeRule(rule([{ type: "email", to: "dev@example.com" }]), context, engine);
+    await executeRule(rule([{ type: "email", to: "dev@example.com" }]), context, engine);
 
-      const parsed = JSON.parse(received.find((r) => r.url === "/emails")!.body);
-
-      expect(parsed.subject).toBe("Offboard");
-      expect(parsed.html).toBe("");
-    });
+    expect(emails).toEqual([{ to: "dev@example.com", subject: "Offboard", text: "", html: "" }]);
   });
 
   it("reports email failures", async () => {
-    await withEmailEnv(async () => {
-      expect(
-        (await executeRule(rule([{ type: "email", to: "fail@example.com" }]), context, engine))
-          .errors,
-      ).toEqual(["email: Invalid recipient"]);
+    expect(
+      (await executeRule(rule([{ type: "email", to: "fail@example.com" }]), context, engine))
+        .errors,
+    ).toEqual(["email: Error: Invalid recipient"]);
 
-      expect((await executeRule(rule([{ type: "email" }]), context, engine)).errors).toEqual([
-        "email: email requires to",
-      ]);
+    expect((await executeRule(rule([{ type: "email" }]), context, engine)).errors).toEqual([
+      "email: email requires to",
+    ]);
 
-      emailOn = false;
-
-      expect(
-        (await executeRule(rule([{ type: "email", to: "a@example.com" }]), context, engine)).errors,
-      ).toEqual(["email: E-mail disabled"]);
-    });
-
-    emailOn = true;
+    emailOn = false;
 
     expect(
       (await executeRule(rule([{ type: "email", to: "a@example.com" }]), context, engine)).errors,
-    ).toEqual(["email: RESEND_API_KEY not configured"]);
+    ).toEqual(["email: E-mail disabled"]);
+    expect(emails).toEqual([]);
   });
 
   it("handles webhook action", async () => {

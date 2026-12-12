@@ -10047,6 +10047,34 @@ describe.skipIf(!url)("api", () => {
       });
     });
 
+    it("sends a rule's e-mail through the app's e-mail sender", async () => {
+      const [{ person: _person, ...first }] = await (await call("/equipment")).json();
+      const next = first.status === "transit" ? "scheduled" : "transit";
+
+      const rule = await repos.automationRules.createRule(defaultOrgId, {
+        name: "Equipment e-mail",
+        trigger: "equipment.status_changed",
+        conditions: { "equipment.status": next },
+        actions: [
+          {
+            type: "email",
+            to: "rh@example.com",
+            subject: "{{tag}}",
+            body: "<p>{{tag}} mudou para {{status}}</p>",
+          },
+        ],
+      });
+
+      try {
+        expect((await call(`/equipment/${first.id}`, "PUT", { status: next })).status).toBe(200);
+      } finally {
+        await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+      }
+
+      expect(invitedEmails).toEqual(["rh@example.com"]);
+      expect(sentTexts).toEqual([`${first.tag} mudou para ${next}`]);
+    });
+
     it("fires equipment.status_changed rules for equipment without a case", async () => {
       const created = await (
         await call("/equipment", "POST", {

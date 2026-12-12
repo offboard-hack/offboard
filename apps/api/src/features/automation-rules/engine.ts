@@ -6,8 +6,8 @@ import type {
   equipment,
   tasks,
 } from "@offboard/db/schema";
-import { Resend } from "resend";
 import { z } from "zod";
+import { escapeHtml, htmlToText } from "../../shared/html-text.js";
 import type { ParseOutboundUrl } from "../../shared/public-url.js";
 import type { RuleContext } from "../../shared/rule-dispatch.js";
 import { postSlackMessage } from "../../shared/slack.js";
@@ -21,6 +21,8 @@ export type Rule = Pick<
   typeof automationRules.$inferSelect,
   "id" | "name" | "trigger" | "conditions" | "actions"
 >;
+
+export type RuleEmail = { to: string; subject: string; text: string; html: string };
 
 export type EngineRepos = {
   automationRules: {
@@ -48,6 +50,7 @@ export type EngineRepos = {
     readToken: (orgId: string) => Promise<string | undefined>;
   };
   emailEnabled: (orgId: string) => Promise<boolean>;
+  sendEmail: (message: RuleEmail) => Promise<void>;
   parseOutboundUrl: ParseOutboundUrl;
 };
 
@@ -98,7 +101,9 @@ function flatten(context: RuleContext) {
   return values;
 }
 
-export function renderTemplate(template: string, context: RuleContext) {
+const verbatim = (value: string) => value;
+
+export function renderTemplate(template: string, context: RuleContext, encode = verbatim) {
   const values = flatten(context);
 
   const aliases = new Map([
@@ -112,7 +117,7 @@ export function renderTemplate(template: string, context: RuleContext) {
   return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, key: string) => {
     const value = aliases.has(key) ? aliases.get(key) : values.get(key);
 
-    return value ?? match;
+    return value === undefined ? match : encode(value);
   });
 }
 
@@ -239,21 +244,16 @@ async function sendEmail(action: RuleAction, context: RuleContext, repos: Engine
 
   if (!to) return fail("email requires to");
 
-  const apiKey = process.env.RESEND_API_KEY;
+  const html = renderTemplate(text(action.body) ?? "", context, escapeHtml);
 
-  if (!apiKey) return fail("RESEND_API_KEY not configured");
+  await repos.sendEmail({
+    to,
+    subject: renderTemplate(text(action.subject) ?? "Offboard", context),
+    text: htmlToText(html),
+    html,
+  });
 
-  const { error } = await new Resend(apiKey).emails.send(
-    {
-      from: "Offboard <onboarding@resend.dev>",
-      to,
-      subject: renderTemplate(text(action.subject) ?? "Offboard", context),
-      html: renderTemplate(text(action.body) ?? "", context),
-    },
-    { signal: AbortSignal.timeout(10_000) },
-  );
-
-  return error ? fail(error.message) : succeed();
+  return succeed();
 }
 
 async function callWebhook(action: RuleAction, context: RuleContext, repos: EngineRepos) {
