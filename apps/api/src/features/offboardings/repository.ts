@@ -439,7 +439,7 @@ export function createOffboardingsRepository(db: Database) {
     return row ?? null;
   }
 
-  async function getTrackedTasks() {
+  async function getTrackedTasks(orgId?: string) {
     return db
       .select({
         id: tasks.id,
@@ -453,7 +453,13 @@ export function createOffboardingsRepository(db: Database) {
       })
       .from(tasks)
       .innerJoin(offboardingCases, eq(offboardingCases.id, tasks.caseId))
-      .where(and(isNotNull(tasks.trackingCode), ne(tasks.status, "done")));
+      .where(
+        and(
+          isNotNull(tasks.trackingCode),
+          ne(tasks.status, "done"),
+          orgId ? eq(tasks.orgId, orgId) : undefined,
+        ),
+      );
   }
 
   async function markEquipmentReturned(orgId: string, caseId: string) {

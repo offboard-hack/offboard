@@ -11726,6 +11726,90 @@ describe.skipIf(!url)("api", () => {
     }
   });
 
+  describe("correios_check rule action", () => {
+    const correiosPath = "/integrations/Transportadora%3A%3ACorreios";
+
+    async function trackTodoTask(trackingCode: string) {
+      const [first] = await (await call("/offboardings")).json();
+      const detail = await (await call(`/offboardings/${first.id}`)).json();
+      const todo = detail.tasks.find((t: { status: string }) => t.status === "todo");
+
+      await db.update(tasks).set({ trackingCode }).where(eq(tasks.id, todo.id));
+
+      return async () => {
+        const after = await (await call(`/offboardings/${first.id}`)).json();
+
+        return after.tasks.find((t: { id: string }) => t.id === todo.id).status;
+      };
+    }
+
+    async function runCheckRule() {
+      const trackingApp = createApp(webOrigin, repos, { ...appOptions, tracking: trackingConfig });
+
+      trackingStatus = 200;
+      trackingBody = JSON.stringify({
+        status: "TRACKING_STATUS_FOUND",
+        carrier: "CARRIER_CORREIOS",
+        payload: {
+          temEventoEntrega: true,
+          eventos: [{ descricao: "Objeto entregue ao destinatário" }],
+        },
+      });
+
+      const rule = await repos.automationRules.createRule(defaultOrgId, {
+        name: "Track shipments",
+        trigger: "schedule.cron",
+        conditions: {},
+        actions: [{ type: "correios_check" }],
+        cronSchedule: "* * * * *",
+      });
+
+      const tracked = vi.spyOn(repos.offboardings, "getTrackedTasks");
+
+      try {
+        const res = await trackingApp.handle(
+          new Request("http://localhost/api/automation-rules/run-scheduled", {
+            method: "POST",
+            headers: { authorization: `Bearer ${cronSecret}` },
+          }),
+        );
+
+        const results: { ruleId: string; errors: string[] }[] = await res.json();
+
+        return {
+          errors: results.find(({ ruleId }) => ruleId === rule.id)?.errors,
+          checkedOrgs: tracked.mock.calls,
+        };
+      } finally {
+        tracked.mockRestore();
+        await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+      }
+    }
+
+    it("checks the tracked shipments of the rule's organization", async () => {
+      const status = await trackTodoTask("RC123456789BR");
+
+      expect(await runCheckRule()).toEqual({ errors: [], checkedOrgs: [[defaultOrgId]] });
+      expect(await status()).toBe("done");
+    });
+
+    it("reports Correios as disabled when the organization switched it off", async () => {
+      const status = await trackTodoTask("RC987654321BR");
+
+      await call(correiosPath, "PUT", { status: "disconnected" });
+
+      try {
+        expect(await runCheckRule()).toEqual({
+          errors: ["correios_check: Correios disabled"],
+          checkedOrgs: [],
+        });
+        expect(await status()).toBe("todo");
+      } finally {
+        await call(correiosPath, "PUT", { status: "connected" });
+      }
+    });
+  });
+
   it("includes trackingCode in task details", async () => {
     const list = await (await call("/offboardings")).json();
     const detail = await (await call(`/offboardings/${list[0].id}`)).json();

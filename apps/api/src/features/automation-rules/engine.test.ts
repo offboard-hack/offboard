@@ -126,6 +126,8 @@ describe.skipIf(!url)("automation rules engine", () => {
     },
     runCorreiosCheck: async (orgId) => {
       correiosChecks.push(orgId);
+
+      return "checked";
     },
     slack: {
       apiUrl: "",
@@ -703,6 +705,14 @@ describe.skipIf(!url)("automation rules engine", () => {
 
     expect((await executeRule(rule([{ type: "correios_check" }]), context, bare)).errors).toEqual([
       "correios_check: correios_check is not available",
+    ]);
+  });
+
+  it("reports a correios_check for an organization with Correios switched off", async () => {
+    const off: EngineRepos = { ...engine, runCorreiosCheck: async () => "disabled" };
+
+    expect((await executeRule(rule([{ type: "correios_check" }]), context, off)).errors).toEqual([
+      "correios_check: Correios disabled",
     ]);
   });
 

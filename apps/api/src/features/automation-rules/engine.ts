@@ -44,7 +44,7 @@ export type EngineRepos = {
     ) => Promise<{ id: string } | null>;
     areAllCaseEquipmentReceived: (orgId: string, caseId: string) => Promise<boolean>;
   };
-  runCorreiosCheck?: (orgId: string) => Promise<void>;
+  runCorreiosCheck?: (orgId: string) => Promise<"checked" | "disabled">;
   slack: {
     apiUrl: string;
     readToken: (orgId: string) => Promise<string | undefined>;
@@ -279,9 +279,9 @@ async function callWebhook(action: RuleAction, context: RuleContext, repos: Engi
 async function runCorreiosCheck(context: RuleContext, repos: EngineRepos) {
   if (!repos.runCorreiosCheck) return fail("correios_check is not available");
 
-  await repos.runCorreiosCheck(context.orgId);
+  const outcome = await repos.runCorreiosCheck(context.orgId);
 
-  return succeed();
+  return outcome === "disabled" ? fail("Correios disabled") : succeed();
 }
 
 async function runAction(

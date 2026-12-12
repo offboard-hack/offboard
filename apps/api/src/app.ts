@@ -67,6 +67,7 @@ import { packageRoutes } from "./features/preferences/package-routes.js";
 import { createPreferencesRepository } from "./features/preferences/repository.js";
 import { preferencesRoutes } from "./features/preferences/routes.js";
 import { trackPackage, type TrackingConfig } from "./features/offboardings/correios.js";
+import { trackedShipmentsCheck } from "./features/offboardings/tracked-shipments.js";
 import { teamRoutes } from "./features/team/routes.js";
 import type { Repositories } from "./repositories.js";
 import type { ResumeContent } from "@offboard/db/schema";
@@ -155,10 +156,22 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
   const slackApiUrl = options.slackApiUrl ?? defaultSlackApiUrl;
   const readSlackToken = slackTokenReader(repos.integrations, box);
 
+  const correiosConnected = (orgId: string) =>
+    repos.integrations.isConnected(orgId, correiosIntegration);
+
   const engineRepos: EngineRepos = {
     automationRules: repos.automationRules,
     offboardings: repos.offboardings,
     equipment: repos.equipment,
+    runCorreiosCheck: options.tracking
+      ? async (orgId) => {
+          if (!(await correiosConnected(orgId))) return "disabled";
+
+          await checkTrackedShipments(orgId);
+
+          return "checked";
+        }
+      : undefined,
     slack: { apiUrl: slackApiUrl, readToken: readSlackToken },
     emailEnabled: (orgId) => repos.integrations.isConnected(orgId, emailIntegration),
     sendEmail: options.sendEmail,
@@ -168,6 +181,13 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
   const fireRules: FireRules = async (trigger, context) => {
     await fireRulesForTrigger(trigger, context, engineRepos);
   };
+
+  const checkTrackedShipments = trackedShipmentsCheck(
+    repos.offboardings,
+    correiosConnected,
+    fireRules,
+    options.tracking,
+  );
 
   const inviteEmployee: InviteEmployee = async (orgId, caseId) => {
     try {
@@ -610,7 +630,7 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
         inviteEmployee,
         accessGranted,
         async (orgId, code) =>
-          options.tracking && (await repos.integrations.isConnected(orgId, correiosIntegration))
+          options.tracking && (await correiosConnected(orgId))
             ? trackPackage(code, options.tracking)
             : null,
       ),
@@ -623,8 +643,9 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
         options.cronSecret,
         options.webhookSecret,
         inviteEmployee,
-        (orgId) => repos.integrations.isConnected(orgId, correiosIntegration),
+        correiosConnected,
         fireRules,
+        checkTrackedShipments,
         options.tracking,
       ),
     )

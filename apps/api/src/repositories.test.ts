@@ -657,6 +657,10 @@ describe.skipIf(!url)("multi-tenant isolation", () => {
     const tracked = await repos.offboardings.getTrackedTasks();
 
     expect(tracked.find((task) => task.id === taskB)).toMatchObject({ orgId: orgB });
+    expect((await repos.offboardings.getTrackedTasks(orgB)).map(({ id }) => id)).toEqual([taskB]);
+    expect((await repos.offboardings.getTrackedTasks(orgA)).map(({ id }) => id)).not.toContain(
+      taskB,
+    );
     expect(await repos.offboardings.getTaskOrgId(taskB)).toBe(orgB);
     expect(await repos.offboardings.getTaskOrgId(missing)).toBeNull();
   });
