@@ -61,6 +61,14 @@ PORT=3000 npm run serve -w @offboard/web     # Web on 127.0.0.1:3000, forwards /
 
 `apps/web/server.node.ts` serves `dist/client`, renders pages with the TanStack Start build, forwards `/api` to `API_URL` (default `http://localhost:3001`) and adds the same security headers as the Worker. It drops `x-forwarded-for`, `x-real-ip` and `cf-connecting-ip` from visitors before forwarding. Set `HOST=0.0.0.0` to listen on every interface.
 
+## Check a deployment
+
+```bash
+npm run smoke -- https://your-host   # or http://localhost:3000 for Compose
+```
+
+It checks API health, a database read through the API, the sign-in page, both demo portals and the security headers, retrying while the app starts, and exits non-zero on any failure. CI runs the same script against the Node build on every pull request, so the self-hosted path is tested as often as the Worker.
+
 ## Production checklist
 
 - Put a reverse proxy with TLS (Caddy, nginx, a load balancer) in front of the web server, and publish only it. The API should stay on a private network.
