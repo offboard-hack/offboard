@@ -1,7 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/nunito-sans";
+
+@font-face {
+  font-family: "Nunito Sans Variable";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/nunito-sans.woff2") format("woff2");
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+20AC,
+    U+2190-2193, U+2212;
+}
 
 @source "../../../packages/ui/src/web";
 
@@ -68,6 +78,21 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0.005 325.62);
   --input: oklch(0.922 0.005 325.62);
+  --input-surface: oklch(1 0 0);
+  --input-ring-gap: var(--background);
+  --input-shadow:
+    inset 0 0.5px 0 0 oklch(1 0 0 / 85%), 0 0 0 0.5px oklch(0.145 0.008 326 / 10%),
+    0 0.5px 1px 0 oklch(0.145 0.008 326 / 8%), 0 1px 2px -0.5px oklch(0.145 0.008 326 / 5%);
+  --input-shadow-hover:
+    inset 0 0.5px 0 0 oklch(1 0 0 / 90%), 0 0 0 0.5px oklch(0.145 0.008 326 / 18%),
+    0 0.5px 1.5px 0 oklch(0.145 0.008 326 / 10%), 0 1px 2px -0.5px oklch(0.145 0.008 326 / 6%);
+  --input-shadow-focus:
+    var(--input-shadow), 0 0 0 2px var(--input-ring-gap), 0 0 0 4px var(--foreground);
+  --input-shadow-invalid:
+    inset 0 0.5px 0 0 oklch(1 0 0 / 85%), 0 0 0 1px var(--destructive),
+    0 0.5px 1px 0 oklch(0.577 0.245 27.325 / 12%);
+  --input-shadow-invalid-focus:
+    var(--input-shadow-invalid), 0 0 0 2px var(--input-ring-gap), 0 0 0 4px var(--destructive);
   --ring: oklch(0.711 0.019 323.02);
   --chart-1: oklch(0.837 0.128 66.29);
   --chart-2: oklch(0.705 0.213 47.604);
@@ -103,6 +128,21 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
+  --input-surface: oklch(0.212 0.019 322.12);
+  --input-ring-gap: var(--background);
+  --input-shadow:
+    inset 0 0.5px 0 0 oklch(1 0 0 / 16%), 0 0 0 0.5px oklch(1 0 0 / 10%),
+    0 0.5px 1.5px 0 oklch(0 0 0 / 8%);
+  --input-shadow-hover:
+    inset 0 0.5px 0 0 oklch(1 0 0 / 20%), 0 0 0 0.5px oklch(1 0 0 / 16%),
+    0 0.5px 1.5px 0 oklch(0 0 0 / 10%);
+  --input-shadow-focus:
+    var(--input-shadow), 0 0 0 2px var(--input-ring-gap), 0 0 0 4px var(--foreground);
+  --input-shadow-invalid:
+    inset 0 0.5px 0 0 oklch(1 0 0 / 16%), 0 0 0 1px var(--destructive),
+    0 0.5px 1.5px 0 oklch(0 0 0 / 8%);
+  --input-shadow-invalid-focus:
+    var(--input-shadow-invalid), 0 0 0 2px var(--input-ring-gap), 0 0 0 4px var(--destructive);
   --ring: oklch(0.542 0.034 322.5);
   --chart-1: oklch(0.837 0.128 66.29);
   --chart-2: oklch(0.705 0.213 47.604);
@@ -123,12 +163,21 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+@utility corner-smooth {
+  @supports (corner-shape: superellipse(1.25)) {
+    corner-shape: superellipse(1.25);
   }
 }
 
