@@ -5,11 +5,13 @@ import { logFailure } from "../../shared/error-summary.js";
 import { errorResponse } from "../../shared/http.js";
 import type { PortalAuth } from "../../shared/portal-auth.js";
 import { pdfAttachment, renderResumePdf } from "../../shared/resume-pdf.js";
+import type { SearchQuota } from "../../shared/search-quota.js";
 import type { TalentAccessPlugin } from "../../shared/talent-access.js";
 import { toPublicResume } from "./public-view.js";
 import type { PageSettings, PagesRepository } from "./repository.js";
 
 const maxTokenLength = 64;
+const pdfLimits = { visitor: 60, total: 2_000 };
 
 const notFound = { error: "Page not found" };
 
@@ -58,7 +60,12 @@ const slugParams = t.Object({ slug: t.String() });
 export function pagesRoutes(
   repos: PagesRepository,
   talentAccess: TalentAccessPlugin,
-  deps: { auth: PortalAuth; companyActive: (orgId: string) => Promise<boolean>; origin: string },
+  deps: {
+    auth: PortalAuth;
+    companyActive: (orgId: string) => Promise<boolean>;
+    origin: string;
+    quota: SearchQuota;
+  },
 ) {
   async function published(slug: string, now: Date) {
     const page = await repos.publicPage(slug);
@@ -128,7 +135,7 @@ export function pagesRoutes(
     )
     .get(
       "/public/pages/:slug/pdf",
-      async ({ params, set, status }) => {
+      async ({ params, request, set, status }) => {
         const page = await published(params.slug, new Date());
 
         if (!page) {
@@ -137,13 +144,19 @@ export function pagesRoutes(
           return status(404, notFound);
         }
 
+        if (!(await deps.quota.takeForVisitor("page-pdf", request, pdfLimits))) {
+          set.headers["cache-control"] = "no-store";
+
+          return status(429, { error: "Too many downloads" });
+        }
+
         return pdfAttachment(
           await renderResumePdf(toPublicResume(page.name, page.content)),
           params.slug,
           "private, max-age=300",
         );
       },
-      { params: slugParams, response: { 404: errorResponse } },
+      { params: slugParams, response: { 404: errorResponse, 429: errorResponse } },
     )
     .get(
       "/me/page",

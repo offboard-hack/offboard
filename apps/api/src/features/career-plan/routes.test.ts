@@ -22,7 +22,7 @@ import { addMonths, saoPauloDate } from "../../shared/sao-paulo-date.js";
 import { talentAccess } from "../../shared/talent-access.js";
 import { careerPlanRoutes } from "./routes.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 const missingPlan = "00000000-0000-4000-8000-000000000000";
 

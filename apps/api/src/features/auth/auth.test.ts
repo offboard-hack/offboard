@@ -635,17 +635,14 @@ describe.skipIf(!databaseUrl)("invite-only sign-in with PostgreSQL", () => {
     try {
       const address = z.object({ port: z.number() }).parse(server.address());
 
-      vi.stubEnv("BETTER_AUTH_URL", undefined);
+      vi.stubEnv("BETTER_AUTH_URL", "https://app.offboard.example");
       vi.stubEnv("BETTER_AUTH_SECRET", randomUUID() + randomUUID());
       vi.stubEnv("AUTH_EMAIL_FROM", "Offboard <auth@offboard.example>");
       vi.stubEnv("RESEND_API_KEY", "test");
       vi.stubEnv("RESEND_BASE_URL", `http://127.0.0.1:${address.port}`);
-      vi.stubEnv("VERCEL_ENV", "preview");
-      vi.stubEnv("VERCEL_URL", "preview.offboard.example");
-      vi.stubEnv("VERCEL", "1");
 
       const runtime = createRuntimeAuth(db, talent);
-      expect(runtime.origin).toBe("https://preview.offboard.example");
+      expect(runtime.origin).toBe("https://app.offboard.example");
 
       const email = `runtime-${randomUUID()}@offboard.example`;
       await enableTalent(email);
@@ -680,7 +677,6 @@ describe.skipIf(!databaseUrl)("invite-only sign-in with PostgreSQL", () => {
       expect(() => createRuntimeAuth(db, talent)).toThrow();
 
       vi.stubEnv("BETTER_AUTH_URL", undefined);
-      vi.stubEnv("VERCEL_ENV", "development");
       expect(createRuntimeAuth(db, talent, "http://localhost:5173").origin).toBe(
         "http://localhost:5173",
       );

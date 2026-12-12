@@ -22,7 +22,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { PortalAuth, TalentPrincipal } from "../../shared/portal-auth.js";
-import { isEmployeeApp } from "../../shared/employee-auth.js";
 import { parseStaffEmails } from "../../shared/staff-access.js";
 import { createEmailSender, type CloudflareEmailBinding } from "./email.js";
 import { signInCodeEmail, signInEmail, signInLinkMinutes } from "./sign-in-email.js";
@@ -44,8 +43,6 @@ const browserEndpoints = new Set([
   `POST ${authPath}${codeSignInPath}`,
 ]);
 
-const nativeEndpoints = new Set([codeRequestPath, codeSignInPath, "/sign-out"]);
-const codeEndpoints = new Set([codeRequestPath, codeSignInPath]);
 const linkPaths = new Set([verifyPath, "/sign-in/magic-link"]);
 const employeeCookie = "offboard-colaborador";
 const previewUserId = "preview";
@@ -130,8 +127,7 @@ export function createAuth({
   talent,
   sendLink,
   sendCode,
-  onVercel = false,
-  ipAddressHeaders = onVercel ? ["x-vercel-forwarded-for"] : [],
+  ipAddressHeaders = [],
   staffEmails,
 }: {
   db: Database;
@@ -141,7 +137,6 @@ export function createAuth({
   staffEmails: ReadonlySet<string>;
   sendLink: (message: { email: string; url: string }) => Promise<void>;
   sendCode?: (message: { email: string; code: string }) => Promise<void>;
-  onVercel?: boolean;
   ipAddressHeaders?: string[];
 }) {
   const schema = {
@@ -465,17 +460,9 @@ export function createAuth({
         return new Response(null, { status: 404 });
       }
 
-      const native = nativeEndpoints.has(path) && isEmployeeApp(request, origin);
-
       const codeAudience = codeAudienceOf(request.headers.get(codeAudienceHeader));
 
-      const requestOrigin = request.headers.get("origin");
-
-      if (request.method === "POST" && requestOrigin !== origin && !native) {
-        return new Response(null, { status: 403 });
-      }
-
-      if (native && codeAudience !== "employee" && codeEndpoints.has(path)) {
+      if (request.method === "POST" && request.headers.get("origin") !== origin) {
         return new Response(null, { status: 403 });
       }
 
@@ -487,20 +474,6 @@ export function createAuth({
       }
 
       let authRequest = request;
-
-      if (native) {
-        const headers = new Headers(request.headers);
-        headers.set("origin", origin);
-
-        const init = {
-          method: request.method,
-          headers,
-          body: request.body,
-          duplex: "half",
-        } as const;
-
-        authRequest = new Request(request.url, init);
-      }
 
       if (url.pathname === `${authPath}${verifyPath}` && !url.searchParams.get("callbackURL")) {
         url.searchParams.set("callbackURL", "/");
@@ -646,10 +619,7 @@ export function createRuntimeAuth(
 ) {
   const secret = authSecret.parse(env.BETTER_AUTH_SECRET);
 
-  const previewOrigin =
-    env.VERCEL_ENV === "preview" && env.VERCEL_URL ? `https://${env.VERCEL_URL}` : undefined;
-
-  const origin = originSchema.parse(env.BETTER_AUTH_URL ?? previewOrigin ?? webOrigin);
+  const origin = originSchema.parse(env.BETTER_AUTH_URL ?? webOrigin);
   const sender = createEmailSender(env, cloudflareEmail);
 
   const auth = createAuth({
@@ -658,7 +628,6 @@ export function createRuntimeAuth(
     secret,
     talent,
     staffEmails: parseStaffEmails(env.BACKOFFICE_STAFF_EMAILS),
-    onVercel: env.VERCEL === "1",
     ipAddressHeaders:
       ipAddressHeaders ?? (env.EMAIL_PROVIDER === "console" ? ["x-forwarded-for"] : undefined),
     async sendLink(message) {

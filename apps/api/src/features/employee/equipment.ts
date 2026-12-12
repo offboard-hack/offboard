@@ -151,7 +151,12 @@ export async function setReceipt(
   );
 
   const [item] = await tx
-    .select({ status: equipment.status, day: equipment.scheduledDate })
+    .select({
+      id: equipment.id,
+      item: equipment.item,
+      status: equipment.status,
+      day: equipment.scheduledDate,
+    })
     .from(equipment)
     .where(scope)
     .for("update");
@@ -160,15 +165,11 @@ export async function setReceipt(
 
   if (isReceived(item.status) === received) return false;
 
-  await tx
-    .update(equipment)
-    .set({
-      status: received ? "received" : item.day ? "scheduled" : "with_person",
-      updatedAt: new Date(),
-    })
-    .where(scope);
+  const status: EquipmentStatus = received ? "received" : item.day ? "scheduled" : "with_person";
 
-  return true;
+  await tx.update(equipment).set({ status, updatedAt: new Date() }).where(scope);
+
+  return { id: item.id, tag: code, item: item.item, status, previousStatus: item.status };
 }
 
 export function joinCurrentEmployee() {

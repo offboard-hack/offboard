@@ -27,11 +27,12 @@ import {
   type EngineRepos,
   type Rule,
   type RuleContext,
+  type RuleEmail,
 } from "./engine.ts";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
-type Received = { method: string; url: string; body: string };
+type Received = { method: string; url: string; body: string; authorization?: string };
 
 const otherOrgId = "00000000-0000-0000-0000-0000000000a2";
 const missingId = "00000000-0000-4000-8000-000000000000";
@@ -53,6 +54,7 @@ describe.skipIf(!url)("automation rules engine", () => {
   let correiosChecks: string[] = [];
   let tokenOrgs: string[] = [];
   let emailOn = true;
+  let emails: RuleEmail[] = [];
 
   const server = createServer((req, res) => {
     let body = "";
@@ -61,27 +63,16 @@ describe.skipIf(!url)("automation rules engine", () => {
     });
 
     req.on("end", () => {
-      received.push({ method: req.method ?? "", url: req.url ?? "", body });
+      received.push({
+        method: req.method ?? "",
+        url: req.url ?? "",
+        body,
+        authorization: req.headers.authorization,
+      });
 
       if (req.url === "/fail") {
         res.writeHead(500);
         res.end("error");
-
-        return;
-      }
-
-      if (req.url === "/emails") {
-        const parsed = JSON.parse(body);
-
-        if (parsed.to === "fail@example.com") {
-          res.writeHead(422);
-          res.end(JSON.stringify({ name: "validation_error", message: "Invalid recipient" }));
-
-          return;
-        }
-
-        res.writeHead(200);
-        res.end(JSON.stringify({ id: "email_1" }));
 
         return;
       }
@@ -140,6 +131,8 @@ describe.skipIf(!url)("automation rules engine", () => {
     },
     runCorreiosCheck: async (orgId) => {
       correiosChecks.push(orgId);
+
+      return "checked";
     },
     slack: {
       apiUrl: "",
@@ -150,10 +143,29 @@ describe.skipIf(!url)("automation rules engine", () => {
       },
     },
     emailEnabled: async () => emailOn,
+    sendEmail: async (message) => {
+      if (message.to === "fail@example.com") throw new Error("Invalid recipient");
+
+      emails.push(message);
+    },
     parseOutboundUrl: parseAnyUrl,
   } satisfies EngineRepos;
 
   const bare: EngineRepos = { ...engine, runCorreiosCheck: undefined };
+
+  function withSlackToken(apiPath = "/") {
+    return {
+      ...engine,
+      slack: {
+        apiUrl: `${serverUrl}${apiPath}`,
+        readToken: async (orgId) => {
+          tokenOrgs.push(orgId);
+
+          return "xoxb-org";
+        },
+      },
+    } satisfies EngineRepos;
+  }
 
   let context: RuleContext = { orgId: defaultOrgId };
   let equipmentId = "";
@@ -197,18 +209,6 @@ describe.skipIf(!url)("automation rules engine", () => {
     return row;
   }
 
-  async function withEmailEnv(run: () => Promise<void>) {
-    process.env.RESEND_API_KEY = "re_test_fake";
-    process.env.RESEND_BASE_URL = serverUrl;
-
-    try {
-      await run();
-    } finally {
-      delete process.env.RESEND_API_KEY;
-      delete process.env.RESEND_BASE_URL;
-    }
-  }
-
   beforeAll(async () => {
     await migrate(db, {
       migrationsFolder: fileURLToPath(
@@ -246,6 +246,7 @@ describe.skipIf(!url)("automation rules engine", () => {
     correiosChecks = [];
     tokenOrgs = [];
     emailOn = true;
+    emails = [];
     engine.slack.apiUrl = `${serverUrl}/`;
 
     const [task] = await db.select().from(tasks).limit(1);
@@ -459,17 +460,79 @@ describe.skipIf(!url)("automation rules engine", () => {
     expect(await fireRulesForTrigger("task.status_changed", context, engine, 3)).toEqual([]);
   });
 
-  it("runs scheduled rules across multiple orgs", async () => {
-    await addRule("schedule.cron", [{ type: "correios_check" }], {}, defaultOrgId);
-    await addRule("schedule.cron", [{ type: "correios_check" }], {}, otherOrgId);
-    await addRule("schedule.cron", [{ type: "correios_check" }], {}, otherOrgId, false);
+  async function addCronRule(cronSchedule: string | null, orgId = defaultOrgId, enabled = true) {
+    const [row] = await db
+      .insert(automationRules)
+      .values({
+        orgId,
+        name: `cron ${cronSchedule}`,
+        trigger: "schedule.cron",
+        actions: [{ type: "correios_check" }],
+        enabled,
+        cronSchedule,
+      })
+      .returning();
+
+    return row;
+  }
+
+  const runAt = (instant: string) => runScheduledRules(engine, new Date(instant));
+
+  it("runs due scheduled rules across multiple orgs", async () => {
+    await addCronRule("0 9 * * *");
+    await addCronRule("0 9 * * *", otherOrgId);
+    await addCronRule("0 9 * * *", otherOrgId, false);
     await addRule("correios.delivered", [{ type: "correios_check" }], {}, otherOrgId);
 
-    const results = await runScheduledRules(engine);
+    const results = await runAt("2026-12-14T12:00:20.000Z");
 
     expect(results).toHaveLength(2);
     expect(results.every((r) => r.matched && r.errors.length === 0)).toBe(true);
     expect(correiosChecks.sort()).toEqual([defaultOrgId, otherOrgId].sort());
+  });
+
+  it("runs a scheduled rule only in the five-minute slot that holds its minute", async () => {
+    const onTheHour = await addCronRule("0 9 * * *");
+    const offGrid = await addCronRule("3 9 * * 1-5");
+
+    const due = async (instant: string) => (await runAt(instant)).map(({ ruleId }) => ruleId);
+
+    expect(await due("2026-12-14T11:59:59.999Z")).toEqual([]);
+    expect(await due("2026-12-14T12:00:00.000Z")).toEqual([onTheHour.id]);
+    expect(await due("2026-12-14T12:04:59.999Z")).toEqual([onTheHour.id]);
+    expect(await due("2026-12-14T12:05:00.000Z")).toEqual([offGrid.id]);
+    expect(await due("2026-12-14T12:09:59.999Z")).toEqual([offGrid.id]);
+    expect(await due("2026-12-14T12:10:00.000Z")).toEqual([]);
+    expect(await due("2026-12-13T12:05:00.000Z")).toEqual([]);
+  });
+
+  it("reads schedules in São Paulo time", async () => {
+    const rule = await addCronRule("0 9 * * *");
+
+    expect(await runAt("2026-12-14T09:00:00.000Z")).toEqual([]);
+    expect(await runAt("2026-12-14T12:00:00.000Z")).toEqual([
+      { ruleId: rule.id, matched: true, errors: [] },
+    ]);
+  });
+
+  it("runs a rule once per run even when several minutes of the slot match", async () => {
+    const rule = await addCronRule("* * * * *");
+
+    expect(await runAt("2026-12-14T12:07:00.000Z")).toEqual([
+      { ruleId: rule.id, matched: true, errors: [] },
+    ]);
+    expect(correiosChecks).toEqual([defaultOrgId]);
+  });
+
+  it("never runs a scheduled rule with a missing or unparseable schedule", async () => {
+    await addCronRule(null);
+    await addCronRule("");
+    await addCronRule("todo dia às 9h");
+    await addCronRule("0 9 * *");
+    await addCronRule("0 25 * * *");
+
+    expect(await runAt("2026-12-14T12:00:00.000Z")).toEqual([]);
+    expect(correiosChecks).toEqual([]);
   });
 
   it("succeeds without calling out for slack, e-mail and webhook actions in the demo organization", async () => {
@@ -487,6 +550,7 @@ describe.skipIf(!url)("automation rules engine", () => {
 
     expect(result.errors).toEqual([]);
     expect(received.length).toBe(before);
+    expect(emails).toEqual([]);
   });
 
   it("handles Slack webhook action", async () => {
@@ -532,50 +596,47 @@ describe.skipIf(!url)("automation rules engine", () => {
     expect(received.length).toBe(before);
   });
 
-  it("handles Slack bot action", async () => {
+  it("posts to Slack with the organization's token", async () => {
     const result = await executeRule(
-      rule([{ type: "slack", botToken: "xoxb-1", channel: "#rh", message: "{{task.title}}" }]),
+      rule([{ type: "slack", channel: "#rh", message: "{{task.title}}" }]),
       context,
-      engine,
+      withSlackToken(),
     );
 
     expect(result.errors).toEqual([]);
 
-    const params = new URLSearchParams(received.find((r) => r.url === "/chat.postMessage")!.body);
+    const post = received.find((r) => r.url === "/chat.postMessage")!;
+    const params = new URLSearchParams(post.body);
 
     expect(params.get("channel")).toBe("#rh");
     expect(params.get("text")).toBe("Bloquear acessos");
-    expect(tokenOrgs).toEqual([]);
+    expect(post.authorization).toBe("Bearer xoxb-org");
+    expect(tokenOrgs).toEqual([defaultOrgId]);
   });
 
-  it("uses the organization's Slack token when the action has none", async () => {
-    const withToken: EngineRepos = {
-      ...engine,
-      slack: {
-        apiUrl: engine.slack.apiUrl,
-        readToken: async (orgId) => {
-          tokenOrgs.push(orgId);
+  it("ignores a bot token left inline in a stored rule", async () => {
+    const stored = rule([
+      { type: "slack", botToken: "xoxb-inline", channel: "#rh", message: "oi" },
+    ]);
 
-          return "xoxb-org";
-        },
-      },
-    };
-
-    const result = await executeRule(
-      rule([{ type: "slack", channel: "#ops", message: "oi" }]),
-      context,
-      withToken,
+    expect((await executeRule(stored, context, withSlackToken())).errors).toEqual([]);
+    expect(received.find((r) => r.url === "/chat.postMessage")?.authorization).toBe(
+      "Bearer xoxb-org",
     );
 
-    expect(result.errors).toEqual([]);
-    expect(tokenOrgs).toEqual([defaultOrgId]);
+    received.length = 0;
+
+    expect((await executeRule(stored, context, engine)).errors).toEqual([
+      "slack: Slack is not connected",
+    ]);
+    expect(received).toEqual([]);
   });
 
   it("reports Slack bot API errors", async () => {
     const result = await executeRule(
-      rule([{ type: "slack", botToken: "xoxb-1", channel: "#x", message: "oi" }]),
+      rule([{ type: "slack", channel: "#x", message: "oi" }]),
       context,
-      { ...engine, slack: { ...engine.slack, apiUrl: `${serverUrl}/slack-error/` } },
+      withSlackToken("/slack-error/"),
     );
 
     expect(result.errors).toEqual(["slack: channel_not_found"]);
@@ -587,75 +648,91 @@ describe.skipIf(!url)("automation rules engine", () => {
     ]);
 
     expect(
-      (await executeRule(rule([{ type: "slack", message: "oi" }]), context, engine)).errors,
-    ).toEqual(["slack: slack requires webhookUrl or botToken and channel"]);
+      (await executeRule(rule([{ type: "slack", message: "oi" }]), context, withSlackToken()))
+        .errors,
+    ).toEqual(["slack: slack requires webhookUrl or channel"]);
+    expect(tokenOrgs).toEqual([]);
 
     expect(
-      (await executeRule(rule([{ type: "slack", botToken: "t", message: "oi" }]), context, engine))
+      (await executeRule(rule([{ type: "slack", channel: "#rh", message: "oi" }]), context, engine))
         .errors,
-    ).toEqual(["slack: slack requires webhookUrl or botToken and channel"]);
+    ).toEqual(["slack: Slack is not connected"]);
   });
 
-  it("handles email action", async () => {
-    await withEmailEnv(async () => {
-      const result = await executeRule(
-        rule([
-          {
-            type: "email",
-            to: "dev@example.com",
-            subject: "{{tag}} devolvido",
-            body: "<p>{{case.name}}</p>",
-          },
-        ]),
-        context,
-        engine,
-      );
+  it("sends e-mail through the injected sender", async () => {
+    const result = await executeRule(
+      rule([
+        {
+          type: "email",
+          to: "dev@example.com",
+          subject: "{{tag}} devolvido",
+          body: "<p>{{case.name}}</p>",
+        },
+      ]),
+      context,
+      engine,
+    );
 
-      expect(result.errors).toEqual([]);
+    expect(result.errors).toEqual([]);
+    expect(emails).toEqual([
+      {
+        to: "dev@example.com",
+        subject: "NB-1 devolvido",
+        text: "Marina Lopes",
+        html: "<p>Marina Lopes</p>",
+      },
+    ]);
+  });
 
-      const parsed = JSON.parse(received.find((r) => r.url === "/emails")!.body);
+  it("escapes context values in the e-mail body and keeps the subject as plain text", async () => {
+    const name = `Ana <script>alert("x")</script> & Cia`;
 
-      expect(parsed.from).toBe("Offboard <onboarding@resend.dev>");
-      expect(parsed.to).toBe("dev@example.com");
-      expect(parsed.subject).toBe("NB-1 devolvido");
-      expect(parsed.html).toBe("<p>Marina Lopes</p>");
-    });
+    const result = await executeRule(
+      rule([
+        {
+          type: "email",
+          to: "dev@example.com",
+          subject: "Caso {{case}}",
+          body: "<p>{{case}}</p><p>{{nope}}</p>",
+        },
+      ]),
+      { ...context, case: { id: caseId, name } },
+      engine,
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(emails).toEqual([
+      {
+        to: "dev@example.com",
+        subject: `Caso ${name}`,
+        text: `${name} {{nope}}`,
+        html: "<p>Ana &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; Cia</p><p>{{nope}}</p>",
+      },
+    ]);
   });
 
   it("uses default email subject and body", async () => {
-    await withEmailEnv(async () => {
-      await executeRule(rule([{ type: "email", to: "dev@example.com" }]), context, engine);
+    await executeRule(rule([{ type: "email", to: "dev@example.com" }]), context, engine);
 
-      const parsed = JSON.parse(received.find((r) => r.url === "/emails")!.body);
-
-      expect(parsed.subject).toBe("Offboard");
-      expect(parsed.html).toBe("");
-    });
+    expect(emails).toEqual([{ to: "dev@example.com", subject: "Offboard", text: "", html: "" }]);
   });
 
   it("reports email failures", async () => {
-    await withEmailEnv(async () => {
-      expect(
-        (await executeRule(rule([{ type: "email", to: "fail@example.com" }]), context, engine))
-          .errors,
-      ).toEqual(["email: Invalid recipient"]);
+    expect(
+      (await executeRule(rule([{ type: "email", to: "fail@example.com" }]), context, engine))
+        .errors,
+    ).toEqual(["email: Error: Invalid recipient"]);
 
-      expect((await executeRule(rule([{ type: "email" }]), context, engine)).errors).toEqual([
-        "email: email requires to",
-      ]);
+    expect((await executeRule(rule([{ type: "email" }]), context, engine)).errors).toEqual([
+      "email: email requires to",
+    ]);
 
-      emailOn = false;
-
-      expect(
-        (await executeRule(rule([{ type: "email", to: "a@example.com" }]), context, engine)).errors,
-      ).toEqual(["email: E-mail disabled"]);
-    });
-
-    emailOn = true;
+    emailOn = false;
 
     expect(
       (await executeRule(rule([{ type: "email", to: "a@example.com" }]), context, engine)).errors,
-    ).toEqual(["email: RESEND_API_KEY not configured"]);
+    ).toEqual(["email: E-mail disabled"]);
+    expect(emails).toEqual([]);
   });
 
   it("handles webhook action", async () => {
@@ -708,6 +785,14 @@ describe.skipIf(!url)("automation rules engine", () => {
 
     expect((await executeRule(rule([{ type: "correios_check" }]), context, bare)).errors).toEqual([
       "correios_check: correios_check is not available",
+    ]);
+  });
+
+  it("reports a correios_check for an organization with Correios switched off", async () => {
+    const off: EngineRepos = { ...engine, runCorreiosCheck: async () => "disabled" };
+
+    expect((await executeRule(rule([{ type: "correios_check" }]), context, off)).errors).toEqual([
+      "correios_check: Correios disabled",
     ]);
   });
 

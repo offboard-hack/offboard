@@ -1,3 +1,4 @@
+import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -25,6 +26,7 @@ import {
   overLimit,
   type ResumeDraft,
   type SectionId,
+  sectionSummaries,
   splitLines,
   tooLong,
 } from "./resume-onboarding";
@@ -440,6 +442,43 @@ function cleaned(draft: ResumeDraft) {
   };
 
   return next;
+}
+
+export function SectionList({
+  draft,
+  onOpen,
+}: {
+  draft: ResumeDraft;
+  onOpen: (section: SectionId) => void;
+}) {
+  return (
+    <ul className="divide-y">
+      {sectionSummaries(draft).map((section) => (
+        <li key={section.id}>
+          <button
+            type="button"
+            className="flex w-full items-center gap-3 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onOpen(section.id)}
+          >
+            <span className="grid min-w-0 flex-1">
+              <span className="font-medium">{section.title}</span>
+              <span className="truncate text-sm text-muted-foreground">{section.detail}</span>
+            </span>
+            {section.toCheck ? (
+              <span className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                {section.toCheck} para conferir
+              </span>
+            ) : null}
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function SectionSheet({

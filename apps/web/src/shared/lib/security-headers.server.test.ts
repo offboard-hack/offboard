@@ -27,6 +27,9 @@ it("adds the security headers and keeps the response as it was", async () => {
   expect(secured.headers.get("permissions-policy")).toBe(
     "camera=(), microphone=(), geolocation=()",
   );
+  expect(secured.headers.get("content-security-policy")).toBe(
+    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  );
 });
 
 it("secures responses whose headers cannot be changed and responses without a body", () => {

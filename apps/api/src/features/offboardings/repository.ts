@@ -5,6 +5,7 @@ import { emptyEmployeePlan, personKey } from "@offboard/employee";
 
 import { attachWaitingEquipment, normalizeHolderEmail } from "../../shared/equipment-holder.js";
 import { checklistPhases, type ChecklistLayout } from "../../shared/checklist.js";
+import { saoPauloDate } from "../../shared/sao-paulo-date.js";
 
 function checklistTasks(
   orgId: string,
@@ -67,7 +68,7 @@ type NewOffboarding = Pick<
 type BulkOffboardingRow = Pick<NewOffboarding, "name" | "department">;
 
 function defaultDeadline() {
-  const date = new Date();
+  const date = new Date(`${saoPauloDate(new Date())}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 14);
 
   return date.toISOString().slice(0, 10);
@@ -438,7 +439,7 @@ export function createOffboardingsRepository(db: Database) {
     return row ?? null;
   }
 
-  async function getTrackedTasks() {
+  async function getTrackedTasks(orgId?: string) {
     return db
       .select({
         id: tasks.id,
@@ -452,20 +453,39 @@ export function createOffboardingsRepository(db: Database) {
       })
       .from(tasks)
       .innerJoin(offboardingCases, eq(offboardingCases.id, tasks.caseId))
-      .where(and(isNotNull(tasks.trackingCode), ne(tasks.status, "done")));
+      .where(
+        and(
+          isNotNull(tasks.trackingCode),
+          ne(tasks.status, "done"),
+          orgId ? eq(tasks.orgId, orgId) : undefined,
+        ),
+      );
   }
 
-  async function markEquipmentReturned(orgId: string, caseId: string) {
-    await db
-      .update(equipment)
-      .set({ status: "received", updatedAt: new Date() })
+  async function unreturnedEquipment(orgId: string, caseId: string) {
+    return db
+      .select({
+        id: equipment.id,
+        tag: equipment.tag,
+        item: equipment.item,
+        status: equipment.status,
+      })
+      .from(equipment)
       .where(
         and(
           eq(equipment.orgId, orgId),
           eq(equipment.caseId, caseId),
           inArray(equipment.status, ["with_person", "scheduled", "transit", "failed"]),
         ),
-      );
+      )
+      .orderBy(asc(equipment.tag));
+  }
+
+  async function markEquipmentReturned(orgId: string, equipmentId: string) {
+    await db
+      .update(equipment)
+      .set({ status: "received", updatedAt: new Date() })
+      .where(and(eq(equipment.orgId, orgId), eq(equipment.id, equipmentId)));
   }
 
   async function setTrackingCode(orgId: string, taskId: string, code: string) {
@@ -505,6 +525,7 @@ export function createOffboardingsRepository(db: Database) {
     updateTaskStatus,
     toggleSubtask,
     getTrackedTasks,
+    unreturnedEquipment,
     markEquipmentReturned,
     setTrackingCode,
     getTaskTrackingCode,

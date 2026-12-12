@@ -1,5 +1,4 @@
 import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
-import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import ArrowRight02Icon from "@hugeicons/core-free-icons/ArrowRight02Icon";
 import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
 import Clock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
@@ -26,9 +25,8 @@ import {
   type Method,
   onboardingMachine,
   readingChecks,
-  sectionSummaries,
 } from "./resume-onboarding";
-import { SectionSheet } from "./resume-sections";
+import { SectionList, SectionSheet } from "./resume-sections";
 import { SearchableSwitch } from "./search-visibility";
 
 const accept =
@@ -136,23 +134,23 @@ export function ResumeWizard({
   onCreated: () => void;
   onCancel?: () => void;
 }) {
-  const read = useReadResume(account);
-  const create = useCreateResume(account);
-  const setSearchable = useSetSearchable(account);
+  const { mutateAsync: readFile } = useReadResume(account);
+  const { mutateAsync: createResume } = useCreateResume(account);
+  const { mutateAsync: saveSearchable } = useSetSearchable(account);
   const profile = useQuery(careerProfileQuery(account));
 
   const machine = useMemo(
     () =>
       onboardingMachine({
-        read: (file) => read.mutateAsync(file),
+        read: (file) => readFile(file),
         create: async ({ draft, file, searchable }) => {
-          await create.mutateAsync({ content: draft, file });
+          await createResume({ content: draft, file });
 
-          if (searchable !== null) await setSearchable.mutateAsync(searchable);
+          if (searchable !== null) await saveSearchable(searchable);
         },
         onCreated,
       }),
-    [read.mutateAsync, create.mutateAsync, setSearchable.mutateAsync, onCreated],
+    [readFile, createResume, saveSearchable, onCreated],
   );
 
   const [snapshot, send] = useMachine(machine);
@@ -330,32 +328,7 @@ export function ResumeWizard({
           ? "Preencha seu currículo"
           : "O que encontramos no seu currículo"}
       </h2>
-      <ul className="divide-y">
-        {sectionSummaries(draft).map((section) => (
-          <li key={section.id}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => send({ type: "open", section: section.id })}
-            >
-              <span className="grid min-w-0 flex-1">
-                <span className="font-medium">{section.title}</span>
-                <span className="truncate text-sm text-muted-foreground">{section.detail}</span>
-              </span>
-              {section.toCheck ? (
-                <span className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                  {section.toCheck} para conferir
-                </span>
-              ) : null}
-              <HugeiconsIcon
-                icon={ArrowRight01Icon}
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SectionList draft={draft} onOpen={(section) => send({ type: "open", section })} />
       <SearchableSwitch
         checked={context.searchable ?? profile.data?.searchable ?? false}
         onChange={(value) => send({ type: "searchable", value })}

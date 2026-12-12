@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createPortalAbility } from "@offboard/access";
 import { createClient } from "@offboard/db/client";
 import { createRepositories } from "./repositories.js";
-import type { ConfigValue } from "@offboard/db/schema";
+import type { ConfigValue, RuleAction } from "@offboard/db/schema";
 import { demoOrgId } from "@offboard/db/demo-fixture";
 import { demoEmployeeEmail, demoMemberEmail, previewHeader, previewQuery } from "@offboard/access";
 import {
@@ -82,7 +82,7 @@ import type { PortalAuth } from "./shared/portal-auth.js";
 import { addMonths, saoPauloDate } from "./shared/sao-paulo-date.js";
 import { parseAnyUrl } from "./shared/public-url.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 const cronSecret = "test-cron-secret";
 const webhookSecret = "test-webhook-secret";
@@ -2639,6 +2639,10 @@ describe.skipIf(!url)("api", () => {
           );
         }
 
+        beforeEach(async () => {
+          await db.delete(demoSearchUsage);
+        });
+
         async function publish(headers: Record<string, string>, slug: string) {
           const response = await pageRequest(headers, "/me/page", "PATCH", { enabled: true, slug });
 
@@ -2945,6 +2949,39 @@ describe.skipIf(!url)("api", () => {
           expect(text).not.toContain(hex("98765"));
           expect(text).not.toContain(hex(city));
           expect(await counters()).toEqual([]);
+        });
+
+        it("caps public PDF downloads per visitor and per day", async () => {
+          const headers = await publicProfile();
+
+          await publish(headers, "ana-dev");
+
+          const download = (ip: string, slug = "ana-dev") =>
+            visit(`/public/pages/${slug}/pdf`, "anonymous", { "cf-connecting-ip": ip });
+
+          expect((await download("203.0.113.30")).status).toBe(200);
+
+          await db
+            .update(demoSearchUsage)
+            .set({ searches: 60 })
+            .where(ne(demoSearchUsage.bucket, "page-pdf:all"));
+
+          const capped = await download("203.0.113.30");
+
+          expect(capped.status).toBe(429);
+          expect(capped.headers.get("cache-control")).toBe("no-store");
+          expect(await capped.json()).toEqual({ error: "Too many downloads" });
+          expect((await download("203.0.113.30", "nobody-here")).status).toBe(404);
+          expect((await download("203.0.113.31")).status).toBe(200);
+
+          await db
+            .update(demoSearchUsage)
+            .set({ searches: 2_000 })
+            .where(eq(demoSearchUsage.bucket, "page-pdf:all"));
+
+          expect((await download("203.0.113.32")).status).toBe(429);
+          expect((await visit("/public/pages/ana-dev/pdf")).status).toBe(429);
+          expect((await visit("/public/pages/ana-dev")).status).toBe(200);
         });
 
         it("downloads the person's own résumé PDF with phone and city", async () => {
@@ -9415,6 +9452,22 @@ describe.skipIf(!url)("api", () => {
     expect(await res.json()).toEqual([]);
   });
 
+  it("counts the default deadline of a bulk import from the São Paulo day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T01:30:00Z"));
+
+    try {
+      const res = await call("/offboardings/import", "POST", {
+        rows: [{ name: "Noite Adentro", department: "Ops" }],
+      });
+
+      expect(res.status).toBe(201);
+      expect(await res.json()).toMatchObject([{ name: "Noite Adentro", deadline: "2026-12-24" }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("publishes a shared checklist and applies ordered matching tasks to new and existing empty cases", async () => {
     const employeeStep = {
       id: "onboarding-return",
@@ -10024,6 +10077,34 @@ describe.skipIf(!url)("api", () => {
         equipment: { id: first.id, tag: first.tag, status: next, previousStatus: first.status },
         case: { name: expect.any(String) },
       });
+    });
+
+    it("sends a rule's e-mail through the app's e-mail sender", async () => {
+      const [{ person: _person, ...first }] = await (await call("/equipment")).json();
+      const next = first.status === "transit" ? "scheduled" : "transit";
+
+      const rule = await repos.automationRules.createRule(defaultOrgId, {
+        name: "Equipment e-mail",
+        trigger: "equipment.status_changed",
+        conditions: { "equipment.status": next },
+        actions: [
+          {
+            type: "email",
+            to: "rh@example.com",
+            subject: "{{tag}}",
+            body: "<p>{{tag}} mudou para {{status}}</p>",
+          },
+        ],
+      });
+
+      try {
+        expect((await call(`/equipment/${first.id}`, "PUT", { status: next })).status).toBe(200);
+      } finally {
+        await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+      }
+
+      expect(invitedEmails).toEqual(["rh@example.com"]);
+      expect(sentTexts).toEqual([`${first.tag} mudou para ${next}`]);
     });
 
     it("fires equipment.status_changed rules for equipment without a case", async () => {
@@ -11007,6 +11088,26 @@ describe.skipIf(!url)("api", () => {
     expect(badAction.status).toBe(422);
   });
 
+  it("rejects a Slack bot token written into a rule's actions", async () => {
+    const inline = [{ type: "slack", botToken: "xoxb-inline-1234", channel: "#rh", message: "oi" }];
+    const rule = await (await call("/automation-rules", "POST", ruleBody)).json();
+
+    try {
+      expect(
+        (await call("/automation-rules", "POST", { ...ruleBody, actions: inline })).status,
+      ).toBe(422);
+      expect((await call(`/automation-rules/${rule.id}`, "PUT", { actions: inline })).status).toBe(
+        422,
+      );
+      expect(JSON.stringify(await (await call("/automation-rules")).json())).not.toContain(
+        "xoxb-inline-1234",
+      );
+      expect(await (await call(`/automation-rules/${rule.id}`)).json()).toEqual(rule);
+    } finally {
+      await call(`/automation-rules/${rule.id}`, "DELETE");
+    }
+  });
+
   it("keeps automation rules of other organizations out of reach", async () => {
     const other = await repos.automationRules.createRule(otherOrgId, {
       name: "Other org",
@@ -11045,41 +11146,96 @@ describe.skipIf(!url)("api", () => {
     expect((await send("visualizador", "POST", ruleBody)).status).toBe(403);
   });
 
-  it("runs scheduled automation rules only with the cron secret", async () => {
-    const rule = await repos.automationRules.createRule(defaultOrgId, {
-      name: "Nightly",
-      trigger: "schedule.cron",
-      conditions: {},
-      actions: [{ type: "correios_check" }, { type: "email", to: "rh@example.com" }],
-      cronSchedule: "0 9 * * *",
-    });
+  describe("scheduled automation rules", () => {
+    const nineInSaoPaulo = Date.parse("2026-12-14T12:00:00.000Z");
 
-    const run = (authorization?: string) =>
-      app.handle(
+    const runScheduled = (clock: () => number, authorization = `Bearer ${cronSecret}`) =>
+      createApp(webOrigin, repos, { ...appOptions, clock }).handle(
         new Request("http://localhost/api/automation-rules/run-scheduled", {
           method: "POST",
-          headers: authorization ? { authorization } : {},
+          headers: { authorization },
         }),
       );
 
-    try {
-      expect((await run()).status).toBe(401);
-      expect((await run("Bearer wrong")).status).toBe(401);
-
-      await call("/integrations/E-mail", "PUT", { status: "disconnected" });
-
-      const ok = await run(`Bearer ${cronSecret}`);
-
-      expect(ok.status).toBe(200);
-      expect(await ok.json()).toContainEqual({
-        ruleId: rule.id,
-        matched: true,
-        errors: ["correios_check: correios_check is not available", "email: E-mail disabled"],
+    async function withDailyRule(actions: RuleAction[], run: (ruleId: string) => Promise<void>) {
+      const rule = await repos.automationRules.createRule(defaultOrgId, {
+        name: "Daily at nine",
+        trigger: "schedule.cron",
+        conditions: {},
+        actions,
+        cronSchedule: "0 9 * * *",
       });
-    } finally {
-      await call("/integrations/E-mail", "PUT", { status: "connected" });
-      await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+
+      try {
+        await run(rule.id);
+      } finally {
+        await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+      }
     }
+
+    it("runs due scheduled rules only with the cron secret", async () => {
+      const actions: RuleAction[] = [
+        { type: "correios_check" },
+        { type: "email", to: "rh@example.com" },
+      ];
+
+      await withDailyRule(actions, async (ruleId) => {
+        const anonymous = await app.handle(
+          new Request("http://localhost/api/automation-rules/run-scheduled", { method: "POST" }),
+        );
+
+        expect(anonymous.status).toBe(401);
+        expect((await runScheduled(() => nineInSaoPaulo, "Bearer wrong")).status).toBe(401);
+
+        await call("/integrations/E-mail", "PUT", { status: "disconnected" });
+
+        try {
+          const ok = await runScheduled(() => nineInSaoPaulo);
+
+          expect(ok.status).toBe(200);
+          expect(await ok.json()).toContainEqual({
+            ruleId,
+            matched: true,
+            errors: ["correios_check: correios_check is not available", "email: E-mail disabled"],
+          });
+        } finally {
+          await call("/integrations/E-mail", "PUT", { status: "connected" });
+        }
+      });
+    });
+
+    it("leaves a scheduled rule alone outside its five-minute slot", async () => {
+      await withDailyRule([{ type: "webhook", url: hookUrl }], async (ruleId) => {
+        hooks.length = 0;
+
+        const early = await runScheduled(() => nineInSaoPaulo - 1);
+        const late = await runScheduled(() => nineInSaoPaulo + 5 * 60_000);
+
+        expect(await early.json()).not.toContainEqual(expect.objectContaining({ ruleId }));
+        expect(await late.json()).not.toContainEqual(expect.objectContaining({ ruleId }));
+        expect(hooks).toEqual([]);
+      });
+    });
+
+    it("runs a due scheduled rule once on the background drain", async () => {
+      await withDailyRule([{ type: "webhook", url: hookUrl }], async () => {
+        hooks.length = 0;
+
+        const drain = (clock: () => number) =>
+          createApp(webOrigin, repos, { ...appOptions, clock }).handle(
+            new Request("http://localhost/api/background/drain", {
+              method: "POST",
+              headers: { authorization: `Bearer ${cronSecret}` },
+            }),
+          );
+
+        expect((await drain(() => nineInSaoPaulo + 2_000)).status).toBe(200);
+        expect(hooks).toHaveLength(1);
+
+        expect((await drain(() => nineInSaoPaulo + 5 * 60_000 + 2_000)).status).toBe(200);
+        expect(hooks).toHaveLength(1);
+      });
+    });
   });
 
   it("lists seeded team members ordered by name", async () => {
@@ -11677,6 +11833,164 @@ describe.skipIf(!url)("api", () => {
     }
   });
 
+  it("fires equipment.status_changed for each item a delivered collection returns", async () => {
+    const trackingApp = createApp(webOrigin, repos, { ...appOptions, tracking: trackingConfig });
+
+    trackingStatus = 200;
+    trackingBody = JSON.stringify({
+      status: "TRACKING_STATUS_FOUND",
+      carrier: "CARRIER_CORREIOS",
+      payload: {
+        temEventoEntrega: true,
+        eventos: [{ descricao: "Objeto entregue ao destinatário" }],
+      },
+    });
+
+    const created = await (
+      await call("/offboardings", "POST", {
+        name: "Devolução Correios",
+        role: "Dev",
+        department: "TI",
+        deadline: "2027-02-01",
+        email: `coleta-${randomUUID()}@example.com`,
+      })
+    ).json();
+
+    const tags = [`COLETA-A-${created.id}`, `COLETA-B-${created.id}`];
+
+    for (const tag of tags) {
+      const added = await call("/equipment", "POST", {
+        item: "Notebook",
+        tag,
+        returnMethod: "pickup",
+        caseId: created.id,
+      });
+
+      expect(added.status).toBe(201);
+    }
+
+    await db
+      .update(tasks)
+      .set({ trackingCode: "EQ123456789BR" })
+      .where(and(eq(tasks.caseId, created.id), eq(tasks.checklistStepId, "collect")));
+
+    const conditionSets: Record<string, string>[] = [
+      { "equipment.status": "received" },
+      { "equipment.status": "received", "case.allEquipmentReceived": "true" },
+    ];
+
+    const rules = [];
+
+    for (const conditions of conditionSets) {
+      rules.push(
+        await repos.automationRules.createRule(defaultOrgId, {
+          name: "Returned equipment hook",
+          trigger: "equipment.status_changed",
+          conditions,
+          actions: [{ type: "webhook", url: hookUrl }],
+        }),
+      );
+    }
+
+    hooks.length = 0;
+
+    try {
+      expect((await trackingApp.handle(cronRequest())).status).toBe(200);
+
+      expect(hooks.map((hook) => hook.equipment?.tag)).toEqual([tags[0], tags[1], tags[1]]);
+      expect(hooks[0]).toMatchObject({
+        equipment: { tag: tags[0], status: "received", previousStatus: "with_person" },
+        case: { id: created.id, name: "Devolução Correios" },
+      });
+    } finally {
+      for (const rule of rules) await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+    }
+  });
+
+  describe("correios_check rule action", () => {
+    const correiosPath = "/integrations/Transportadora%3A%3ACorreios";
+
+    async function trackTodoTask(trackingCode: string) {
+      const [first] = await (await call("/offboardings")).json();
+      const detail = await (await call(`/offboardings/${first.id}`)).json();
+      const todo = detail.tasks.find((t: { status: string }) => t.status === "todo");
+
+      await db.update(tasks).set({ trackingCode }).where(eq(tasks.id, todo.id));
+
+      return async () => {
+        const after = await (await call(`/offboardings/${first.id}`)).json();
+
+        return after.tasks.find((t: { id: string }) => t.id === todo.id).status;
+      };
+    }
+
+    async function runCheckRule() {
+      const trackingApp = createApp(webOrigin, repos, { ...appOptions, tracking: trackingConfig });
+
+      trackingStatus = 200;
+      trackingBody = JSON.stringify({
+        status: "TRACKING_STATUS_FOUND",
+        carrier: "CARRIER_CORREIOS",
+        payload: {
+          temEventoEntrega: true,
+          eventos: [{ descricao: "Objeto entregue ao destinatário" }],
+        },
+      });
+
+      const rule = await repos.automationRules.createRule(defaultOrgId, {
+        name: "Track shipments",
+        trigger: "schedule.cron",
+        conditions: {},
+        actions: [{ type: "correios_check" }],
+        cronSchedule: "* * * * *",
+      });
+
+      const tracked = vi.spyOn(repos.offboardings, "getTrackedTasks");
+
+      try {
+        const res = await trackingApp.handle(
+          new Request("http://localhost/api/automation-rules/run-scheduled", {
+            method: "POST",
+            headers: { authorization: `Bearer ${cronSecret}` },
+          }),
+        );
+
+        const results: { ruleId: string; errors: string[] }[] = await res.json();
+
+        return {
+          errors: results.find(({ ruleId }) => ruleId === rule.id)?.errors,
+          checkedOrgs: tracked.mock.calls,
+        };
+      } finally {
+        tracked.mockRestore();
+        await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+      }
+    }
+
+    it("checks the tracked shipments of the rule's organization", async () => {
+      const status = await trackTodoTask("RC123456789BR");
+
+      expect(await runCheckRule()).toEqual({ errors: [], checkedOrgs: [[defaultOrgId]] });
+      expect(await status()).toBe("done");
+    });
+
+    it("reports Correios as disabled when the organization switched it off", async () => {
+      const status = await trackTodoTask("RC987654321BR");
+
+      await call(correiosPath, "PUT", { status: "disconnected" });
+
+      try {
+        expect(await runCheckRule()).toEqual({
+          errors: ["correios_check: Correios disabled"],
+          checkedOrgs: [],
+        });
+        expect(await status()).toBe("todo");
+      } finally {
+        await call(correiosPath, "PUT", { status: "connected" });
+      }
+    });
+  });
+
   it("includes trackingCode in task details", async () => {
     const list = await (await call("/offboardings")).json();
     const detail = await (await call(`/offboardings/${list[0].id}`)).json();
@@ -11787,7 +12101,10 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     grantId = cookie ? grants.get(cookie) : undefined,
   ) {
     requests += 1;
-    const headers = new Headers({ "x-test-employee-ip": `192.0.2.${requests}` });
+
+    const headers = new Headers({
+      "x-test-employee-ip": `192.0.${2 + Math.floor(requests / 256)}.${requests % 256}`,
+    });
 
     if (nativeOrigin) headers.set("expo-origin", nativeOrigin);
     else headers.set("origin", origin);
@@ -12600,7 +12917,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     expect((await request("/employee/session", "GET", secondCookie)).status).toBe(200);
   });
 
-  it("lets HR provision a case and accepts only the supported native origins", async () => {
+  it("lets HR provision a case and refuses the retired native app origins", async () => {
     const email = `native-${randomUUID()}@offboard.example`;
     const admin = `admin-${randomUUID()}@offboard.example`;
 
@@ -12725,12 +13042,17 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
         )
       ).status,
     ).toBe(403);
-    expect((await requestedFrom("exp://127.0.0.1:8103/--/")).status).toBe(200);
+    expect((await requestedFrom("exp://127.0.0.1:8103/--/")).status).toBe(403);
+    expect((await requestedFrom("offboard://")).status).toBe(403);
+    expect(codes.has(email)).toBe(false);
+    expect((await sendCode(email)).status).toBe(200);
     const code = codes.get(email);
 
-    if (!code) throw new Error("No native code delivered");
+    if (!code) throw new Error("No code delivered");
 
-    const response = await signIn(email, code, "offboard://");
+    expect((await signIn(email, code, "offboard://")).status).toBe(403);
+
+    const response = await signIn(email, code);
     expect(response.status).toBe(200);
 
     const cookie = response.headers
@@ -12740,18 +13062,13 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
 
     expect(cookie).toBeTruthy();
     await rememberGrant(cookie ?? "");
+
+    const consent: EmployeeState = { key: "consent", revision: 0, value: { accepted: true } };
+
     expect(
-      (
-        await request(
-          "/employee/state",
-          "PUT",
-          cookie,
-          { key: "consent", revision: 0, value: { accepted: true } },
-          webOrigin,
-          "offboard:///",
-        )
-      ).status,
-    ).toBe(200);
+      (await request("/employee/state", "PUT", cookie, consent, webOrigin, "offboard:///")).status,
+    ).toBe(403);
+    expect((await request("/employee/state", "PUT", cookie, consent)).status).toBe(200);
 
     const initial: EmployeeState = {
       key: "departure-v1",
@@ -13665,7 +13982,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
       expect(response.status).toBe(400);
     });
 
-    it("refuses member codes from the native app", async () => {
+    it("refuses member codes sent with the retired native app origin", async () => {
       const email = `native-${randomUUID()}@offboard.example`;
 
       await repos.team.createTeamMember(defaultOrgId, { email, name: "RH", role: "rh" });
@@ -13676,7 +13993,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     });
   });
 
-  it("sends code mail through the configured provider and never trusts Expo Go origins in production", async () => {
+  it("sends code mail through the configured provider and ignores the retired native app origins", async () => {
     const email = `runtime-${randomUUID()}@offboard.example`;
 
     const record = await repos.offboardings.createOffboarding(defaultOrgId, {
@@ -13723,7 +14040,9 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     }
 
     expect((await send({ "expo-origin": "exp://localhost:8103/--/" })).status).toBe(403);
-    expect((await send({ "expo-origin": "offboard:///" })).status).toBe(200);
+    expect((await send({ "expo-origin": "offboard:///" })).status).toBe(403);
+    expect(delivered).toEqual([]);
+    expect((await send({ origin: "https://offboard.example" })).status).toBe(200);
     expect(delivered[0]).toMatch(/\b\d{6}\b/);
   });
 
@@ -14281,15 +14600,23 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
   describe("signup", () => {
     type Signup = { orgName?: string; slug?: string; adminName?: string; adminEmail?: string };
 
-    function signup(body: Signup) {
+    function signup(body: Signup, ip?: string) {
       return app.handle(
         new Request("http://localhost/api/signup", {
           method: "POST",
-          headers: { "content-type": "application/json", origin: webOrigin },
+          headers: {
+            "content-type": "application/json",
+            origin: webOrigin,
+            ...(ip && { "cf-connecting-ip": ip }),
+          },
           body: JSON.stringify(body),
         }),
       );
     }
+
+    beforeEach(async () => {
+      await db.delete(demoSearchUsage);
+    });
 
     it("creates an organization without authentication", async () => {
       const slug = `acme-${randomUUID()}`;
@@ -14394,6 +14721,45 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
 
       expect(invalid.status).toBe(422);
       expect(missing.status).toBe(422);
+    });
+
+    it("caps signups per visitor and per day", async () => {
+      const slug = `acme-${randomUUID()}`;
+      const reserved = { orgName: "Acme", slug: "admin", adminName: "Ada", adminEmail: "a@b.co" };
+
+      const fresh = () => ({
+        orgName: "Acme",
+        slug,
+        adminName: "Ada",
+        adminEmail: `${randomUUID()}@example.com`,
+      });
+
+      const created = () =>
+        db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, slug));
+
+      for (let index = 0; index < 100; index += 1) {
+        expect((await signup(reserved, "203.0.113.20")).status).toBe(409);
+      }
+
+      const capped = await signup(fresh(), "203.0.113.20");
+
+      expect(capped.status).toBe(429);
+      expect(await capped.json()).toEqual({ error: "Too many signups" });
+      expect((await signup(reserved, "203.0.113.21")).status).toBe(409);
+
+      await db
+        .update(demoSearchUsage)
+        .set({ searches: 500 })
+        .where(eq(demoSearchUsage.bucket, "signup:all"));
+
+      expect((await signup(fresh(), "203.0.113.22")).status).toBe(429);
+      expect((await signup(fresh())).status).toBe(429);
+      expect(await created()).toEqual([]);
+
+      await db.delete(demoSearchUsage);
+
+      expect((await signup(fresh(), "203.0.113.22")).status).toBe(201);
+      expect(await created()).toHaveLength(1);
     });
   });
 });

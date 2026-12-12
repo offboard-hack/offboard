@@ -6,10 +6,12 @@ import type {
   equipment,
   tasks,
 } from "@offboard/db/schema";
-import { Resend } from "resend";
 import { z } from "zod";
+import { cronMatcher } from "../../shared/cron.js";
+import { escapeHtml, htmlToText } from "../../shared/html-text.js";
 import type { ParseOutboundUrl } from "../../shared/public-url.js";
 import type { RuleContext } from "../../shared/rule-dispatch.js";
+import { saoPauloClock } from "../../shared/sao-paulo-date.js";
 import { postSlackMessage } from "../../shared/slack.js";
 import { demoOrgId } from "@offboard/access";
 
@@ -22,10 +24,12 @@ export type Rule = Pick<
   "id" | "name" | "trigger" | "conditions" | "actions"
 >;
 
+export type RuleEmail = { to: string; subject: string; text: string; html: string };
+
 export type EngineRepos = {
   automationRules: {
     getEnabledRulesByTrigger: (orgId: string, trigger: RuleTrigger) => Promise<Rule[]>;
-    getAllCronRules: () => Promise<(Rule & { orgId: string })[]>;
+    getAllCronRules: () => Promise<(Rule & { orgId: string; cronSchedule: string | null })[]>;
   };
   offboardings: {
     updateTaskStatus: (
@@ -42,16 +46,21 @@ export type EngineRepos = {
     ) => Promise<{ id: string } | null>;
     areAllCaseEquipmentReceived: (orgId: string, caseId: string) => Promise<boolean>;
   };
-  runCorreiosCheck?: (orgId: string) => Promise<void>;
+  runCorreiosCheck?: (orgId: string) => Promise<"checked" | "disabled">;
   slack: {
     apiUrl: string;
     readToken: (orgId: string) => Promise<string | undefined>;
   };
   emailEnabled: (orgId: string) => Promise<boolean>;
+  sendEmail: (message: RuleEmail) => Promise<void>;
   parseOutboundUrl: ParseOutboundUrl;
 };
 
 export const MAX_CHAIN_DEPTH = 3;
+
+export const scheduledRunIntervalMinutes = 5;
+
+const minuteMs = 60_000;
 
 const outboundActions = new Set(["slack", "email", "webhook"]);
 
@@ -98,7 +107,9 @@ function flatten(context: RuleContext) {
   return values;
 }
 
-export function renderTemplate(template: string, context: RuleContext) {
+const verbatim = (value: string) => value;
+
+export function renderTemplate(template: string, context: RuleContext, encode = verbatim) {
   const values = flatten(context);
 
   const aliases = new Map([
@@ -112,7 +123,7 @@ export function renderTemplate(template: string, context: RuleContext) {
   return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, key: string) => {
     const value = aliases.has(key) ? aliases.get(key) : values.get(key);
 
-    return value ?? match;
+    return value === undefined ? match : encode(value);
   });
 }
 
@@ -222,10 +233,13 @@ async function sendSlack(action: RuleAction, context: RuleContext, repos: Engine
     return response.ok ? succeed() : fail(`HTTP ${response.status}`);
   }
 
-  const token = text(action.botToken) ?? (await repos.slack.readToken(context.orgId));
   const channel = text(action.channel);
 
-  if (!token || !channel) return fail("slack requires webhookUrl or botToken and channel");
+  if (!channel) return fail("slack requires webhookUrl or channel");
+
+  const token = await repos.slack.readToken(context.orgId);
+
+  if (!token) return fail("Slack is not connected");
 
   const sent = await postSlackMessage(repos.slack.apiUrl, token, channel, rendered);
 
@@ -239,21 +253,16 @@ async function sendEmail(action: RuleAction, context: RuleContext, repos: Engine
 
   if (!to) return fail("email requires to");
 
-  const apiKey = process.env.RESEND_API_KEY;
+  const html = renderTemplate(text(action.body) ?? "", context, escapeHtml);
 
-  if (!apiKey) return fail("RESEND_API_KEY not configured");
+  await repos.sendEmail({
+    to,
+    subject: renderTemplate(text(action.subject) ?? "Offboard", context),
+    text: htmlToText(html),
+    html,
+  });
 
-  const { error } = await new Resend(apiKey).emails.send(
-    {
-      from: "Offboard <onboarding@resend.dev>",
-      to,
-      subject: renderTemplate(text(action.subject) ?? "Offboard", context),
-      html: renderTemplate(text(action.body) ?? "", context),
-    },
-    { signal: AbortSignal.timeout(10_000) },
-  );
-
-  return error ? fail(error.message) : succeed();
+  return succeed();
 }
 
 async function callWebhook(action: RuleAction, context: RuleContext, repos: EngineRepos) {
@@ -279,9 +288,9 @@ async function callWebhook(action: RuleAction, context: RuleContext, repos: Engi
 async function runCorreiosCheck(context: RuleContext, repos: EngineRepos) {
   if (!repos.runCorreiosCheck) return fail("correios_check is not available");
 
-  await repos.runCorreiosCheck(context.orgId);
+  const outcome = await repos.runCorreiosCheck(context.orgId);
 
-  return succeed();
+  return outcome === "disabled" ? fail("Correios disabled") : succeed();
 }
 
 async function runAction(
@@ -362,12 +371,32 @@ export async function fireRulesForTrigger(
   return results;
 }
 
-export async function runScheduledRules(repos: EngineRepos) {
+function latestSlotEnd(now: Date) {
+  const slotMs = scheduledRunIntervalMinutes * minuteMs;
+
+  return Math.floor(now.getTime() / slotMs) * slotMs;
+}
+
+function dueInSlot(cronSchedule: string | null, slotEnd: number) {
+  const matches = cronMatcher(cronSchedule ?? "");
+
+  if (!matches) return false;
+
+  return Array.from(
+    { length: scheduledRunIntervalMinutes },
+    (_, minutesBack) => new Date(slotEnd - minutesBack * minuteMs),
+  ).some((minute) => matches(saoPauloClock(minute)));
+}
+
+export async function runScheduledRules(repos: EngineRepos, now: Date) {
+  const slotEnd = latestSlotEnd(now);
   const rules = await repos.automationRules.getAllCronRules();
   const results: RuleResult[] = [];
 
-  for (const { orgId, ...rule } of rules) {
-    results.push(await executeRule(rule, { orgId }, repos));
+  for (const { orgId, cronSchedule, ...rule } of rules) {
+    if (dueInSlot(cronSchedule, slotEnd)) {
+      results.push(await executeRule(rule, { orgId }, repos));
+    }
   }
 
   return results;

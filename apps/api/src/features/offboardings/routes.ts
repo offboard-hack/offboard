@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { z } from "zod";
 import type { PortalAccessPlugin } from "../../shared/access.js";
+import { logFailure } from "../../shared/error-summary.js";
 import { errorResponse, uniqueViolation } from "../../shared/http.js";
 import { hasBearer } from "../../shared/machine-auth.js";
 import type { ChecklistLayout } from "../../shared/checklist.js";
@@ -8,6 +9,7 @@ import type { InviteEmployee } from "../../shared/employee-invite.js";
 import { fireTaskStatusChanged, type FireRules } from "../../shared/rule-dispatch.js";
 import { trackPackage, type TrackingConfig } from "./correios.js";
 import type { OffboardingsRepository } from "./repository.js";
+import type { CheckTrackedShipments } from "./tracked-shipments.js";
 
 const caseSummary = t.Object({
   id: t.String(),
@@ -77,57 +79,9 @@ export function offboardingsRoutes(
   inviteEmployee: InviteEmployee,
   trackingEnabled: (orgId: string) => Promise<boolean>,
   fireRules: FireRules,
+  checkTrackedShipments: CheckTrackedShipments,
   tracking?: TrackingConfig,
 ) {
-  async function checkTrackedShipments() {
-    const tracked = await repos.getTrackedTasks();
-    const delivered: string[] = [];
-
-    const results = await Promise.allSettled(
-      tracked.map(async (task) => {
-        if (!tracking || !(await trackingEnabled(task.orgId))) return;
-
-        // WARNING: getTrackedTasks guarantees non-null trackingCode
-        const result = await trackPackage(task.trackingCode as string, tracking);
-
-        if (!result.delivered) return;
-
-        const updated = await repos.updateTaskStatus(task.orgId, task.id, "done");
-
-        if (!updated) return;
-
-        delivered.push(task.id);
-
-        if (task.stepId === "collect") {
-          await repos.markEquipmentReturned(task.orgId, task.caseId);
-        }
-
-        await fireTaskStatusChanged(fireRules, {
-          orgId: task.orgId,
-          taskId: task.id,
-          taskTitle: task.title,
-          status: "done",
-          phase: task.phase,
-          stepId: task.stepId,
-        });
-
-        await fireRules("correios.delivered", {
-          orgId: task.orgId,
-          task: {
-            id: task.id,
-            title: task.title,
-            status: "done",
-            phase: task.phase ?? undefined,
-            stepId: task.stepId ?? undefined,
-          },
-          case: { id: task.caseId, name: task.caseName },
-        });
-      }),
-    );
-
-    return { checked: results.length, delivered };
-  }
-
   return new Elysia()
     .use(access)
     .macro({
@@ -262,14 +216,14 @@ export function offboardingsRoutes(
 
         if (!updated) return status(404, { error: "Task not found" });
 
-        fireTaskStatusChanged(fireRules, {
+        await fireTaskStatusChanged(fireRules, {
           orgId,
           taskId: params.id,
           taskTitle: updated.title,
           status: body.status,
           phase: updated.phase,
           stepId: updated.stepId,
-        }).catch(() => {});
+        }).catch(logFailure("task rule dispatch failed"));
 
         return updated;
       },
@@ -308,14 +262,14 @@ export function offboardingsRoutes(
 
         if (!updated) return status(404, { error: "Task not found" });
 
-        fireTaskStatusChanged(fireRules, {
+        await fireTaskStatusChanged(fireRules, {
           orgId,
           taskId: params.taskId,
           taskTitle: updated.title,
           status: "done",
           phase: updated.phase,
           stepId: updated.stepId,
-        }).catch(() => {});
+        }).catch(logFailure("task rule dispatch failed"));
 
         return { accepted: true };
       },

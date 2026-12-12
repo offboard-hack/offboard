@@ -120,7 +120,7 @@ export function RuleDialog({
             </div>
             {trigger === "schedule.cron" && (
               <div className="grid gap-2">
-                <Label htmlFor={`${id}-cron`}>Agendamento (cron)</Label>
+                <Label htmlFor={`${id}-cron`}>Agendamento (cron, horário de Brasília)</Label>
                 <Input
                   id={`${id}-cron`}
                   className="min-h-11 font-mono"

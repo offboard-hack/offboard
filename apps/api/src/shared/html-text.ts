@@ -1,12 +1,5 @@
 const maxChars = 30_000;
 
-export const escapeHtml = (text: string) =>
-  text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
 export const decodeEntities = (text: string) =>
   text
     .replaceAll("&lt;", "<")
@@ -15,6 +8,14 @@ export const decodeEntities = (text: string) =>
     .replaceAll("&#39;", "'")
     .replaceAll("&nbsp;", " ")
     .replaceAll("&amp;", "&");
+
+export const escapeHtml = (text: string) =>
+  text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 
 export const htmlToText = (html: string) =>
   decodeEntities(

@@ -51,7 +51,7 @@ import { commonQuestions } from "../src/preferences.fixture.ts";
 import { normalizeQuestion } from "../src/question.ts";
 import { seedCases, seedCatalog, seedDatabase, testSeedFixtures } from "../src/seed-database.ts";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 const marinaProfileId = async (db: Database) => {
   const [marina] = await db
@@ -762,7 +762,7 @@ it.skipIf(!url)("stores one match per profile and job", async () => {
 });
 
 describe("createClient", () => {
-  it("strips sslmode and disables certificate verification for cloud hosts", async () => {
+  it("strips sslmode and verifies certificates for hosted providers", async () => {
     const cloud = createClient(
       "postgres://u:p@db.supabase.co:5432/db?sslmode=require&application_name=x",
     );
@@ -771,12 +771,20 @@ describe("createClient", () => {
     expect(options.connectionString).toBe(
       "postgres://u:p@db.supabase.co:5432/db?application_name=x",
     );
-    expect(options.ssl).toEqual({ rejectUnauthorized: false });
+    expect(options.ssl).toEqual({ rejectUnauthorized: true });
     await cloud.$client.end();
 
     const only = createClient("postgres://u:p@x.neon.tech/db?sslmode=require");
     expect(only.$client.options.connectionString).toBe("postgres://u:p@x.neon.tech/db");
+    expect(only.$client.options.ssl).toEqual({ rejectUnauthorized: true });
     await only.$client.end();
+  });
+
+  it("skips verification for a hosted provider only when the url opts out", async () => {
+    const optedOut = createClient("postgres://u:p@x.neon.tech/db?sslmode=no-verify");
+    expect(optedOut.$client.options.connectionString).toBe("postgres://u:p@x.neon.tech/db");
+    expect(optedOut.$client.options.ssl).toEqual({ rejectUnauthorized: false });
+    await optedOut.$client.end();
   });
 
   it("leaves local urls untouched", async () => {
@@ -786,6 +794,12 @@ describe("createClient", () => {
     );
     expect(local.$client.options.ssl).toBeUndefined();
     await local.$client.end();
+
+    const hyperdrive = "postgresql://user:pass@0123abcd.hyperdrive.local:5432/neondb";
+    const pooled = createClient(`${hyperdrive}?sslmode=disable`);
+    expect(pooled.$client.options.connectionString).toBe(`${hyperdrive}?sslmode=disable`);
+    expect(pooled.$client.options.ssl).toBeUndefined();
+    await pooled.$client.end();
   });
 });
 

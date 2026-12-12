@@ -6,6 +6,6 @@ export default defineConfig({
     compatibilityDate: "2026-11-23",
     domains: ["off-board.xyz"],
     workersDev: false,
-    assets: { notFoundHandling: "none" },
+    assets: { notFoundHandling: "404-page" },
   },
 });

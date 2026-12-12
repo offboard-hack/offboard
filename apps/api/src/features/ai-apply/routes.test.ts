@@ -43,7 +43,7 @@ import { saoPauloDate, saoPauloDayStart } from "../../shared/sao-paulo-date.js";
 import type { Page } from "./browser/cdp.js";
 import { runAiApplication, type RunnerDeps } from "./runner.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 const email = "ana.pessoal@example.com";
 const stone = readFileSync(new URL("./fixtures/greenhouse-stone.json", import.meta.url), "utf8");

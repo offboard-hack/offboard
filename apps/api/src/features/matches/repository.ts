@@ -22,6 +22,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { notRejectedBy } from "../../shared/not-rejected.js";
+import { saoPauloDate } from "../../shared/sao-paulo-date.js";
 import { toPreferences } from "../../shared/talent-preferences.js";
 import type { MatchJob, MatchResult } from "./score.js";
 
@@ -47,8 +48,6 @@ const vector = sql`to_tsvector('portuguese', ${jobs.title} || ' ' || ${jobs.desc
 const newest = [sql`${jobs.postedAt} desc nulls last`, desc(jobs.createdAt), asc(jobs.id)];
 
 const openFor = (profileId: string) => and(isNull(jobs.closedAt), notRejectedBy(profileId));
-
-const saoPauloOffsetMs = 3 * 60 * 60_000;
 
 export function createMatchesRepository(db: Database) {
   async function baseResume(profileId: string) {
@@ -215,7 +214,7 @@ export function createMatchesRepository(db: Database) {
   }
 
   async function profilesForMatching(now: Date) {
-    const today = new Date(now.getTime() - saoPauloOffsetMs).toISOString().slice(0, 10);
+    const today = saoPauloDate(now);
 
     const individual = or(
       and(

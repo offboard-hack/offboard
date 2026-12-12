@@ -116,15 +116,9 @@ jobs:
           curl --fail --silent --show-error --retry 5 https://app.off-board.xyz/entrar --output /dev/null
           cd landing
           landing_assets=$(mktemp -d)
-          cp ../src/features/landing/recolocacao/index.html "$landing_assets/index.html"
-          cp ../src/features/landing/sobre/index.html "$landing_assets/about.html"
-          cp -R ../public/fonts "$landing_assets/fonts"
-          cp -R ../public/landing "$landing_assets/landing"
-          cp ../public/og-image.png ../public/offboard-icon.svg ../public/llms.txt ../public/llms-full.txt "$landing_assets/"
-          cp ../../../robots.txt ../../../sitemap.xml "$landing_assets/"
-          printf '/sobre /about 308\n' > "$landing_assets/_redirects"
+          node assemble.ts "$landing_assets"
           ../../../node_modules/.bin/cf deploy "$landing_assets" --no-provision
-          for path in / /about /robots.txt /sitemap.xml /llms.txt /llms-full.txt /og-image.png /offboard-icon.svg /fonts/nunito-sans.woff2 /fonts/OFL.txt /landing/hero-cv.webp /landing/hero-cv-240w.webp /landing/demo-agenda.webp /landing/demo-agenda-240w.webp /landing/demo-cv.webp /landing/demo-cv-240w.webp /landing/demo-jobs.webp /landing/demo-jobs-320w.webp; do
+          for path in / /about /robots.txt /sitemap.xml /llms.txt /llms-full.txt /og-image.png /offboard-icon.svg /fonts/nunito-sans.woff2 /fonts/OFL.txt /landing/hero-cv.webp /landing/demo-agenda.webp /landing/demo-cv.webp /landing/demo-jobs.webp; do
             test "$(curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' "https://off-board.xyz${path}")" = 200
           done
           test "$(curl --silent --show-error --retry 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://off-board.xyz/sobre)" = 308
