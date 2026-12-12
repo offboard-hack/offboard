@@ -33,11 +33,12 @@ const signUpSchema = z.object({
     .pipe(z.email({ error: "Informe um e-mail válido." })),
 });
 
-type SignUpState = "idle" | "created" | "slug-taken" | "email-in-use" | "error";
+type SignUpState = "idle" | "created" | "slug-taken" | "email-in-use" | "rate-limited" | "error";
 
 const messages: Record<Exclude<SignUpState, "idle" | "created">, string> = {
   "slug-taken": "Este identificador já está em uso. Escolha outro.",
   "email-in-use": "Este e-mail já está cadastrado.",
+  "rate-limited": "Limite de cadastros atingido por hoje. Tente novamente mais tarde.",
   error: "Não foi possível criar a organização. Tente novamente.",
 };
 
@@ -73,7 +74,7 @@ export function SignUpPage({ signInLink }: { signInLink?: ReactNode }) {
           return;
         }
 
-        setState("error");
+        setState(response.status === 429 ? "rate-limited" : "error");
       } catch {
         setState("error");
       }

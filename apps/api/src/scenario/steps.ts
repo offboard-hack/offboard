@@ -45,18 +45,19 @@ const idBody = z.object({ id: z.string() });
 
 type Audience = "member" | "employee";
 
+function visitorIp(ctx: Context) {
+  const id = ctx.newId();
+
+  return `10.${parseInt(id.slice(0, 2), 16)}.${parseInt(id.slice(2, 4), 16)}.1`;
+}
+
 export async function signIn(ctx: Context, audience: Audience, email: string) {
   const key = `${audience}:${email}`;
   const known = ctx.sessions.get(key);
 
   if (known) return known;
 
-  const id = ctx.newId();
-
-  const headers = {
-    "x-offboard-audience": audience,
-    "x-forwarded-for": `10.${parseInt(id.slice(0, 2), 16)}.${parseInt(id.slice(2, 4), 16)}.1`,
-  };
+  const headers = { "x-offboard-audience": audience, "x-forwarded-for": visitorIp(ctx) };
 
   expectStatus(
     await ctx.http("POST", "/auth/email-otp/send-verification-otp", {
@@ -113,6 +114,7 @@ export async function ensureOrg(ctx: Context, spec: OrgSpec) {
         adminName: spec.adminName,
         adminEmail: spec.adminEmail,
       },
+      headers: { "cf-connecting-ip": visitorIp(ctx) },
     }),
     `Signing up ${spec.orgName}`,
     201,

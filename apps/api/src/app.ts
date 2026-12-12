@@ -598,7 +598,7 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
       response: t.Object({ status: t.Literal("ok") }),
     })
     .use(authRoutes(options.auth))
-    .use(organizationsRoutes(repos.organizations))
+    .use(organizationsRoutes(repos.organizations, repos.searchQuota))
     .use(
       employeeRoutes(
         repos.employee,

@@ -14249,15 +14249,23 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
   describe("signup", () => {
     type Signup = { orgName?: string; slug?: string; adminName?: string; adminEmail?: string };
 
-    function signup(body: Signup) {
+    function signup(body: Signup, ip?: string) {
       return app.handle(
         new Request("http://localhost/api/signup", {
           method: "POST",
-          headers: { "content-type": "application/json", origin: webOrigin },
+          headers: {
+            "content-type": "application/json",
+            origin: webOrigin,
+            ...(ip && { "cf-connecting-ip": ip }),
+          },
           body: JSON.stringify(body),
         }),
       );
     }
+
+    beforeEach(async () => {
+      await db.delete(demoSearchUsage);
+    });
 
     it("creates an organization without authentication", async () => {
       const slug = `acme-${randomUUID()}`;
@@ -14362,6 +14370,45 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
 
       expect(invalid.status).toBe(422);
       expect(missing.status).toBe(422);
+    });
+
+    it("caps signups per visitor and per day", async () => {
+      const slug = `acme-${randomUUID()}`;
+      const reserved = { orgName: "Acme", slug: "admin", adminName: "Ada", adminEmail: "a@b.co" };
+
+      const fresh = () => ({
+        orgName: "Acme",
+        slug,
+        adminName: "Ada",
+        adminEmail: `${randomUUID()}@example.com`,
+      });
+
+      const created = () =>
+        db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, slug));
+
+      for (let index = 0; index < 30; index += 1) {
+        expect((await signup(reserved, "203.0.113.20")).status).toBe(409);
+      }
+
+      const capped = await signup(fresh(), "203.0.113.20");
+
+      expect(capped.status).toBe(429);
+      expect(await capped.json()).toEqual({ error: "Too many signups" });
+      expect((await signup(reserved, "203.0.113.21")).status).toBe(409);
+
+      await db
+        .update(demoSearchUsage)
+        .set({ searches: 500 })
+        .where(eq(demoSearchUsage.bucket, "signup:all"));
+
+      expect((await signup(fresh(), "203.0.113.22")).status).toBe(429);
+      expect((await signup(fresh())).status).toBe(429);
+      expect(await created()).toEqual([]);
+
+      await db.delete(demoSearchUsage);
+
+      expect((await signup(fresh(), "203.0.113.22")).status).toBe(201);
+      expect(await created()).toHaveLength(1);
     });
   });
 });

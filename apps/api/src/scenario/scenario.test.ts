@@ -9,6 +9,7 @@ import {
   authUser,
   benefitAssignments,
   copayProducts,
+  demoSearchUsage,
   integrations,
   jobs,
   offboardingCases,
@@ -112,6 +113,7 @@ describe.skipIf(!url)("scenario runner against the in-process API", () => {
 
   beforeEach(async () => {
     await db.delete(authRateLimit);
+    await db.delete(demoSearchUsage);
   });
 
   afterAll(async () => {
