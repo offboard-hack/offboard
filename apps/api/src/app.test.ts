@@ -3851,6 +3851,20 @@ describe.skipIf(!url)("api", () => {
         expect((await create(failing(storage), id, JSON.stringify(reviewed))).status).toBe(500);
         expect((await create(failing(), id, JSON.stringify(reviewed))).status).toBe(500);
         expect(removed).toHaveLength(1);
+
+        const brokenStorage: ObjectStorage = {
+          ...storage,
+          remove: () => Promise.reject(new Error("storage down")),
+        };
+
+        const withBrokenRemoval = await create(
+          failing(brokenStorage),
+          id,
+          JSON.stringify(reviewed),
+          { bytes: pdf, name: "cv.pdf" },
+        );
+
+        expect(withBrokenRemoval.status).toBe(500);
       });
 
       it("reads and edits the résumé", async () => {
@@ -4894,6 +4908,30 @@ describe.skipIf(!url)("api", () => {
         const plain = await find(noRerank.instance, "engenheira backend");
 
         expect(plain.status).toBe(200);
+
+        const withLanguages = resumesApp({
+          embedProfile: embedder.embed,
+          rerank: async (_query, candidates) =>
+            candidates.map((c) => ({
+              ...c,
+              content: { ...c.content, languages: [{ name: "Inglês", level: "Fluente" }] },
+              match: 90,
+            })),
+        });
+
+        expect(
+          (await (await find(withLanguages.instance, "engenheira backend")).json())[0].languages,
+        ).toEqual([{ name: "Inglês", level: "Fluente" }]);
+
+        const rerankDown = resumesApp({
+          embedProfile: embedder.embed,
+          rerank: () => Promise.reject(new Error("rerank down")),
+        });
+
+        const fallback = await find(rerankDown.instance, "engenheira backend");
+
+        expect(fallback.status).toBe(200);
+        expect(await fallback.json()).toHaveLength(1);
 
         expect((await find(resumesApp().instance, "dev")).status).toBe(503);
         expect((await find(app.instance, "a")).status).toBe(422);
@@ -10821,6 +10859,19 @@ describe.skipIf(!url)("api", () => {
       expect((await importRows([])).status).toBe(422);
     });
 
+    it("reports a tag that is already in use", async () => {
+      await freshCase("Importada Etiqueta Usada");
+
+      const row = { ...notebook, person: "Importada Etiqueta Usada", tag: "IMP-030" };
+
+      expect((await importRows([row])).status).toBe(201);
+
+      const again = await importRows([row]);
+
+      expect(again.status).toBe(422);
+      expect(await again.json()).toEqual({ problems: [{ record: 1, problem: "tag-in-use" }] });
+    });
+
     it("lets visualizador not import", async () => {
       const res = await app.handle(
         new Request("http://localhost/api/equipment/import", {
@@ -12841,6 +12892,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
       ...emptyEmployeePlan,
       bookingDays: ["2027-01-25"],
       equipment: [{ title: "Notebook", code: "123", model: "" }],
+      handoff: [{ id: "docs", title: "Documentação", owner: "Ana", area: "TI" }],
     };
 
     await repos.team.createTeamMember(defaultOrgId, {

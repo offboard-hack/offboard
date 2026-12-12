@@ -200,9 +200,7 @@ async function refundPaidCharge(
   const chargeId = chargeOf(name, event);
 
   if (chargeId === undefined) {
-    if (name === "subscription.renewed") {
-      console.error("refund needs manual action", { subscriptionId, checkoutId });
-    }
+    console.error("refund needs manual action", { subscriptionId, checkoutId });
 
     return;
   }
