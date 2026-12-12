@@ -35,7 +35,7 @@ test("the responsive previews reference WebP files in the public directory", () 
 test("the FAQ is one native accordion with the first answer expanded", () => {
   const items = [...html.matchAll(/<details\b([^>]*)>/g)].map((match) => match[1]);
 
-  expect(items).toHaveLength(5);
+  expect(items).toHaveLength(6);
   expect(items.every((attributes) => attributes.includes('name="duvidas"'))).toBe(true);
   expect(items.filter((attributes) => /\bopen\b/.test(attributes))).toEqual([items[0]]);
 });
@@ -67,6 +67,9 @@ test("the first heading after the title introduces the summary before the dashbo
 test("the published FAQ matches the questions and answers that visitors read", () => {
   const faq = schemas.find((entry) => entry["@type"] === "FAQPage");
   const answers = [...html.matchAll(/<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/gs)];
+  expect(answers[0][2].replace(/\s+/g, " ")).toMatch(
+    /estimativas para o piloto.*Prata.*R\$ 300.*Ouro.*R\$ 800.*Platina.*R\$ 1\.500/,
+  );
 
   expect(faq.mainEntity).toEqual(
     answers.map(([, question, answer]) => ({
