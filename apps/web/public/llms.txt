@@ -2,13 +2,14 @@
 
 > Offboard is a Brazilian HR platform (pages in Portuguese, pt-BR) for employee offboarding and career transition. HR runs each departure as a checklist with deadlines, equipment returns through Correios and an exit survey. The departing employee gets a portal with their departure agenda, a scored résumé with AI suggestions, matched job openings and an application tracker.
 
-Anyone can try the product without an account through a shared demo company that resets to its original data every day. Actions that reach the outside world or cost money (invites, integrations, billing, AI Apply, public pages, account deletion) are refused in the demo.
+Anyone can look inside the product without an account: a public, read-only demonstration shows the real HR portal and the real collaborator portal of a fictional company, "Empresa Demo". Nothing there asks for a sign-in and nothing a visitor does is saved.
 
 ## Try it
 
-- [Landing page](https://off-board.xyz/): what the product offers, a natural-language search over 48 fictional profiles, and the demo button.
-- [Demo HR portal](https://app.off-board.xyz/entrar?demo=1): signs in automatically as the demo HR admin (`demo@off-board.xyz`, code `246810`) of "Empresa Demo".
-- Demo collaborator: from the demo HR portal, "Ver como colaborador" opens the portal of Marina Lopes. To sign in directly, use `colaborador.demo@off-board.xyz` with code `246810` at [/colaborador/entrar](https://app.off-board.xyz/colaborador/entrar).
+- [Landing page](https://off-board.xyz/): what the product offers, a natural-language search over 48 fictional profiles, and links to the demonstration.
+- [HR portal demonstration](https://app.off-board.xyz/demo/desligamentos): the HR portal of "Empresa Demo" with offboardings, checklists, equipment returns, feedback, team, automations and billing. No sign-in. Other screens live under the same prefix, for example `/demo/painel`, `/demo/bens-e-coleta` and `/demo/equipe`.
+- [Collaborator portal demonstration](https://app.off-board.xyz/demo/colaborador): the portal of Marina Lopes, a departing employee, with her departure agenda, rights, scored résumé, job preferences and applications. No sign-in.
+- The demonstration is read-only. Forms and buttons are visible, but every change is refused with `403 {"error":"Indisponível na demonstração","code":"demo"}`. There is no demo account to sign in to. To use the product with your own data, create an organization.
 
 ## Pages
 
@@ -21,3 +22,4 @@ Anyone can try the product without an account through a shared demo company that
 
 - `GET https://app.off-board.xyz/api/demo/search?q=<text>`: semantic search over the fictional demo profiles. Limited to 30 searches per visitor and 2,000 in total per day. Returns a JSON array of profile cards.
 - `GET https://app.off-board.xyz/api/health`: returns `{"status":"ok"}`.
+- Any `GET` under `https://app.off-board.xyz/api/` sent with the header `x-offboard-preview: 1` answers with the fictional data of "Empresa Demo", without a session. For example, `/api/offboardings` lists the demo offboardings and `/api/team` lists the demo team. Other methods are refused.

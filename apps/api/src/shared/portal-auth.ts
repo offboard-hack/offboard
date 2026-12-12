@@ -30,8 +30,14 @@ export type PortalAccess =
   | { kind: "talent"; profile: TalentPrincipal }
   | { kind: "staff"; email: string };
 
+export type PortalPreview = {
+  member: () => Promise<PortalPrincipal | undefined>;
+  employee: () => Promise<EmployeePrincipal | null>;
+};
+
 export type PortalAuth = {
   handler: (request: Request) => Promise<Response>;
   resolvePrincipal: (headers: Headers) => Promise<PortalAccess>;
   resolveEmployee?: (headers: Headers) => Promise<EmployeePrincipal | null>;
+  preview?: PortalPreview;
 };

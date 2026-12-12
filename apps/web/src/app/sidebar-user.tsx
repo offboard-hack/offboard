@@ -11,9 +11,10 @@ import { employeeAuth } from "@/features/employee/auth";
 import { authClient } from "@/features/sign-in/auth-client";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
+import { isPreview } from "@/shared/lib/preview";
 import { notifySessionChange } from "@/shared/lib/session-change";
 import { Avatar, AvatarFallback } from "@/shared/ui/shadcn/avatar";
-import { Button } from "@/shared/ui/shadcn/button";
+import { Button, buttonVariants } from "@/shared/ui/shadcn/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +42,7 @@ const roleLabels = {
 type SignInPath = "/entrar" | "/colaborador/entrar";
 
 const signOutError = "Não foi possível sair. Tente novamente.";
+const leavePreview = "Sair da demonstração";
 
 function usePortalSignOut(signInPath: SignInPath) {
   const queryClient = useQueryClient();
@@ -62,6 +64,15 @@ function usePortalSignOut(signInPath: SignInPath) {
 
 export function PortalSignOut({ signInPath }: { signInPath: SignInPath }) {
   const signOut = usePortalSignOut(signInPath);
+
+  if (isPreview()) {
+    return (
+      <a href="/" className={buttonVariants({ variant: "ghost" })}>
+        <HugeiconsIcon icon={LogoutIcon} aria-hidden="true" />
+        {leavePreview}
+      </a>
+    );
+  }
 
   return (
     <div>
@@ -164,10 +175,17 @@ export function SidebarUser({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {children}
-                <DropdownMenuItem disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-                  <HugeiconsIcon icon={LogoutIcon} aria-hidden="true" />
-                  {signOut.isPending ? "Saindo…" : "Sair"}
-                </DropdownMenuItem>
+                {isPreview() ? (
+                  <DropdownMenuItem onClick={() => window.location.assign("/")}>
+                    <HugeiconsIcon icon={LogoutIcon} aria-hidden="true" />
+                    {leavePreview}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+                    <HugeiconsIcon icon={LogoutIcon} aria-hidden="true" />
+                    {signOut.isPending ? "Saindo…" : "Sair"}
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>

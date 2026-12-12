@@ -8,34 +8,18 @@ import {
   type Entitlement,
   type IndividualPlan,
 } from "./entitlement.js";
+import { previewOf, previewRefusal } from "./preview.js";
 import { saoPauloDate } from "./sao-paulo-date.js";
 import type { TalentProfile } from "./talent-profile.js";
 
 const collaboratorEntitlement: Entitlement = { kind: "sponsored", until: null };
-
-const demoRefusal = { error: "Indisponível na conta demo", code: "demo" };
-
-const demoRefused = [
-  /^POST \/api\/me\/jobs\/[^/]+\/ai-apply$/,
-  /^POST \/api\/me\/ai-applications\/[^/]+\/(confirm|run)$/,
-  /^POST \/api\/me\/plan\/(checkout|copay-checkout|copay-cancel|cancel)$/,
-  /^DELETE \/api\/me$/,
-  /^PUT \/api\/me\/search-consent$/,
-  /^POST \/api\/me\/resume\/read$/,
-  /^PATCH \/api\/me\/page$/,
-];
-
-function refusedInDemo(me: TalentProfile, request: Request) {
-  const route = `${request.method} ${new URL(request.url).pathname.replace(/\/+$/, "")}`;
-
-  return me.orgId === demoOrgId && demoRefused.some((pattern) => pattern.test(route));
-}
 
 export function talentAccess(deps: {
   auth: PortalAuth;
   webOrigin: string;
   talent: {
     findById(id: string): Promise<TalentProfile | undefined>;
+    findByCase(orgId: string, caseId: string): Promise<TalentProfile | undefined>;
     ensureForCollaborator(
       principal: { caseId: string; name: string; email: string },
       now: Date,
@@ -55,6 +39,17 @@ export function talentAccess(deps: {
     talent: (mode: "signed-in" | "active") => ({
       async resolve({ request, set, status }) {
         set.headers["cache-control"] = "no-store";
+        const preview = previewOf(request);
+
+        if (preview) {
+          const visitor = preview === "read" ? await deps.auth.preview?.employee() : null;
+          const profile = visitor && (await deps.talent.findByCase(demoOrgId, visitor.caseId));
+
+          return profile
+            ? { me: profile, entitlement: collaboratorEntitlement }
+            : status(403, previewRefusal);
+        }
+
         const isRead = request.method === "GET" || request.method === "HEAD";
         const crossOrigin = !isRead && request.headers.get("origin") !== deps.webOrigin;
         const collaborator = await deps.auth.resolveEmployee?.(request.headers);
@@ -66,7 +61,7 @@ export function talentAccess(deps: {
 
           if (me === "email_taken") return status(403, { error: "Email already in use" });
 
-          if (refusedInDemo(me, request)) return status(403, demoRefusal);
+          if (me.orgId === demoOrgId) return status(403, previewRefusal);
 
           await deps.collaboratorBridged?.(me, collaborator.caseId, now());
 
@@ -87,7 +82,7 @@ export function talentAccess(deps: {
 
         if (!me) return status(403, { error: "Forbidden" });
 
-        if (refusedInDemo(me, request)) return status(403, demoRefusal);
+        if (me.orgId === demoOrgId) return status(403, previewRefusal);
 
         const at = now();
 

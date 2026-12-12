@@ -1,6 +1,8 @@
+import { previewHeader } from "@offboard/access";
 import { createApiClient } from "@offboard/api-client";
 import { getRequest, getRequestHeader, setResponseHeader } from "@tanstack/react-start/server";
 import { apiTransport } from "./api-transport.server";
+import { isPreview } from "./preview";
 
 export function createServerApiClient() {
   const deploymentHost = process.env.VERCEL_URL;
@@ -15,9 +17,12 @@ export function createServerApiClient() {
       "http://localhost:3001");
 
   const headers = new Headers();
-  const cookie = getRequestHeader("cookie");
+  const preview = isPreview();
+  const cookie = preview ? undefined : getRequestHeader("cookie");
   const requestOrigin = getRequestHeader("origin");
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+
+  if (preview) headers.set(previewHeader, "1");
 
   if (cookie) headers.set("cookie", cookie);
 

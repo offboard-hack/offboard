@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { errorResponse } from "../../shared/http.js";
 import { portalPrincipalResponse, type PortalAuth } from "../../shared/portal-auth.js";
+import { previewOf, previewRefusal } from "../../shared/preview.js";
 
 export function authRoutes(auth: PortalAuth) {
   return new Elysia()
@@ -10,6 +11,11 @@ export function authRoutes(auth: PortalAuth) {
       "/session",
       async ({ request, set, status }) => {
         set.headers["cache-control"] = "no-store";
+
+        if (previewOf(request)) {
+          return (await auth.preview?.member()) ?? status(403, { error: previewRefusal.error });
+        }
+
         const access = await auth.resolvePrincipal(request.headers);
 
         if (access.kind === "anonymous") return status(401, { error: "Unauthorized" });

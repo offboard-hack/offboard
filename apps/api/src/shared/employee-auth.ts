@@ -1,5 +1,3 @@
-import type { PortalAuth } from "./portal-auth.js";
-
 export type EmployeePrincipal = {
   id: string;
   caseId: string;
@@ -7,8 +5,6 @@ export type EmployeePrincipal = {
   name: string;
   email: string;
 };
-
-export type EmployeeAuth = NonNullable<PortalAuth["resolveEmployee"]>;
 
 const appOrigin = "offboard://";
 

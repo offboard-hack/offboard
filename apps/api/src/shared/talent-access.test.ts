@@ -1,8 +1,10 @@
+import { demoOrgId, previewHeader, previewQuery } from "@offboard/access";
 import { Elysia } from "elysia";
 import { describe, expect, it, vi } from "vitest";
 import type { EmployeePrincipal } from "./employee-auth.js";
 import type { IndividualPlan } from "./entitlement.js";
 import type { PortalAccess, PortalAuth } from "./portal-auth.js";
+import { previewRefusal } from "./preview.js";
 import { talentAccess } from "./talent-access.js";
 import type { TalentProfile } from "./talent-profile.js";
 
@@ -55,12 +57,15 @@ function build(options: {
   ensured?: TalentProfile | "email_taken";
   ensure?: (principal: { caseId: string; name: string; email: string }, at: Date) => void;
   bridged?: (me: TalentProfile, caseId: string, at: Date) => void;
+  visitor?: () => Promise<EmployeePrincipal | null>;
+  byCase?: (orgId: string, caseId: string) => TalentProfile | undefined;
 }) {
   const auth: PortalAuth = {
     handler: async () => new Response(),
     resolvePrincipal: async () =>
       options.access ?? { kind: "talent", profile: { id: "t1", name: "Ana", email: "a@b.c" } },
     resolveEmployee: options.employee,
+    preview: options.visitor && { member: async () => undefined, employee: options.visitor },
   };
 
   const handler = options.handler ?? (() => {});
@@ -72,6 +77,7 @@ function build(options: {
         webOrigin,
         talent: {
           findById: async () => ("found" in options ? options.found : profile),
+          findByCase: async (orgId, caseId) => options.byCase?.(orgId, caseId),
           ensureForCollaborator: async (principal, at) => {
             options.ensure?.(principal, at);
 
@@ -288,7 +294,11 @@ describe("talentAccess", () => {
             }),
           },
           webOrigin,
-          talent: { findById: async () => profile, ensureForCollaborator: async () => profile },
+          talent: {
+            findById: async () => profile,
+            findByCase: async () => undefined,
+            ensureForCollaborator: async () => profile,
+          },
           companyActive: async () => true,
           individualPlan: async () => null,
           benefitPlan,
@@ -489,4 +499,111 @@ describe("talentAccess", () => {
       expect(response.status).toBe(status);
     },
   );
+
+  describe("public preview", () => {
+    const demoProfile: TalentProfile = { ...collaboratorProfile, id: "t-demo", orgId: demoOrgId };
+    const marked = { [previewHeader]: "1" };
+
+    it("serves the demonstration profile to a marked read without a session or a write", async () => {
+      const ensure = vi.fn();
+      const bridged = vi.fn();
+      const looked = vi.fn();
+
+      const app = build({
+        access: { kind: "anonymous" },
+        employee: async () => null,
+        visitor: async () => collaborator,
+        byCase(orgId, caseId) {
+          looked(orgId, caseId);
+
+          return demoProfile;
+        },
+        ensure,
+        bridged,
+        companyActive: false,
+      });
+
+      const response = await app.handle(
+        new Request("http://localhost/active", { headers: marked }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(await response.json()).toEqual({ id: "t-demo", kind: "sponsored" });
+      expect(looked).toHaveBeenCalledWith(demoOrgId, collaborator.caseId);
+      expect(ensure).not.toHaveBeenCalled();
+      expect(bridged).not.toHaveBeenCalled();
+
+      const linked = await app.handle(new Request(`http://localhost/active?${previewQuery}=1`));
+
+      expect(linked.status).toBe(200);
+    });
+
+    it("puts the marker ahead of a real session", async () => {
+      const response = await build({
+        employee: async () => ({ ...collaborator, caseId: "c-real" }),
+        visitor: async () => collaborator,
+        byCase: () => demoProfile,
+      }).handle(new Request("http://localhost/active", { headers: marked }));
+
+      expect(await response.json()).toEqual({ id: "t-demo", kind: "sponsored" });
+    });
+
+    it("refuses a marked write before looking anyone up", async () => {
+      const handler = vi.fn();
+      const asked = vi.fn();
+
+      const response = await build({
+        async visitor() {
+          asked();
+
+          return collaborator;
+        },
+        byCase: () => demoProfile,
+        handler,
+      }).handle(
+        new Request("http://localhost/active", {
+          method: "POST",
+          headers: { ...marked, origin: webOrigin },
+        }),
+      );
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual(previewRefusal);
+      expect(asked).not.toHaveBeenCalled();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { name: "the demonstration has no collaborator", visitor: async () => null },
+      { name: "the collaborator has no profile", visitor: async () => collaborator },
+      { name: "previews are not configured", visitor: undefined },
+    ])("refuses a marked read when $name", async ({ visitor }) => {
+      const response = await build({ visitor }).handle(
+        new Request("http://localhost/active", { headers: marked }),
+      );
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual(previewRefusal);
+    });
+
+    it("never serves a demonstration profile to a session", async () => {
+      const handler = vi.fn();
+
+      const talent = await build({ found: demoProfile, handler }).handle(
+        new Request("http://localhost/signed-in"),
+      );
+
+      const employee = await build({
+        access: { kind: "anonymous" },
+        employee: async () => collaborator,
+        ensured: demoProfile,
+        handler,
+      }).handle(new Request("http://localhost/signed-in"));
+
+      expect([talent.status, employee.status]).toEqual([403, 403]);
+      expect(await talent.json()).toEqual(previewRefusal);
+      expect(handler).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -12,7 +12,7 @@ import {
   organizations,
   teamMembers,
 } from "@offboard/db/schema";
-import { demoEmployeeEmail, demoMemberEmail, demoOrgId, demoSignInCode } from "@offboard/access";
+import { demoEmployeeEmail, demoMemberEmail, demoOrgId } from "@offboard/access";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -33,7 +33,6 @@ const codeRequestPath = "/email-otp/send-verification-otp";
 const codeSignInPath = "/sign-in/email-otp";
 const codeLifetimeSeconds = 10 * 60;
 const codeRequestsPerEmail = 5;
-const demoAddresses = new Set([demoMemberEmail, demoEmployeeEmail]);
 const codeRequestWindowMs = 15 * 60 * 1000;
 const signInPath = `${authPath}/sign-in/magic-link`;
 
@@ -49,6 +48,7 @@ const nativeEndpoints = new Set([codeRequestPath, codeSignInPath, "/sign-out"]);
 const codeEndpoints = new Set([codeRequestPath, codeSignInPath]);
 const linkPaths = new Set([verifyPath, "/sign-in/magic-link"]);
 const employeeCookie = "offboard-colaborador";
+const previewUserId = "preview";
 const staffCookie = "offboard-staff";
 
 export const codeAudienceHeader = "x-offboard-audience";
@@ -209,11 +209,11 @@ export function createAuth({
   function requireCodeSubject() {
     const scope = codeScope.getStore();
 
-    if (scope?.audience === "member" && scope.member) {
+    if (scope?.audience === "member" && scope.member && scope.member.orgId !== demoOrgId) {
       return { audience: "member" as const, member: scope.member };
     }
 
-    if (scope?.audience === "employee" && scope.grant) {
+    if (scope?.audience === "employee" && scope.grant && scope.grant.orgId !== demoOrgId) {
       return { audience: "employee" as const, grant: scope.grant };
     }
 
@@ -261,7 +261,7 @@ export function createAuth({
         .catch(() => undefined),
     );
 
-    if (!body.success || demoAddresses.has(body.data.email)) return false;
+    if (!body.success) return false;
 
     const key = `offboard:code-email:${createHmac("sha256", secret).update(body.data.email).digest("hex")}`;
     const now = Date.now();
@@ -412,21 +412,6 @@ export function createAuth({
         emailOTP({
           expiresIn: codeLifetimeSeconds,
           allowedAttempts: 3,
-          generateOTP: ({ email }) => {
-            const scope = codeScope.getStore();
-
-            const demoMember =
-              scope?.audience === "member" &&
-              scope.member?.orgId === demoOrgId &&
-              email === demoMemberEmail;
-
-            const demoCollaborator =
-              scope?.audience === "employee" &&
-              scope.grant?.orgId === demoOrgId &&
-              email === demoEmployeeEmail;
-
-            return demoMember || demoCollaborator ? demoSignInCode : undefined;
-          },
           storeOTP: {
             async hash(otp) {
               const scope = codeScope.getStore();
@@ -602,7 +587,9 @@ export function createAuth({
 
       const member = await findMember(email, id);
 
-      return member ? { kind: "authenticated", principal: member } : { kind: "forbidden" };
+      return member && member.orgId !== demoOrgId
+        ? { kind: "authenticated", principal: member }
+        : { kind: "forbidden" };
     },
     async resolveEmployee(headers) {
       const session = await employeeAuth.api.getSession({ headers });
@@ -620,7 +607,19 @@ export function createAuth({
         grantId: session.session.employeeGrantId,
       });
 
-      return employee ? { id: session.user.id, ...employee } : null;
+      return employee && employee.orgId !== demoOrgId ? { id: session.user.id, ...employee } : null;
+    },
+    preview: {
+      async member() {
+        const member = await findMember(demoMemberEmail);
+
+        return member?.orgId === demoOrgId ? member : undefined;
+      },
+      async employee() {
+        const employee = await findEmployee(demoEmployeeEmail);
+
+        return employee?.orgId === demoOrgId ? { id: previewUserId, ...employee } : null;
+      },
     },
   } satisfies PortalAuth;
 }

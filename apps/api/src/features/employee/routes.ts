@@ -1,4 +1,3 @@
-import { demoEmployeeEmail, demoOrgId } from "@offboard/access";
 import {
   brazilTimezone,
   employeeAccessSchema,
@@ -15,9 +14,11 @@ import { fireTaskStatusChanged, type FireRules } from "../../shared/rule-dispatc
 import type { ChecklistChange } from "./checklist.js";
 import { allReceived } from "./equipment.js";
 import type { PortalAccessPlugin } from "../../shared/access.js";
-import { isEmployeeApp, type EmployeeAuth } from "../../shared/employee-auth.js";
+import { isEmployeeApp } from "../../shared/employee-auth.js";
 import type { AccessGranted, InviteEmployee } from "../../shared/employee-invite.js";
 import { errorResponse } from "../../shared/http.js";
+import type { PortalAuth } from "../../shared/portal-auth.js";
+import { previewOf, previewRefusal } from "../../shared/preview.js";
 import type { EmployeeRepository } from "./repository.js";
 
 export type TrackShipment = (
@@ -44,7 +45,7 @@ function initialState(key: z.infer<typeof stateKindSchema>, name: string) {
 export function employeeRoutes(
   repo: EmployeeRepository,
   access: PortalAccessPlugin,
-  resolveEmployee: EmployeeAuth | undefined,
+  auth: Pick<PortalAuth, "resolveEmployee" | "preview">,
   origin: string,
   fireRules: FireRules,
   inviteEmployee: InviteEmployee,
@@ -60,7 +61,15 @@ export function employeeRoutes(
   const employeeScope = new Elysia({ prefix: "/employee" }).resolve(
     async ({ request, set, status }) => {
       set.headers["cache-control"] = "private, no-store";
-      const employee = await resolveEmployee?.(request.headers);
+      const preview = previewOf(request);
+
+      if (preview) {
+        const visitor = preview === "read" ? await auth.preview?.employee() : null;
+
+        return visitor ? { employee: visitor } : status(403, previewRefusal);
+      }
+
+      const employee = await auth.resolveEmployee?.(request.headers);
 
       if (!employee) return status(401, { error: "Unauthorized" });
 
@@ -247,7 +256,7 @@ export function employeeRoutes(
     )
     .use(access)
     .onBeforeHandle(({ status }) => {
-      if (!resolveEmployee)
+      if (!auth.resolveEmployee)
         return status(503, { error: "Employee authentication is not configured" });
     })
     .get("/equipment-returns", ({ principal }) => repo.listEquipmentReturns(principal.orgId), {
@@ -304,16 +313,6 @@ export function employeeRoutes(
     .put(
       "/employee-access/:caseId",
       async ({ body, params, principal, status }) => {
-        if (
-          principal.orgId === demoOrgId &&
-          body.email?.trim().toLowerCase() !== demoEmployeeEmail
-        ) {
-          const current = await repo.readSettings(principal.orgId, params.caseId);
-
-          if (current?.email === demoEmployeeEmail)
-            return status(403, { error: "Indisponível na conta demo", code: "demo" });
-        }
-
         const result = await repo.saveSettings(principal.orgId, params.caseId, body);
 
         if (result === "missing-case") return status(404, { error: "Case not found" });
