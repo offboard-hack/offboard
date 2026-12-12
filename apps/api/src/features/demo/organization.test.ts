@@ -21,6 +21,7 @@ import {
   offboardingCases,
   organizations,
   plans,
+  publicPages,
   resumes,
   subscriptions,
   talentPreferences,
@@ -33,7 +34,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { emptyEmployeePlan } from "@offboard/employee";
 import { saoPauloDate } from "../../shared/sao-paulo-date.js";
-import { createDemoOrganizationRepository } from "./organization.js";
+import { createDemoOrganizationRepository, demoPublicSlug } from "./organization.js";
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 
@@ -90,6 +91,7 @@ describe.skipIf(!url)("demo organization", () => {
     await db.delete(jobs);
     await db.delete(equipment).where(eq(equipment.orgId, otherOrgId));
     await db.delete(offboardingCases).where(eq(offboardingCases.orgId, otherOrgId));
+    await db.delete(talentProfiles).where(eq(talentProfiles.orgId, otherOrgId));
     await db.delete(teamMembers).where(eq(teamMembers.orgId, otherOrgId));
     await db.delete(organizations).where(eq(organizations.id, otherOrgId));
     await db.delete(organizations).where(eq(organizations.id, demoOrgId));
@@ -314,6 +316,46 @@ describe.skipIf(!url)("demo organization", () => {
     expect(applied.map((item) => item.jobId).sort()).toEqual([...newer].sort());
     expect(applied.some((item) => item.jobId === oldest || item.jobId === closed)).toBe(false);
     expect(applied.map((item) => item.status).sort()).toEqual(["in_review", "interview", "sent"]);
+  });
+
+  it("publishes the collaborator's public page with the base résumé", async () => {
+    await repo.reset("2026-12-01");
+    await repo.reset("2026-12-02");
+
+    const profile = await demoProfile();
+    const [page] = await db.select().from(publicPages).where(eq(publicPages.profileId, profile.id));
+
+    expect(page).toMatchObject({ slug: demoPublicSlug, enabled: true, resumeId: null });
+
+    const [base] = await db
+      .select({ status: resumes.status })
+      .from(resumes)
+      .where(and(eq(resumes.profileId, profile.id), eq(resumes.kind, "base")));
+
+    expect(base.status).toBe("ready");
+  });
+
+  it("leaves the public page slug to a real profile that already owns it", async () => {
+    await db.insert(organizations).values({ id: otherOrgId, name: "Outra", slug: "outra" });
+
+    const [owner] = await db
+      .insert(talentProfiles)
+      .values({
+        orgId: otherOrgId,
+        personalEmail: "marina@example.com",
+        name: "Marina Lopes",
+        sponsoredUntil: "2027-01-01",
+      })
+      .returning({ id: talentProfiles.id });
+
+    await db.insert(publicPages).values({ profileId: owner.id, slug: demoPublicSlug });
+
+    await repo.reset("2026-12-01");
+
+    const pages = await db.select().from(publicPages).where(eq(publicPages.slug, demoPublicSlug));
+
+    expect(pages).toEqual([expect.objectContaining({ profileId: owner.id, enabled: false })]);
+    expect(await demoProfile()).toBeDefined();
   });
 
   it("resets while the demo member has a session", async () => {
