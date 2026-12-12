@@ -15,7 +15,7 @@ Offboard combines two connected portals in one platform:
 Offboard is built by the Offboard team (`https://github.com/offboard-hack`) and is a finalist in Hack Brasil 2026.
 
 - GitHub: `https://github.com/offboard-hack`
-- Public contact e-mail: `login@preview.off-board.xyz`
+- Public contact e-mail: `contato@off-board.xyz`
 - About page: `https://off-board.xyz/about`
 
 ## Public Demonstration

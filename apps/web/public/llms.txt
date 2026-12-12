@@ -7,7 +7,7 @@ Anyone can look inside the product without an account: a public, read-only demon
 ## Try it
 
 - [Landing page](https://off-board.xyz/): product overview for HR teams and departing employees, interactive example screens, natural-language search over 48 fictional profiles, and links to the demonstration.
-- [About Offboard](https://off-board.xyz/about): who builds Offboard, what the platform does for HR and employees, Hack Brasil 2026 context, and public contact (`login@preview.off-board.xyz`).
+- [About Offboard](https://off-board.xyz/about): who builds Offboard, what the platform does for HR and employees, Hack Brasil 2026 context, and public contact (`contato@off-board.xyz`).
 - [HR portal demonstration](https://app.off-board.xyz/demo/desligamentos): the HR portal of "Empresa Demo" with offboardings, checklists, equipment returns, feedback, team, automations and billing. No sign-in. Other screens live under the same prefix, for example `/demo/painel`, `/demo/bens-e-coleta` and `/demo/equipe`.
 - [Collaborator portal demonstration](https://app.off-board.xyz/demo/colaborador): the portal of Marina Lopes, a departing employee, with her departure agenda, rights, scored résumé, job preferences and applications. No sign-in.
 - The demonstration is read-only. Forms and buttons are visible, but every change is refused with `403 {"error":"Indisponível na demonstração","code":"demo"}`. There is no demo account to sign in to. To use the product with your own data, create an organization.
@@ -29,4 +29,4 @@ Anyone can look inside the product without an account: a public, read-only demon
 
 - [Full product summary (llms-full.txt)](https://off-board.xyz/llms-full.txt): extended product documentation, demo instructions, and FAQ for AI tools.
 - [GitHub](https://github.com/offboard-hack): team organization and public repositories.
-- Contact: `login@preview.off-board.xyz`
+- Contact: `contato@off-board.xyz`
