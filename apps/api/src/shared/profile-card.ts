@@ -15,7 +15,6 @@ export const profileCard = t.Object({
   id: t.String(),
   name: t.String(),
   headline: t.String(),
-  summary: t.String(),
   city: t.Union([t.String(), t.Null()]),
   match: t.Number(),
   experiences: t.Array(
@@ -35,7 +34,6 @@ export function toProfileCard(id: string, name: string, content: ProfileText, di
     id,
     name,
     headline: content.headline.text,
-    summary: content.summary.text,
     city: content.contact.city,
     match: matchScore(distance),
     experiences: content.experiences

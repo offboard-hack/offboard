@@ -21,6 +21,12 @@ const submittedAction = t.Unsafe<RuleAction>(
   t.Object({ type: actionType, botToken: t.Optional(t.Never()) }, { additionalProperties: true }),
 );
 
+export const MAX_ACTIONS_PER_RULE = 10;
+
+export const MAX_RULES_PER_ORG = 50;
+
+const submittedActions = t.Array(submittedAction, { maxItems: MAX_ACTIONS_PER_RULE });
+
 const conditions = t.Record(t.String(), t.String());
 
 const name = t.String({ minLength: 1, maxLength: 255 });
@@ -67,7 +73,11 @@ export function automationRulesRoutes(
     })
     .post(
       "/automation-rules",
-      async ({ body, principal, set }) => {
+      async ({ body, principal, set, status }) => {
+        if ((await repos.countRules(principal.orgId)) >= MAX_RULES_PER_ORG) {
+          return status(409, { error: "Rule limit reached" });
+        }
+
         const created = await repos.createRule(principal.orgId, body);
         set.status = 201;
 
@@ -79,11 +89,11 @@ export function automationRulesRoutes(
           name,
           trigger,
           conditions: t.Optional(conditions),
-          actions: t.Array(submittedAction),
+          actions: submittedActions,
           enabled: t.Optional(t.Boolean()),
           cronSchedule: t.Optional(cronSchedule),
         }),
-        response: { 201: ruleRow },
+        response: { 201: ruleRow, 409: errorResponse },
       },
     )
     .post("/automation-rules/run-scheduled", () => runScheduled(), {
@@ -113,7 +123,7 @@ export function automationRulesRoutes(
           name: t.Optional(name),
           trigger: t.Optional(trigger),
           conditions: t.Optional(conditions),
-          actions: t.Optional(t.Array(submittedAction)),
+          actions: t.Optional(submittedActions),
           enabled: t.Optional(t.Boolean()),
           cronSchedule: t.Optional(cronSchedule),
         }),

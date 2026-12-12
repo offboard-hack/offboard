@@ -8,7 +8,7 @@ import type {
 } from "@offboard/db/schema";
 import { z } from "zod";
 import { cronMatcher } from "../../shared/cron.js";
-import { escapeHtml, htmlToText } from "../../shared/html-text.js";
+import { decodeEntities, escapeHtml } from "../../shared/html-text.js";
 import type { ParseOutboundUrl } from "../../shared/public-url.js";
 import type { RuleContext } from "../../shared/rule-dispatch.js";
 import { saoPauloClock } from "../../shared/sao-paulo-date.js";
@@ -52,6 +52,8 @@ export type EngineRepos = {
     readToken: (orgId: string) => Promise<string | undefined>;
   };
   emailEnabled: (orgId: string) => Promise<boolean>;
+  isOrgRecipient: (orgId: string, email: string) => Promise<boolean>;
+  takeEmailQuota: (orgId: string) => Promise<boolean>;
   sendEmail: (message: RuleEmail) => Promise<void>;
   parseOutboundUrl: ParseOutboundUrl;
 };
@@ -59,6 +61,12 @@ export type EngineRepos = {
 export const MAX_CHAIN_DEPTH = 3;
 
 export const scheduledRunIntervalMinutes = 5;
+
+export const MAX_SCHEDULED_RULES_PER_ORG_RUN = 5;
+
+const recipient = z.email().max(255);
+
+const subjectLimit = 160;
 
 const minuteMs = 60_000;
 
@@ -246,21 +254,39 @@ async function sendSlack(action: RuleAction, context: RuleContext, repos: Engine
   return sent.ok ? succeed() : fail(sent.error);
 }
 
+function plainText(body: string) {
+  return decodeEntities(
+    body
+      .replace(/<(script|style)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+      .replace(/<(br|\/p|\/div|\/li)\b[^>]*>/gi, "\n")
+      .replace(/<[^>]*(?:>|$)/g, ""),
+  )
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 async function sendEmail(action: RuleAction, context: RuleContext, repos: EngineRepos) {
   if (!(await repos.emailEnabled(context.orgId))) return fail("E-mail disabled");
 
-  const to = text(action.to);
+  const to = recipient.safeParse(text(action.to)?.trim());
 
-  if (!to) return fail("email requires to");
+  if (!to.success) return fail("email requires to");
 
-  const html = renderTemplate(text(action.body) ?? "", context, escapeHtml);
+  if (!(await repos.isOrgRecipient(context.orgId, to.data))) {
+    return fail("email recipient must be a member of the organization");
+  }
 
-  await repos.sendEmail({
-    to,
-    subject: renderTemplate(text(action.subject) ?? "Offboard", context),
-    text: htmlToText(html),
-    html,
-  });
+  if (!(await repos.takeEmailQuota(context.orgId))) return fail("daily e-mail limit reached");
+
+  const message = plainText(renderTemplate(text(action.body) ?? "", context, escapeHtml));
+  const html = escapeHtml(message).replace(/\r?\n/g, "<br>");
+
+  const subject = renderTemplate(text(action.subject) ?? "Offboard", context)
+    .replace(/[\r\n]+/g, " ")
+    .slice(0, subjectLimit);
+
+  await repos.sendEmail({ to: to.data, subject, text: message, html });
 
   return succeed();
 }
@@ -392,11 +418,17 @@ export async function runScheduledRules(repos: EngineRepos, now: Date) {
   const slotEnd = latestSlotEnd(now);
   const rules = await repos.automationRules.getAllCronRules();
   const results: RuleResult[] = [];
+  const runsByOrg = new Map<string, number>();
 
   for (const { orgId, cronSchedule, ...rule } of rules) {
-    if (dueInSlot(cronSchedule, slotEnd)) {
-      results.push(await executeRule(rule, { orgId }, repos));
-    }
+    if (!dueInSlot(cronSchedule, slotEnd)) continue;
+
+    const runs = runsByOrg.get(orgId) ?? 0;
+
+    if (runs >= MAX_SCHEDULED_RULES_PER_ORG_RUN) continue;
+
+    runsByOrg.set(orgId, runs + 1);
+    results.push(await executeRule(rule, { orgId }, repos));
   }
 
   return results;

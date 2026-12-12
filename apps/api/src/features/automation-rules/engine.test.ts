@@ -23,6 +23,7 @@ import {
   matchesConditions,
   MAX_CHAIN_DEPTH,
   renderTemplate,
+  MAX_SCHEDULED_RULES_PER_ORG_RUN,
   runScheduledRules,
   type EngineRepos,
   type Rule,
@@ -54,6 +55,7 @@ describe.skipIf(!url)("automation rules engine", () => {
   let correiosChecks: string[] = [];
   let tokenOrgs: string[] = [];
   let emailOn = true;
+  let emailQuotaLeft = Number.POSITIVE_INFINITY;
   let emails: RuleEmail[] = [];
 
   const server = createServer((req, res) => {
@@ -143,6 +145,8 @@ describe.skipIf(!url)("automation rules engine", () => {
       },
     },
     emailEnabled: async () => emailOn,
+    isOrgRecipient: async (_orgId, email) => !email.startsWith("stranger@"),
+    takeEmailQuota: async () => emailQuotaLeft-- > 0,
     sendEmail: async (message) => {
       if (message.to === "fail@example.com") throw new Error("Invalid recipient");
 
@@ -246,6 +250,7 @@ describe.skipIf(!url)("automation rules engine", () => {
     correiosChecks = [];
     tokenOrgs = [];
     emailOn = true;
+    emailQuotaLeft = Number.POSITIVE_INFINITY;
     emails = [];
     engine.slack.apiUrl = `${serverUrl}/`;
 
@@ -506,6 +511,22 @@ describe.skipIf(!url)("automation rules engine", () => {
     expect(await due("2026-12-13T12:05:00.000Z")).toEqual([]);
   });
 
+  it("caps how many scheduled rules one org runs per slot so others still run", async () => {
+    for (let index = 0; index <= MAX_SCHEDULED_RULES_PER_ORG_RUN; index++) {
+      await addCronRule("0 9 * * *");
+    }
+
+    await addCronRule("0 9 * * *", otherOrgId);
+
+    const results = await runAt("2026-12-14T12:00:00.000Z");
+
+    expect(results).toHaveLength(MAX_SCHEDULED_RULES_PER_ORG_RUN + 1);
+    expect(correiosChecks.filter((orgId) => orgId === defaultOrgId)).toHaveLength(
+      MAX_SCHEDULED_RULES_PER_ORG_RUN,
+    );
+    expect(correiosChecks).toContain(otherOrgId);
+  });
+
   it("reads schedules in São Paulo time", async () => {
     const rule = await addCronRule("0 9 * * *");
 
@@ -679,7 +700,7 @@ describe.skipIf(!url)("automation rules engine", () => {
         to: "dev@example.com",
         subject: "NB-1 devolvido",
         text: "Marina Lopes",
-        html: "<p>Marina Lopes</p>",
+        html: "Marina Lopes",
       },
     ]);
   });
@@ -705,10 +726,62 @@ describe.skipIf(!url)("automation rules engine", () => {
       {
         to: "dev@example.com",
         subject: `Caso ${name}`,
-        text: `${name} {{nope}}`,
-        html: "<p>Ana &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; Cia</p><p>{{nope}}</p>",
+        text: `${name}\n{{nope}}`,
+        html: "Ana &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; Cia<br>{{nope}}",
       },
     ]);
+  });
+
+  it("sends rule e-mail as plain text without the author's markup", async () => {
+    const result = await executeRule(
+      rule([
+        {
+          type: "email",
+          to: "dev@example.com",
+          subject: "Aviso\r\nBcc: x@example.com",
+          body: '<p>Clique <a href="https://phish.example">aqui</a></p><script>x()</script>Linha 2',
+        },
+      ]),
+      context,
+      engine,
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(emails).toEqual([
+      {
+        to: "dev@example.com",
+        subject: "Aviso Bcc: x@example.com",
+        text: "Clique aqui\nLinha 2",
+        html: "Clique aqui<br>Linha 2",
+      },
+    ]);
+  });
+
+  it("only e-mails members of the organization", async () => {
+    expect(
+      (await executeRule(rule([{ type: "email", to: "stranger@example.com" }]), context, engine))
+        .errors,
+    ).toEqual(["email: email recipient must be a member of the organization"]);
+    expect(
+      (await executeRule(rule([{ type: "email", to: "not-an-address" }]), context, engine)).errors,
+    ).toEqual(["email: email requires to"]);
+    expect(emails).toEqual([]);
+  });
+
+  it("stops rule e-mail once the organization's daily limit is spent", async () => {
+    emailQuotaLeft = 1;
+
+    const result = await executeRule(
+      rule([
+        { type: "email", to: "dev@example.com" },
+        { type: "email", to: "dev@example.com" },
+      ]),
+      context,
+      engine,
+    );
+
+    expect(result.errors).toEqual(["email: daily e-mail limit reached"]);
+    expect(emails).toHaveLength(1);
   });
 
   it("uses default email subject and body", async () => {

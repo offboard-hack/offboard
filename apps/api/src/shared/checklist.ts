@@ -63,6 +63,7 @@ export const saveChecklistSchema = z.object({
   revision: z.int().min(0).max(2_147_483_646),
   steps: z
     .array(stepWithActions)
+    .max(200)
     .refine(
       (steps) => new Set(steps.map(({ id }) => id)).size === steps.length,
       "Duplicate checklist step ID",

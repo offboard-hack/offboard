@@ -83,7 +83,6 @@ export function candidatesRoutes(
               id: row.id,
               name: row.name,
               headline: row.content.headline.text,
-              summary: row.content.summary.text,
               city: row.content.contact.city,
               match: row.match,
               experiences: row.content.experiences

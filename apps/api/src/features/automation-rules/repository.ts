@@ -1,6 +1,6 @@
 import type { Database } from "@offboard/db/client";
-import { automationRules, type RuleTrigger } from "@offboard/db/schema";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { automationRules, teamMembers, type RuleTrigger } from "@offboard/db/schema";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 
 type NewRule = Pick<
   typeof automationRules.$inferInsert,
@@ -36,6 +36,30 @@ export function createAutomationRulesRepository(
       .where(and(eq(automationRules.id, id), eq(automationRules.orgId, orgId)));
 
     return row ?? null;
+  }
+
+  async function countRules(orgId: string) {
+    const [row] = await db
+      .select({ total: count() })
+      .from(automationRules)
+      .where(eq(automationRules.orgId, orgId));
+
+    return row.total;
+  }
+
+  async function isOrgRecipient(orgId: string, email: string) {
+    const [row] = await db
+      .select({ id: teamMembers.id })
+      .from(teamMembers)
+      .where(
+        and(
+          eq(teamMembers.orgId, orgId),
+          eq(sql`lower(${teamMembers.email})`, email.toLowerCase()),
+        ),
+      )
+      .limit(1);
+
+    return row !== undefined;
   }
 
   async function createRule(orgId: string, data: NewRule) {
@@ -121,6 +145,8 @@ export function createAutomationRulesRepository(
   return {
     listRules,
     getRule,
+    countRules,
+    isOrgRecipient,
     createRule,
     updateRule,
     deleteRule,

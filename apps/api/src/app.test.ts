@@ -4879,7 +4879,6 @@ describe.skipIf(!url)("api", () => {
             id: expect.any(String),
             name: expect.any(String),
             headline: "Engenheira de Software",
-            summary: "Dez anos de experiência",
             city: null,
             match: expect.any(Number),
             experiences: [{ role: "Dev", company: "Acme", start: "2019", end: null }],
@@ -10083,6 +10082,12 @@ describe.skipIf(!url)("api", () => {
       const [{ person: _person, ...first }] = await (await call("/equipment")).json();
       const next = first.status === "transit" ? "scheduled" : "transit";
 
+      const [member] = await db
+        .select({ email: teamMembers.email })
+        .from(teamMembers)
+        .where(eq(teamMembers.orgId, defaultOrgId))
+        .limit(1);
+
       const rule = await repos.automationRules.createRule(defaultOrgId, {
         name: "Equipment e-mail",
         trigger: "equipment.status_changed",
@@ -10090,7 +10095,7 @@ describe.skipIf(!url)("api", () => {
         actions: [
           {
             type: "email",
-            to: "rh@example.com",
+            to: member.email,
             subject: "{{tag}}",
             body: "<p>{{tag}} mudou para {{status}}</p>",
           },
@@ -10103,7 +10108,7 @@ describe.skipIf(!url)("api", () => {
         await repos.automationRules.deleteRule(defaultOrgId, rule.id);
       }
 
-      expect(invitedEmails).toEqual(["rh@example.com"]);
+      expect(invitedEmails).toEqual([member.email]);
       expect(sentTexts).toEqual([`${first.tag} mudou para ${next}`]);
     });
 
@@ -11083,9 +11088,38 @@ describe.skipIf(!url)("api", () => {
       actions: [{ type: "nope" }],
     });
 
+    const tooManyActions = await call("/automation-rules", "POST", {
+      ...ruleBody,
+      actions: Array.from({ length: 11 }, () => ruleBody.actions[0]),
+    });
+
     expect(noName.status).toBe(422);
     expect(badTrigger.status).toBe(422);
     expect(badAction.status).toBe(422);
+    expect(tooManyActions.status).toBe(422);
+  });
+
+  it("refuses new automation rules once the organization has 50", async () => {
+    const existing = await repos.automationRules.countRules(defaultOrgId);
+
+    const filler = await Promise.all(
+      Array.from({ length: Math.max(0, 50 - existing) }, (_, index) =>
+        repos.automationRules.createRule(defaultOrgId, {
+          name: `Filler ${index}`,
+          trigger: "equipment.status_changed",
+          conditions: {},
+          actions: [],
+        }),
+      ),
+    );
+
+    try {
+      const res = await call("/automation-rules", "POST", ruleBody);
+
+      expect(res.status).toBe(409);
+    } finally {
+      for (const rule of filler) await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+    }
   });
 
   it("rejects a Slack bot token written into a rule's actions", async () => {
