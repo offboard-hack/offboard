@@ -3059,6 +3059,38 @@ describe.skipIf(!url)("api", () => {
           ).toBe(403);
         });
 
+        it("counts no visit on the demo organization's page", async () => {
+          const headers = await publicProfile();
+
+          await publish(headers, "ana-dev");
+
+          const demo = createApp(
+            webOrigin,
+            {
+              ...repos,
+              pages: {
+                ...repos.pages,
+                publicPage: async (slug: string) => {
+                  const page = await repos.pages.publicPage(slug);
+
+                  return page && { ...page, orgId: demoOrgId, collaborator: true };
+                },
+              },
+            },
+            appOptions,
+          );
+
+          const viewed = await demo.handle(
+            new Request("http://localhost/api/public/pages/ana-dev", {
+              headers: { "x-test-session": "anonymous" },
+            }),
+          );
+
+          expect(viewed.status).toBe(200);
+          expect(await viewed.json()).toMatchObject({ headline: "Engenheira" });
+          expect(await counters()).toEqual([]);
+        });
+
         it("serves the page when the viewer lookup or the visit write fails", async () => {
           const headers = await publicProfile();
 
