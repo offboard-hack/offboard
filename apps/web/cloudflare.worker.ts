@@ -4,6 +4,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import { cronSchedules } from "./src/cron-schedules";
 import { apiTransport } from "./src/shared/lib/api-transport.server";
+import { withSecurityHeaders } from "./src/shared/lib/security-headers.server";
 
 declare global {
   namespace Cloudflare {
@@ -32,29 +33,33 @@ function cronTask(cron: string) {
   throw new Error(`Unknown cron schedule: ${cron}`);
 }
 
+function respond(request: Request) {
+  if (new URL(request.url).pathname.startsWith("/api/")) {
+    return handleApi(request);
+  }
+
+  const fetchApi: typeof fetch = (input, init) => {
+    const headers = new Headers(init?.headers);
+    const ip = request.headers.get("cf-connecting-ip");
+
+    if (ip) headers.set("cf-connecting-ip", ip);
+
+    const apiRequest = new Request(input, {
+      method: init?.method,
+      body: init?.body,
+      headers,
+      signal: init?.signal,
+    });
+
+    return handleApi(apiRequest);
+  };
+
+  return apiTransport.run(fetchApi, () => start.fetch(request));
+}
+
 export default {
-  fetch(request: Request) {
-    if (new URL(request.url).pathname.startsWith("/api/")) {
-      return handleApi(request);
-    }
-
-    const fetchApi: typeof fetch = (input, init) => {
-      const headers = new Headers(init?.headers);
-      const ip = request.headers.get("cf-connecting-ip");
-
-      if (ip) headers.set("cf-connecting-ip", ip);
-
-      const apiRequest = new Request(input, {
-        method: init?.method,
-        body: init?.body,
-        headers,
-        signal: init?.signal,
-      });
-
-      return handleApi(apiRequest);
-    };
-
-    return apiTransport.run(fetchApi, () => start.fetch(request));
+  async fetch(request: Request) {
+    return withSecurityHeaders(await respond(request));
   },
 
   async scheduled(controller: ScheduledController) {

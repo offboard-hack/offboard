@@ -36,6 +36,7 @@ export default defineConfig({
         "src/features/sign-in/demo-sign-in.ts",
         "src/features/employee/feedback-wizard.ts",
         "src/features/transition-insights/feedback-view.ts",
+        "src/shared/lib/security-headers.server.ts",
       ],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
