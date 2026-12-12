@@ -181,6 +181,8 @@ export function AttemptProgress({
           <img
             src={`${aiScreenshotUrl(attempt.id)}?v=${encodeURIComponent(attempt.confirmedAt ?? attempt.preparedAt)}`}
             alt={`Formulário de ${attempt.job.company} preenchido pela IA`}
+            loading="lazy"
+            decoding="async"
             className="w-full rounded-xl border"
           />
         </figure>

@@ -360,6 +360,8 @@ function IntegrationCard({
                 alt=""
                 width={22}
                 height={22}
+                loading="lazy"
+                decoding="async"
                 className="size-[22px] object-contain"
               />
             ) : (
@@ -388,6 +390,8 @@ function IntegrationCard({
               alt=""
               width={22}
               height={22}
+              loading="lazy"
+              decoding="async"
               className="size-[22px] object-contain"
             />
           ) : (
