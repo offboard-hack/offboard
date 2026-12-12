@@ -1,0 +1,36 @@
+# Offboard — Full Product Summary
+
+> Offboard is a Brazilian HR platform (pt-BR) for employee offboarding that offers career transition as an exit benefit, built for HR teams.
+
+## What Offboard is
+
+Offboard combines two connected portals in one platform:
+
+1. **HR Portal (`https://app.off-board.xyz/entrar`)**: HR teams manage each employee departure with an automated checklist and deadlines, individual creation or CSV bulk import, equipment return tracking with Correios integration, role-based team access, automations, and aggregated exit-survey indicators.
+2. **Collaborator Portal (`https://app.off-board.xyz/colaborador/entrar`)**: Departing employees receive access via their registered e-mail and get a private workspace with their departure agenda (equipment return dates, termination document deadlines), a base résumé with AI-assisted scoring and per-job versions exportable as PDF, matched job openings, and a private application tracker.
+3. **Public Candidate Search (`https://app.off-board.xyz/busca-candidato`)**: Recruiters can describe the profile they are looking for in natural language to find professionals in career transition who explicitly opted in to appear in the search. Contact requests require e-mail confirmation.
+
+## Who builds Offboard
+
+Offboard is built by the Offboard team (`https://github.com/offboard-hack`) and is a finalist in Hack Brasil 2026.
+
+- GitHub: `https://github.com/offboard-hack`
+- Public contact e-mail: `login@preview.off-board.xyz`
+- About page: `https://off-board.xyz/about`
+
+## Public Demonstration
+
+Anyone can explore the real product without creating an account or signing in:
+
+- **HR portal demonstration**: `https://app.off-board.xyz/demo/desligamentos` (organization "Empresa Demo", with `/demo/painel`, `/demo/bens-e-coleta`, `/demo/equipe`, checklists, automations, feedback, and billing).
+- **Collaborator portal demonstration**: `https://app.off-board.xyz/demo/colaborador` (Marina Lopes's departure agenda, rights, scored résumé, job preferences, and applications).
+- **Read-only mode**: Forms and buttons are visible, and write actions return `403 {"error":"Indisponível na demonstração","code":"demo"}`. To use the product with your own data, create an organization at `https://app.off-board.xyz/cadastro`.
+- **Demo semantic search**: `GET https://app.off-board.xyz/api/demo/search?q=<text>` searches 48 fictional profiles on the landing page.
+
+## Frequently Asked Questions
+
+- **Who can receive the career transition benefit?** The company chooses who receives access. The same portal serves professionals across different areas and seniority levels, including first-time workers.
+- **Does the departing employee need to ask their former manager for help?** No. HR grants access using the registered e-mail; from there, the employee checks their own departure agenda, edits their résumé, and tracks applications independently.
+- **Do we need to integrate payroll or ERP to start?** No. HR can register each offboarding directly in the portal or import a list via CSV.
+- **Who can see the résumé and job applications?** Individual résumés and applications stay private in the collaborator's space. The employee decides with whom to share exported PDFs. HR sees exit feedback only as aggregated indicators.
+- **How does HR track equipment returns?** HR registers assets to be returned and follows each return in the portal. When Correios integration is configured, HR can also track shipments.

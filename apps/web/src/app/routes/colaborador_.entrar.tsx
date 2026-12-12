@@ -13,7 +13,15 @@ export const Route = createFileRoute("/colaborador_/entrar")({
     if (result.data) throw redirect({ to: "/colaborador", replace: true });
   },
   head: () => ({
-    meta: [{ title: "Entrar na sua jornada · Offboard" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: "Entrar na sua jornada · Offboard" },
+      {
+        name: "description",
+        content:
+          "Acesse o portal do colaborador na Offboard para consultar sua agenda de saída, preparar seu currículo e acompanhar candidaturas.",
+      },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: EmployeeLoginRoute,
 });
