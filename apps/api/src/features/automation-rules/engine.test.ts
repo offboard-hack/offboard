@@ -16,6 +16,7 @@ import { and, eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createRepositories } from "../../repositories.js";
+import { parseAnyUrl, parsePublicUrl } from "../../shared/public-url.js";
 import {
   executeRule,
   fireRulesForTrigger,
@@ -149,6 +150,7 @@ describe.skipIf(!url)("automation rules engine", () => {
       },
     },
     emailEnabled: async () => emailOn,
+    parseOutboundUrl: parseAnyUrl,
   } satisfies EngineRepos;
 
   const bare: EngineRepos = { ...engine, runCorreiosCheck: undefined };
@@ -506,6 +508,28 @@ describe.skipIf(!url)("automation rules engine", () => {
     );
 
     expect(result.errors).toEqual(["slack: HTTP 500"]);
+  });
+
+  it("refuses Slack webhooks and webhooks that do not point to a public https address", async () => {
+    const publicOnly: EngineRepos = { ...engine, parseOutboundUrl: parsePublicUrl };
+    const before = received.length;
+
+    const result = await executeRule(
+      rule([
+        { type: "slack", webhookUrl: `${serverUrl}/slack`, message: "oi" },
+        { type: "webhook", url: `${serverUrl}/hook` },
+        { type: "webhook", url: "https://169.254.169.254/latest/meta-data" },
+      ]),
+      context,
+      publicOnly,
+    );
+
+    expect(result.errors).toEqual([
+      "slack: webhookUrl must be a public https address",
+      "webhook: url must be a public https address",
+      "webhook: url must be a public https address",
+    ]);
+    expect(received.length).toBe(before);
   });
 
   it("handles Slack bot action", async () => {

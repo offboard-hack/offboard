@@ -203,6 +203,7 @@ Known limits: the demo profile shares one daily LLM quota, so one heavy visitor 
 - **Sign-in.** One-time codes allow 3 attempts each and 5 requests per 15 minutes per address. Requests that change data must come from the app's own origin, and a collaborator session cannot be replayed against the HR portal.
 - **Machine endpoints.** The scheduled endpoints need a bearer secret, compared in constant time. Slack events are verified by signature with a 5-minute replay window.
 - **Uploads.** Résumés are capped at 5 MB, checked by content type signature and stored under server-generated keys.
+- **Outbound requests.** Automation webhooks and job feeds only reach `https` addresses on public hostnames: no IP literals, ports, credentials or internal suffixes, and redirects are not followed. The check reads the URL and does not resolve DNS. With `NODE_ENV=development` the local server also allows loopback targets, which the scenario runner uses.
 - **Demo code.** The fixed sign-in code above is public on purpose. [Demo account](#demo-account) explains what it can reach and what is blocked.
 
 ## Testing

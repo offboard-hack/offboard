@@ -80,6 +80,7 @@ import { zipSync } from "fflate";
 import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import type { PortalAuth } from "./shared/portal-auth.js";
 import { addMonths, saoPauloDate } from "./shared/sao-paulo-date.js";
+import { parseAnyUrl } from "./shared/public-url.js";
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const webOrigin = "http://localhost:5173";
@@ -157,6 +158,7 @@ const appOptions = {
   catalog: [],
   runInBackground: () => undefined,
   landingOrigin: "https://landing.example",
+  parseOutboundUrl: parseAnyUrl,
 };
 
 function vectorAt(offset: number) {
@@ -9917,6 +9919,20 @@ describe.skipIf(!url)("api", () => {
         await repos.automationRules.deleteRule(defaultOrgId, rule.id);
       }
     }
+
+    it("does not call a webhook on a private address unless the app allows it", async () => {
+      const strict = createApp(webOrigin, repos, { ...appOptions, parseOutboundUrl: undefined });
+      const [{ person: _person, ...first }] = await (await call("/equipment")).json();
+      const next = first.status === "transit" ? "scheduled" : "transit";
+
+      await withRule(next, async () => {
+        const res = await call(`/equipment/${first.id}`, "PUT", { status: next }, strict);
+
+        expect(res.status).toBe(200);
+      });
+
+      expect(hooks).toHaveLength(0);
+    });
 
     it("fires equipment.status_changed rules with the case and previous status", async () => {
       const [{ person: _person, ...first }] = await (await call("/equipment")).json();
