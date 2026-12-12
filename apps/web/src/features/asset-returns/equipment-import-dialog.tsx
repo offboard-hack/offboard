@@ -157,7 +157,7 @@ export function EquipmentImportDialog() {
                   ? `${invalid} de ${rows.length} linhas precisam de ajuste. Corrija o arquivo e selecione-o de novo.`
                   : `${rows.length} bens prontos para importar.`}
               </p>
-              <div className="max-h-80 overflow-auto rounded-xl border">
+              <div className="max-h-80 overflow-auto rounded-xl border [scrollbar-gutter:stable]">
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Revisão da importação</caption>
                   <thead className="sticky top-0 bg-muted">

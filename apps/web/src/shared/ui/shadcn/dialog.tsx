@@ -86,7 +86,10 @@ function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-body"
-      className={cn("min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7", className)}
+      className={cn(
+        "min-h-0 overflow-y-auto overscroll-contain px-5 py-5 [scrollbar-gutter:stable] sm:px-7",
+        className,
+      )}
       {...props}
     />
   );
