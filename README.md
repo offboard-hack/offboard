@@ -103,7 +103,7 @@ npm run dev
 
 This starts the API on `http://localhost:3001` and the web app on `http://localhost:5173`.
 
-**Sign in locally.** Open `http://localhost:5173/entrar?demo=1` to enter the demo organization, which the local API recreates on every start. To sign in as a seeded user such as `beatriz.castro@offboard.com`, request a code at `/entrar` and copy it from the API log: with `EMAIL_PROVIDER=console` the API prints e-mails instead of sending them.
+**See it locally.** Open `http://localhost:5173/demo` for the read-only demonstration of the HR portal and `http://localhost:5173/demo/colaborador` for the collaborator portal. Both show the demo organization, which the local API recreates on every start, and save nothing. To sign in and change data, request a code at `/entrar` as a seeded user such as `beatriz.castro@offboard.com` and copy it from the API log: with `EMAIL_PROVIDER=console` the API prints e-mails instead of sending them. To sign in as a collaborator, open a case in the HR portal, save an e-mail under **Área do colaborador**, and request a code with it at `/colaborador/entrar`.
 
 **Without Docker.** Create the database yourself and point `POSTGRES_URL` in `.env` at it:
 
@@ -229,7 +229,7 @@ Everything runs on Cloudflare. `.github/workflows/verify.yml` checks every pull 
 | `app.off-board.xyz` | One Worker: the SSR app (HR portal and collaborator app), the API under `/api` and assets | `apps/web/cloudflare.worker.ts`, `apps/web/cloudflare.config.ts`                                         |
 | `off-board.xyz`     | A static Worker with the landing, the about page and a not-found page                     | `apps/web/src/features/landing`, `apps/web/landing/assemble.ts`, `apps/web/landing/cloudflare.config.ts` |
 
-The landing links to the app host for sign-in, sign-up and the demo, and `llms.txt` is served from the app host. Schema migrations are applied to the production database before the code that needs them is merged. [apps/api/README.md](apps/api/README.md#deploy-a-cloudflare-preview) explains how to deploy a preview.
+The landing links to the app host for sign-in, sign-up and the demonstration. `apps/web/landing/assemble.ts` builds the directory that is published on the landing host: the three pages, the images and font they use, `robots.txt`, `sitemap.xml`, `llms.txt` and the social image. It fails the deployment when a page references a file on its own host that is not part of that directory, and `apps/web/src/features/landing/site.test.ts` checks the same on every pull request. Schema migrations are applied to the production database before the code that needs them is merged. [apps/api/README.md](apps/api/README.md#deploy-a-cloudflare-preview) explains how to deploy a preview.
 
 The Worker's bindings are declared in `apps/web/cloudflare.config.ts`. Secrets are set on the Worker and never stored in the repository.
 
