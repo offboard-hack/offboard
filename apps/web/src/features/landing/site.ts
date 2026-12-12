@@ -19,6 +19,8 @@ export const landingFiles = [
 
 export const landingDirectories = ["landing", "fonts"];
 
+export const landingHeaders = "landing/_headers";
+
 const attribute = /(?:href|src)="(\/[^"]*)"/g;
 const candidates = /(?:srcset|imagesrcset)="([^"]*)"/g;
 const stylesheet = /url\(["']?(\/[^)"']+)/g;
@@ -60,6 +62,8 @@ export function assembleLanding(webRoot: string, out: string) {
   for (const name of [...landingFiles, ...landingDirectories]) {
     cpSync(join(webRoot, "public", name), join(out, name), { recursive: true });
   }
+
+  cpSync(join(webRoot, landingHeaders), join(out, "_headers"));
 
   return Object.keys(landingPages).flatMap((name) =>
     localReferences(readFileSync(join(out, name), "utf8")).flatMap((reference) =>

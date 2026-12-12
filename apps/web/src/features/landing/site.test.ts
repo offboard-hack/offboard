@@ -2,10 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, expect, test } from "vitest";
+import { securityHeaders } from "@/shared/lib/security-headers.server";
 import {
   assembleLanding,
   landingDirectories,
   landingFiles,
+  landingHeaders,
   landingOrigin,
   landingPages,
   localReferences,
@@ -71,6 +73,12 @@ test("publishes every file the landing pages reference", () => {
   expect(readFileSync(join(out, "about.html"), "utf8")).toContain("Sobre a Offboard");
   expect(readFileSync(join(out, "robots.txt"), "utf8")).toContain(`${landingOrigin}/sitemap.xml`);
 
+  const headers = readFileSync(join(out, "_headers"), "utf8");
+
+  for (const [name, value] of securityHeaders) {
+    expect(headers).toContain(`  ${name}: ${value}\n`);
+  }
+
   for (const page of ["/", "/about"]) {
     expect(readFileSync(join(out, "sitemap.xml"), "utf8")).toContain(
       `<loc>${landingOrigin}${page}</loc>`,
@@ -98,6 +106,9 @@ test("names the page and the address when a referenced file is not published", (
     mkdirSync(join(root, "public", name), { recursive: true });
     writeFileSync(join(root, "public", name, "present.txt"), "");
   }
+
+  mkdirSync(dirname(join(root, landingHeaders)), { recursive: true });
+  writeFileSync(join(root, landingHeaders), "");
 
   expect(assembleLanding(root, temporary())).toEqual(["index.html: /landing/missing.webp"]);
 });
