@@ -1,4 +1,5 @@
 import { brazilTimezone } from "@offboard/employee";
+import { addDays, startOfWeek } from "date-fns";
 import type { CareerInterview } from "@/entities/career";
 import type { EmployeeJourney } from "@/entities/employee";
 
@@ -33,13 +34,11 @@ export function dayKey(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function monthRange(month: Date) {
-  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+export function agendaWeek(date: Date) {
+  const start = startOfWeek(date, { weekStartsOn: 0 });
+  const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
 
-  return {
-    from: dayKey(new Date(month.getFullYear(), month.getMonth(), 1)),
-    to: dayKey(last),
-  };
+  return { days, from: dayKey(start), to: dayKey(days[6]) };
 }
 
 function interviewItem(interview: CareerInterview) {
@@ -91,14 +90,14 @@ export function agendaItems(
   return [...taskItems(checklist), ...interviews.map(interviewItem)].sort(byTime);
 }
 
-export function itemsOn(items: AgendaItem[], day: string) {
-  return items.filter((item) => item.day === day);
+export function agendaDays(days: Date[], items: AgendaItem[]) {
+  return days.map((date) => {
+    const key = dayKey(date);
+
+    return { date, key, items: items.filter((item) => item.day === key) };
+  });
 }
 
 export function parseDay(day: string) {
   return new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8)));
-}
-
-export function daysWithItems(items: AgendaItem[]) {
-  return [...new Set(items.map((item) => item.day))].map(parseDay);
 }

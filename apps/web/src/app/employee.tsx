@@ -362,7 +362,7 @@ function DepartureContent({
     {
       label: "Prazo da rescisão",
       icon: Calendar01Icon,
-      tone: isDeadlineOverdue(journey.deadline, todayAtWorkspace()) ? "danger" : "primary",
+      tone: isDeadlineOverdue(journey.deadline, todayAtWorkspace()) ? "danger" : "warning",
       value: employeeDate(journey.deadline, dateFormat),
     },
     {
@@ -374,13 +374,13 @@ function DepartureContent({
     {
       label: "Bens",
       icon: Package01Icon,
-      tone: "primary",
+      tone: "sky",
       value: journey.equipment.length,
     },
     {
       label: "Exame demissional",
       icon: FirstAidKitIcon,
-      tone: state.value.examAttended ? "success" : "primary",
+      tone: state.value.examAttended ? "success" : "teal",
       value: journey.plan.exam ? employeeDate(journey.plan.exam.day, dateFormat) : "A informar",
     },
   ];

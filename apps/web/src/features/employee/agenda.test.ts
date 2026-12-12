@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CareerInterview } from "@/entities/career";
 import type { EmployeeJourney } from "@/entities/employee";
-import { agendaItems, dayKey, daysWithItems, itemsOn, monthRange, parseDay } from "./agenda";
+import { agendaDays, agendaItems, agendaWeek, dayKey, parseDay } from "./agenda";
 
 const checklist = [
   {
@@ -75,10 +75,11 @@ describe("builds the agenda", () => {
     expect(items[4].detail).toBe("Acme · Vídeo · com Ana");
   });
 
-  it("filters by day and lists the marked days", () => {
-    expect(itemsOn(items, "2026-12-03")).toHaveLength(5);
-    expect(itemsOn(items, "2026-12-04")).toEqual([]);
-    expect(daysWithItems(items)).toEqual([new Date(2026, 11, 3)]);
+  it("groups items by Brasília day and keeps empty days in the strip", () => {
+    const { days } = agendaWeek(parseDay("2026-12-03"));
+    const grouped = agendaDays(days, items);
+    expect(grouped.map((group) => group.items.length)).toEqual([0, 0, 0, 0, 5, 0, 0]);
+    expect(grouped[4]).toMatchObject({ key: "2026-12-03", items });
   });
 
   it("orders timed items by hour and breaks ties by title", () => {
@@ -104,7 +105,20 @@ describe("handles calendar days", () => {
     expect(dayKey(new Date(2026, 0, 5))).toBe("2026-01-05");
   });
 
-  it("returns the first and last day of the month", () => {
-    expect(monthRange(new Date(2026, 1, 14))).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+  it("uses the same Sunday–Saturday query range across a year boundary", () => {
+    const week = agendaWeek(parseDay("2026-12-27"));
+    expect(week.days.map(dayKey)).toEqual([
+      "2026-12-27",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+    ]);
+    expect(week.from).toBe("2026-12-27");
+    expect(week.to).toBe("2027-01-02");
+    expect(agendaWeek(parseDay("2027-01-02"))).toEqual(week);
+    expect(agendaWeek(parseDay("2027-01-03")).from).toBe("2027-01-03");
   });
 });
