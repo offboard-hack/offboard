@@ -90,7 +90,7 @@ export function CareerApplications({ account }: { account: EmployeeAccount }) {
         <ul className="divide-y">
           {applications.data?.map((application) => (
             <li key={application.id}>
-              <Item size="sm">
+              <Item size="sm" className="max-sm:flex-wrap">
                 <ItemMedia variant="icon">
                   <HugeiconsIcon icon={Briefcase01Icon} aria-hidden="true" />
                 </ItemMedia>
@@ -100,7 +100,7 @@ export function CareerApplications({ account }: { account: EmployeeAccount }) {
                     {application.job.company} · {careerDate(application.appliedAt)}
                   </ItemDescription>
                 </ItemContent>
-                <ItemActions className="flex-wrap justify-end">
+                <ItemActions className="flex-wrap max-sm:w-full sm:justify-end">
                   {application.channel === "ai_apply" ? (
                     <Badge variant="outline">via IA</Badge>
                   ) : null}
