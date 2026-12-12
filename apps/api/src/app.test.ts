@@ -2639,6 +2639,10 @@ describe.skipIf(!url)("api", () => {
           );
         }
 
+        beforeEach(async () => {
+          await db.delete(demoSearchUsage);
+        });
+
         async function publish(headers: Record<string, string>, slug: string) {
           const response = await pageRequest(headers, "/me/page", "PATCH", { enabled: true, slug });
 
@@ -2945,6 +2949,39 @@ describe.skipIf(!url)("api", () => {
           expect(text).not.toContain(hex("98765"));
           expect(text).not.toContain(hex(city));
           expect(await counters()).toEqual([]);
+        });
+
+        it("caps public PDF downloads per visitor and per day", async () => {
+          const headers = await publicProfile();
+
+          await publish(headers, "ana-dev");
+
+          const download = (ip: string, slug = "ana-dev") =>
+            visit(`/public/pages/${slug}/pdf`, "anonymous", { "cf-connecting-ip": ip });
+
+          expect((await download("203.0.113.30")).status).toBe(200);
+
+          await db
+            .update(demoSearchUsage)
+            .set({ searches: 60 })
+            .where(ne(demoSearchUsage.bucket, "page-pdf:all"));
+
+          const capped = await download("203.0.113.30");
+
+          expect(capped.status).toBe(429);
+          expect(capped.headers.get("cache-control")).toBe("no-store");
+          expect(await capped.json()).toEqual({ error: "Too many downloads" });
+          expect((await download("203.0.113.30", "nobody-here")).status).toBe(404);
+          expect((await download("203.0.113.31")).status).toBe(200);
+
+          await db
+            .update(demoSearchUsage)
+            .set({ searches: 2_000 })
+            .where(eq(demoSearchUsage.bucket, "page-pdf:all"));
+
+          expect((await download("203.0.113.32")).status).toBe(429);
+          expect((await visit("/public/pages/ana-dev/pdf")).status).toBe(429);
+          expect((await visit("/public/pages/ana-dev")).status).toBe(200);
         });
 
         it("downloads the person's own résumé PDF with phone and city", async () => {

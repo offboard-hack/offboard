@@ -658,6 +658,7 @@ export function createApp(webOrigin: string, repos: Repositories, options: AppOp
         auth: options.auth,
         companyActive,
         origin: pageOrigin,
+        quota: repos.searchQuota,
       }),
     )
     .use(
