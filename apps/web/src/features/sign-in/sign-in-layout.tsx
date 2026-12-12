@@ -19,10 +19,18 @@ export function SignInLayout({
       <SignInVisual description={visualDescription} />
       <section className="mx-auto grid w-full max-w-96 content-start gap-4 px-3 py-6 md:my-auto md:w-[calc(100%_-_4rem)] md:px-0 md:py-12">
         <div>
-          <img src="/offboard-logo.svg" alt="Offboard" className="h-10 w-auto dark:hidden" />
+          <img
+            src="/offboard-logo.svg"
+            alt="Offboard"
+            width={182}
+            height={40}
+            className="h-10 w-auto dark:hidden"
+          />
           <img
             src="/offboard-logo-branco.svg"
             alt="Offboard"
+            width={182}
+            height={40}
             className="hidden h-10 w-auto dark:block"
           />
         </div>

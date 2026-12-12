@@ -3,7 +3,28 @@ import { SignUpPage } from "@/features/sign-in/sign-up-page";
 
 export const Route = createFileRoute("/cadastro")({
   head: () => ({
-    meta: [{ title: "Criar organização · Offboard" }],
+    meta: [
+      { title: "Criar organização no portal · Offboard" },
+      {
+        name: "description",
+        content:
+          "Cadastre sua empresa na Offboard e organize desligamentos com checklist automático, devolução de equipamentos e transição de carreira.",
+      },
+      { property: "og:url", content: "https://app.off-board.xyz/cadastro" },
+      { property: "og:title", content: "Criar organização no portal · Offboard" },
+      {
+        property: "og:description",
+        content:
+          "Cadastre sua empresa na Offboard e organize desligamentos com checklist automático, devolução de equipamentos e transição de carreira.",
+      },
+      { name: "twitter:title", content: "Criar organização no portal · Offboard" },
+      {
+        name: "twitter:description",
+        content:
+          "Cadastre sua empresa na Offboard e organize desligamentos com checklist automático, devolução de equipamentos e transição de carreira.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "https://app.off-board.xyz/cadastro" }],
   }),
   component: SignUpRoute,
 });

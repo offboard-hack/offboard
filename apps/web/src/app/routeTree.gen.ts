@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PortalRouteImport } from './routes/_portal'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as BuscaCandidatoRouteImport } from './routes/busca-candidato'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as ColaboradorRouteImport } from './routes/colaborador'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as RecolocacaoRouteImport } from './routes/recolocacao'
+import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as PortalAutomacoesRouteImport } from './routes/_portal.automacoes'
 import { Route as PortalBeneficiosRouteImport } from './routes/_portal.beneficios'
 import { Route as PortalBensEColetaRouteImport } from './routes/_portal.bens-e-coleta'
@@ -42,6 +44,11 @@ const PortalRoute = PortalRouteImport.update({
   id: '/_portal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BuscaCandidatoRoute = BuscaCandidatoRouteImport.update({
   id: '/busca-candidato',
   path: '/busca-candidato',
@@ -65,6 +72,11 @@ const EntrarRoute = EntrarRouteImport.update({
 const RecolocacaoRoute = RecolocacaoRouteImport.update({
   id: '/recolocacao',
   path: '/recolocacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PortalAutomacoesRoute = PortalAutomacoesRouteImport.update({
@@ -155,11 +167,13 @@ const PortalDesligamentosImportarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/busca-candidato': typeof BuscaCandidatoRoute
   '/cadastro': typeof CadastroRoute
   '/colaborador': typeof ColaboradorRoute
   '/entrar': typeof EntrarRoute
   '/recolocacao': typeof RecolocacaoRoute
+  '/sobre': typeof SobreRoute
   '/automacoes': typeof PortalAutomacoesRoute
   '/beneficios': typeof PortalBeneficiosRoute
   '/bens-e-coleta': typeof PortalBensEColetaRoute
@@ -179,11 +193,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/busca-candidato': typeof BuscaCandidatoRoute
   '/cadastro': typeof CadastroRoute
   '/colaborador': typeof ColaboradorRoute
   '/entrar': typeof EntrarRoute
   '/recolocacao': typeof RecolocacaoRoute
+  '/sobre': typeof SobreRoute
   '/automacoes': typeof PortalAutomacoesRoute
   '/beneficios': typeof PortalBeneficiosRoute
   '/bens-e-coleta': typeof PortalBensEColetaRoute
@@ -205,11 +221,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_portal': typeof PortalRouteWithChildren
+  '/about': typeof AboutRoute
   '/busca-candidato': typeof BuscaCandidatoRoute
   '/cadastro': typeof CadastroRoute
   '/colaborador': typeof ColaboradorRoute
   '/entrar': typeof EntrarRoute
   '/recolocacao': typeof RecolocacaoRoute
+  '/sobre': typeof SobreRoute
   '/_portal/automacoes': typeof PortalAutomacoesRoute
   '/_portal/beneficios': typeof PortalBeneficiosRoute
   '/_portal/bens-e-coleta': typeof PortalBensEColetaRoute
@@ -231,11 +249,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/busca-candidato'
     | '/cadastro'
     | '/colaborador'
     | '/entrar'
     | '/recolocacao'
+    | '/sobre'
     | '/automacoes'
     | '/beneficios'
     | '/bens-e-coleta'
@@ -255,11 +275,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/busca-candidato'
     | '/cadastro'
     | '/colaborador'
     | '/entrar'
     | '/recolocacao'
+    | '/sobre'
     | '/automacoes'
     | '/beneficios'
     | '/bens-e-coleta'
@@ -280,11 +302,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_portal'
+    | '/about'
     | '/busca-candidato'
     | '/cadastro'
     | '/colaborador'
     | '/entrar'
     | '/recolocacao'
+    | '/sobre'
     | '/_portal/automacoes'
     | '/_portal/beneficios'
     | '/_portal/bens-e-coleta'
@@ -306,11 +330,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PortalRoute: typeof PortalRouteWithChildren
+  AboutRoute: typeof AboutRoute
   BuscaCandidatoRoute: typeof BuscaCandidatoRoute
   CadastroRoute: typeof CadastroRoute
   ColaboradorRoute: typeof ColaboradorRoute
   EntrarRoute: typeof EntrarRoute
   RecolocacaoRoute: typeof RecolocacaoRoute
+  SobreRoute: typeof SobreRoute
   BuscaCandidatoConfirmarRoute: typeof BuscaCandidatoConfirmarRoute
   ColaboradorEntrarRoute: typeof ColaboradorEntrarRoute
 }
@@ -329,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/busca-candidato': {
@@ -364,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/recolocacao'
       fullPath: '/recolocacao'
       preLoaderRoute: typeof RecolocacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_portal/automacoes': {
@@ -521,11 +561,13 @@ const PortalRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PortalRoute: PortalRouteWithChildren,
+  AboutRoute: AboutRoute,
   BuscaCandidatoRoute: BuscaCandidatoRoute,
   CadastroRoute: CadastroRoute,
   ColaboradorRoute: ColaboradorRoute,
   EntrarRoute: EntrarRoute,
   RecolocacaoRoute: RecolocacaoRoute,
+  SobreRoute: SobreRoute,
   BuscaCandidatoConfirmarRoute: BuscaCandidatoConfirmarRoute,
   ColaboradorEntrarRoute: ColaboradorEntrarRoute,
 }

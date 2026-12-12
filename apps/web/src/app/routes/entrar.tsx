@@ -17,7 +17,29 @@ export const Route = createFileRoute("/entrar")({
     if (search.demo !== undefined) throw redirect({ href: previewBase, replace: true });
   },
   head: () => ({
-    meta: [{ title: "Entrar · Offboard" }, { name: "referrer", content: "no-referrer" }],
+    meta: [
+      { title: "Entrar no portal do RH · Offboard" },
+      {
+        name: "description",
+        content:
+          "Acesse o portal do RH da Offboard com código por e-mail ou entre na conta demo para gerenciar desligamentos, equipamentos e recolocação.",
+      },
+      { name: "referrer", content: "no-referrer" },
+      { property: "og:url", content: "https://app.off-board.xyz/entrar" },
+      { property: "og:title", content: "Entrar no portal do RH · Offboard" },
+      {
+        property: "og:description",
+        content:
+          "Acesse o portal do RH da Offboard com código por e-mail ou teste a conta demo para gerenciar desligamentos e recolocação.",
+      },
+      { name: "twitter:title", content: "Entrar no portal do RH · Offboard" },
+      {
+        name: "twitter:description",
+        content:
+          "Acesse o portal do RH da Offboard com código por e-mail ou teste a conta demo para gerenciar desligamentos e recolocação.",
+      },
+    ],
+    links: [{ rel: "canonical", href: "https://app.off-board.xyz/entrar" }],
   }),
   component: SignInRoute,
 });
