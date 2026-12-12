@@ -1,6 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { createClient } from "@offboard/db/client";
-import { defaultOrgId, employeeAccess, offboardingCases, organizations } from "@offboard/db/schema";
+import {
+  defaultOrgId,
+  employeeAccess,
+  equipment,
+  offboardingCases,
+  organizations,
+} from "@offboard/db/schema";
 import { seedDatabase, testSeedFixtures } from "@offboard/db/seed-database";
 import { emptyEmployeePlan, type EmployeePlan } from "@offboard/employee";
 import { eq } from "drizzle-orm";
@@ -11,7 +17,7 @@ import { createRepositories } from "../../repositories.js";
 import { portalAccess } from "../../shared/access.js";
 import type { AccessGranted } from "../../shared/employee-invite.js";
 import type { PortalAuth } from "../../shared/portal-auth.js";
-import type { FireRules } from "../../shared/rule-dispatch.js";
+import type { FireRules, RuleContext } from "../../shared/rule-dispatch.js";
 import type { ChecklistChange } from "./checklist.js";
 import { employeeRoutes } from "./routes.js";
 
@@ -271,6 +277,89 @@ describe.skipIf(!url)("employee access settings", () => {
     expect(await response.json()).toEqual({ error: "Case not found" });
   });
 
+  describe("rule dispatch for equipment receipts", () => {
+    async function caseWithNotebook() {
+      const caseId = await createCase(defaultOrgId, "2027-01-10");
+
+      const [item] = await db
+        .insert(equipment)
+        .values({
+          orgId: defaultOrgId,
+          caseId,
+          tag: `RC-${caseId}`,
+          item: "Notebook",
+          returnMethod: "pickup",
+          status: "transit",
+        })
+        .returning({ id: equipment.id, tag: equipment.tag });
+
+      return { caseId, item };
+    }
+
+    function receipt(target: ReturnType<typeof routes>, caseId: string, received: boolean) {
+      return target.handle(
+        new Request(`http://localhost/equipment-returns/${caseId}/receipt`, {
+          method: "PATCH",
+          headers: { origin: webOrigin, "content-type": "application/json" },
+          body: JSON.stringify({ code: `RC-${caseId}`, received }),
+        }),
+      );
+    }
+
+    it("fires equipment.status_changed when a receipt changes the status", async () => {
+      const events: (RuleContext & { trigger: string })[] = [];
+      const { caseId, item } = await caseWithNotebook();
+
+      const target = routes(repos.employee, undefined, async (trigger, context) => {
+        events.push({ trigger, ...context });
+      });
+
+      expect(await (await receipt(target, caseId, true)).json()).toEqual({ received: true });
+      expect(await (await receipt(target, caseId, true)).json()).toEqual({ received: true });
+      expect(await (await receipt(target, caseId, false)).json()).toEqual({ received: false });
+
+      const changed = {
+        trigger: "equipment.status_changed",
+        orgId: defaultOrgId,
+        case: { id: caseId, name: "Pessoa" },
+      };
+
+      expect(events).toEqual([
+        {
+          ...changed,
+          equipment: { ...item, item: "Notebook", status: "received", previousStatus: "transit" },
+        },
+        {
+          ...changed,
+          equipment: {
+            ...item,
+            item: "Notebook",
+            status: "with_person",
+            previousStatus: "received",
+          },
+        },
+      ]);
+    });
+
+    it("answers and logs when the equipment rules fail", async () => {
+      const logged = vi.spyOn(console, "error");
+      const { caseId } = await caseWithNotebook();
+      const target = routes(repos.employee, undefined, () => Promise.reject(new Error("down")));
+
+      try {
+        const response = await receipt(target, caseId, true);
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ received: true });
+        expect(logged.mock.calls).toEqual([
+          ["equipment rule dispatch failed", { name: "Error", message: "down" }],
+        ]);
+      } finally {
+        logged.mockRestore();
+      }
+    });
+  });
+
   describe("rule dispatch for changed tasks", () => {
     const change: ChecklistChange = {
       orgId: defaultOrgId,
@@ -283,7 +372,10 @@ describe.skipIf(!url)("employee access settings", () => {
 
     function confirmReceipt(fireRules: FireRules) {
       const target = routes(
-        { ...repos.employee, updateReceipt: async () => ({ received: true, changes: [change] }) },
+        {
+          ...repos.employee,
+          updateReceipt: async () => ({ received: true, changes: [change], statusChange: null }),
+        },
         undefined,
         fireRules,
       );

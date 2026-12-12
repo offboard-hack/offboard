@@ -462,17 +462,30 @@ export function createOffboardingsRepository(db: Database) {
       );
   }
 
-  async function markEquipmentReturned(orgId: string, caseId: string) {
-    await db
-      .update(equipment)
-      .set({ status: "received", updatedAt: new Date() })
+  async function unreturnedEquipment(orgId: string, caseId: string) {
+    return db
+      .select({
+        id: equipment.id,
+        tag: equipment.tag,
+        item: equipment.item,
+        status: equipment.status,
+      })
+      .from(equipment)
       .where(
         and(
           eq(equipment.orgId, orgId),
           eq(equipment.caseId, caseId),
           inArray(equipment.status, ["with_person", "scheduled", "transit", "failed"]),
         ),
-      );
+      )
+      .orderBy(asc(equipment.tag));
+  }
+
+  async function markEquipmentReturned(orgId: string, equipmentId: string) {
+    await db
+      .update(equipment)
+      .set({ status: "received", updatedAt: new Date() })
+      .where(and(eq(equipment.orgId, orgId), eq(equipment.id, equipmentId)));
   }
 
   async function setTrackingCode(orgId: string, taskId: string, code: string) {
@@ -512,6 +525,7 @@ export function createOffboardingsRepository(db: Database) {
     updateTaskStatus,
     toggleSubtask,
     getTrackedTasks,
+    unreturnedEquipment,
     markEquipmentReturned,
     setTrackingCode,
     getTaskTrackingCode,

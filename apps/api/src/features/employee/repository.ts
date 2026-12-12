@@ -430,7 +430,7 @@ export function createEmployeeRepository(db: Database) {
   async function updateReceipt(orgId: string, caseId: string, code: string, received: boolean) {
     return db.transaction(async (tx) => {
       const [owned] = await tx
-        .select({ id: offboardingCases.id })
+        .select({ id: offboardingCases.id, name: offboardingCases.name })
         .from(offboardingCases)
         .where(and(eq(offboardingCases.orgId, orgId), eq(offboardingCases.id, caseId)))
         .for("update");
@@ -455,7 +455,11 @@ export function createEmployeeRepository(db: Database) {
           ? await setWorkflowTasks(tx, orgId, caseId, ["inventory"], complete ? "done" : "todo")
           : [];
 
-      return { received, changes };
+      return {
+        received,
+        changes,
+        statusChange: changed ? { equipment: changed, case: owned } : null,
+      };
     });
   }
 

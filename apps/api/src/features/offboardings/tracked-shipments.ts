@@ -5,7 +5,7 @@ import type { OffboardingsRepository } from "./repository.js";
 export function trackedShipmentsCheck(
   repos: Pick<
     OffboardingsRepository,
-    "getTrackedTasks" | "updateTaskStatus" | "markEquipmentReturned"
+    "getTrackedTasks" | "updateTaskStatus" | "unreturnedEquipment" | "markEquipmentReturned"
   >,
   trackingEnabled: (orgId: string) => Promise<boolean>,
   fireRules: FireRules,
@@ -31,7 +31,21 @@ export function trackedShipmentsCheck(
         delivered.push(task.id);
 
         if (task.stepId === "collect") {
-          await repos.markEquipmentReturned(task.orgId, task.caseId);
+          for (const item of await repos.unreturnedEquipment(task.orgId, task.caseId)) {
+            await repos.markEquipmentReturned(task.orgId, item.id);
+
+            await fireRules("equipment.status_changed", {
+              orgId: task.orgId,
+              equipment: {
+                id: item.id,
+                tag: item.tag,
+                item: item.item,
+                status: "received",
+                previousStatus: item.status,
+              },
+              case: { id: task.caseId, name: task.caseName },
+            });
+          }
         }
 
         await fireTaskStatusChanged(fireRules, {

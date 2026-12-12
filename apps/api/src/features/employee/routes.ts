@@ -285,6 +285,13 @@ export function employeeRoutes(
 
         if (!result) return status(404, { error: "Equipment not found" });
 
+        if (result.statusChange) {
+          await fireRules("equipment.status_changed", {
+            orgId: principal.orgId,
+            ...result.statusChange,
+          }).catch(logFailure("equipment rule dispatch failed"));
+        }
+
         await dispatchChanges(result.changes);
 
         return { received: result.received };

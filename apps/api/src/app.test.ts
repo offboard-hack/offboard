@@ -11801,6 +11801,80 @@ describe.skipIf(!url)("api", () => {
     }
   });
 
+  it("fires equipment.status_changed for each item a delivered collection returns", async () => {
+    const trackingApp = createApp(webOrigin, repos, { ...appOptions, tracking: trackingConfig });
+
+    trackingStatus = 200;
+    trackingBody = JSON.stringify({
+      status: "TRACKING_STATUS_FOUND",
+      carrier: "CARRIER_CORREIOS",
+      payload: {
+        temEventoEntrega: true,
+        eventos: [{ descricao: "Objeto entregue ao destinatário" }],
+      },
+    });
+
+    const created = await (
+      await call("/offboardings", "POST", {
+        name: "Devolução Correios",
+        role: "Dev",
+        department: "TI",
+        deadline: "2027-02-01",
+        email: `coleta-${randomUUID()}@example.com`,
+      })
+    ).json();
+
+    const tags = [`COLETA-A-${created.id}`, `COLETA-B-${created.id}`];
+
+    for (const tag of tags) {
+      const added = await call("/equipment", "POST", {
+        item: "Notebook",
+        tag,
+        returnMethod: "pickup",
+        caseId: created.id,
+      });
+
+      expect(added.status).toBe(201);
+    }
+
+    await db
+      .update(tasks)
+      .set({ trackingCode: "EQ123456789BR" })
+      .where(and(eq(tasks.caseId, created.id), eq(tasks.checklistStepId, "collect")));
+
+    const conditionSets: Record<string, string>[] = [
+      { "equipment.status": "received" },
+      { "equipment.status": "received", "case.allEquipmentReceived": "true" },
+    ];
+
+    const rules = [];
+
+    for (const conditions of conditionSets) {
+      rules.push(
+        await repos.automationRules.createRule(defaultOrgId, {
+          name: "Returned equipment hook",
+          trigger: "equipment.status_changed",
+          conditions,
+          actions: [{ type: "webhook", url: hookUrl }],
+        }),
+      );
+    }
+
+    hooks.length = 0;
+
+    try {
+      expect((await trackingApp.handle(cronRequest())).status).toBe(200);
+
+      expect(hooks.map((hook) => hook.equipment?.tag)).toEqual([tags[0], tags[1], tags[1]]);
+      expect(hooks[0]).toMatchObject({
+        equipment: { tag: tags[0], status: "received", previousStatus: "with_person" },
+        case: { id: created.id, name: "Devolução Correios" },
+      });
+    } finally {
+      for (const rule of rules) await repos.automationRules.deleteRule(defaultOrgId, rule.id);
+    }
+  });
+
   describe("correios_check rule action", () => {
     const correiosPath = "/integrations/Transportadora%3A%3ACorreios";
 
