@@ -40,10 +40,27 @@ test("the FAQ is one native accordion with the first answer expanded", () => {
   expect(items.filter((attributes) => /\bopen\b/.test(attributes))).toEqual([items[0]]);
 });
 
+const schemas = [
+  ...html.matchAll(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/g),
+].map(([, json]) => JSON.parse(json));
+
+test("the summary credits the organization and shows the article dates", () => {
+  const organization = schemas.find((entry) => entry["@type"] === "Organization");
+  const article = schemas.find((entry) => entry["@type"] === "Article");
+  const summary = html.split('<section class="summary"')[1].split("</section>")[0];
+
+  expect(organization.sameAs).toContain("https://github.com/offboard-hack");
+  expect(article.author["@id"]).toBe(organization["@id"]);
+  expect(summary).toContain(`rel="author">${organization.name}</a>`);
+  expect(summary).toContain("TL;DR");
+
+  for (const date of [article.datePublished, article.dateModified]) {
+    expect(summary).toContain(`<time datetime="${date.slice(0, 10)}">`);
+  }
+});
+
 test("the published FAQ matches the questions and answers that visitors read", () => {
-  const schema = html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/);
-  const graph = JSON.parse(schema?.[1] ?? "{}")["@graph"];
-  const faq = graph.find((entry: { "@type": string }) => entry["@type"] === "FAQPage");
+  const faq = schemas.find((entry) => entry["@type"] === "FAQPage");
   const answers = [...html.matchAll(/<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/gs)];
 
   expect(faq.mainEntity).toEqual(

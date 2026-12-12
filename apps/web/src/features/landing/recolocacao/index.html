@@ -51,93 +51,112 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@graph": [
+        "@type": "Organization",
+        "@id": "https://off-board.xyz/#organization",
+        "name": "Offboard",
+        "url": "https://off-board.xyz/",
+        "logo": "https://off-board.xyz/offboard-icon.svg",
+        "email": "login@preview.off-board.xyz",
+        "description": "Plataforma brasileira de RH para gestão de desligamentos que oferece transição de carreira como benefício de saída para equipes de RH.",
+        "sameAs": ["https://github.com/offboard-hack"]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://off-board.xyz/#website",
+        "name": "Offboard",
+        "url": "https://off-board.xyz/",
+        "inLanguage": "pt-BR",
+        "publisher": {
+          "@id": "https://off-board.xyz/#organization"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "@id": "https://off-board.xyz/#software",
+        "name": "Offboard",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "pt-BR",
+        "url": "https://app.off-board.xyz/",
+        "description": "Plataforma de RH para gestão de desligamentos com checklist automático, devolução de equipamentos via Correios, pesquisa de saída e portal de transição de carreira para o colaborador.",
+        "provider": {
+          "@id": "https://off-board.xyz/#organization"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "@id": "https://off-board.xyz/#article",
+        "headline": "Offboard: plataforma de RH para desligamentos com benefício de recolocação",
+        "description": "Offboard é uma plataforma de RH para desligamentos que oferece transição de carreira como benefício de saída para equipes de RH.",
+        "inLanguage": "pt-BR",
+        "author": {
+          "@id": "https://off-board.xyz/#organization",
+          "@type": "Organization",
+          "name": "Offboard",
+          "url": "https://off-board.xyz/about"
+        },
+        "publisher": {
+          "@id": "https://off-board.xyz/#organization"
+        },
+        "datePublished": "2026-11-25T00:00:00-03:00",
+        "dateModified": "2026-12-12T00:00:00-03:00",
+        "image": "https://off-board.xyz/og-image.png",
+        "mainEntityOfPage": "https://off-board.xyz/"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
           {
-            "@type": "Organization",
-            "@id": "https://off-board.xyz/#organization",
-            "name": "Offboard",
-            "url": "https://off-board.xyz/",
-            "logo": "https://off-board.xyz/offboard-icon.svg",
-            "email": "login@preview.off-board.xyz",
-            "description": "Plataforma brasileira de RH para gestão de desligamentos que oferece transição de carreira como benefício de saída para equipes de RH.",
-            "sameAs": ["https://github.com/offboard-hack"]
+            "@type": "Question",
+            "name": "Quem pode receber o benefício?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A empresa escolhe a quem oferecer o acesso. O mesmo portal atende profissionais de diferentes áreas e níveis, inclusive quem está no primeiro emprego."
+            }
           },
           {
-            "@type": "WebSite",
-            "@id": "https://off-board.xyz/#website",
-            "name": "Offboard",
-            "url": "https://off-board.xyz/",
-            "inLanguage": "pt-BR",
-            "publisher": { "@id": "https://off-board.xyz/#organization" }
+            "@type": "Question",
+            "name": "A pessoa precisa pedir ajuda ao antigo gestor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RH libera o acesso pelo e-mail cadastrado. Depois disso, a própria pessoa pode consultar suas orientações, editar o currículo e acompanhar vagas."
+            }
           },
           {
-            "@type": "SoftwareApplication",
-            "@id": "https://off-board.xyz/#software",
-            "name": "Offboard",
-            "applicationCategory": "BusinessApplication",
-            "operatingSystem": "Web",
-            "inLanguage": "pt-BR",
-            "url": "https://app.off-board.xyz/",
-            "description": "Plataforma de RH para gestão de desligamentos com checklist automático, devolução de equipamentos via Correios, pesquisa de saída e portal de transição de carreira para o colaborador.",
-            "provider": { "@id": "https://off-board.xyz/#organization" }
+            "@type": "Question",
+            "name": "Precisamos integrar a folha ou o ERP para começar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RH pode cadastrar cada desligamento no portal ou importar uma lista por CSV. Esses dois caminhos permitem começar com os dados que a equipe já tem."
+            }
           },
           {
-            "@type": "Article",
-            "@id": "https://off-board.xyz/#article",
-            "headline": "Offboard: plataforma de RH para desligamentos com benefício de recolocação",
-            "description": "Offboard é uma plataforma de RH para desligamentos que oferece transição de carreira como benefício de saída para equipes de RH.",
-            "inLanguage": "pt-BR",
-            "author": { "@id": "https://off-board.xyz/#organization" },
-            "publisher": { "@id": "https://off-board.xyz/#organization" },
-            "datePublished": "2026-11-25T00:00:00-03:00",
-            "dateModified": "2026-12-12T00:00:00-03:00",
-            "image": "https://off-board.xyz/og-image.png",
-            "mainEntityOfPage": "https://off-board.xyz/"
+            "@type": "Question",
+            "name": "Quem vê o currículo e as candidaturas?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O currículo e as candidaturas individuais ficam no espaço do colaborador. Ele decide com quem compartilhar o PDF. No RH, o feedback de saída aparece em indicadores agregados."
+            }
           },
           {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "Quem pode receber o benefício?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "A empresa escolhe a quem oferecer o acesso. O mesmo portal atende profissionais de diferentes áreas e níveis, inclusive quem está no primeiro emprego."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "A pessoa precisa pedir ajuda ao antigo gestor?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "O RH libera o acesso pelo e-mail cadastrado. Depois disso, a própria pessoa pode consultar suas orientações, editar o currículo e acompanhar vagas."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Precisamos integrar a folha ou o ERP para começar?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "O RH pode cadastrar cada desligamento no portal ou importar uma lista por CSV. Esses dois caminhos permitem começar com os dados que a equipe já tem."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Quem vê o currículo e as candidaturas?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "O currículo e as candidaturas individuais ficam no espaço do colaborador. Ele decide com quem compartilhar o PDF. No RH, o feedback de saída aparece em indicadores agregados."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Como acompanhamos a devolução de equipamentos?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "O RH registra os bens que precisam voltar e acompanha cada devolução. Quando a empresa configura a integração com os Correios, a equipe também pode consultar o rastreio."
-                }
-              }
-            ]
+            "@type": "Question",
+            "name": "Como acompanhamos a devolução de equipamentos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "O RH registra os bens que precisam voltar e acompanha cada devolução. Quando a empresa configura a integração com os Correios, a equipe também pode consultar o rastreio."
+            }
           }
         ]
       }
@@ -1042,6 +1061,8 @@
         max-width: none;
       }
       .gallery {
+        display: grid;
+        grid-template-columns: 1fr auto auto 1fr;
         position: relative;
         isolation: isolate;
         min-width: 0;
@@ -1076,12 +1097,22 @@
         font-size: 0.95rem;
         font-weight: 700;
       }
+      @media (min-width: 640px) {
+        .gallery label:first-of-type {
+          justify-self: end;
+        }
+        .gallery label:last-of-type {
+          justify-self: start;
+        }
+      }
       .tab-input:checked + label {
         background: var(--accent);
         color: white;
       }
       .view {
-        display: none;
+        display: grid;
+        grid-area: 2 / 1 / 3 / -1;
+        visibility: hidden;
         text-align: left;
         grid-template-columns: 1fr 1fr;
         align-items: center;
@@ -1095,7 +1126,9 @@
       #escolha-cv:checked ~ #tela-cv,
       #escolha-vagas:checked ~ #tela-vagas,
       #escolha-job:checked ~ #tela-job {
-        display: grid;
+        visibility: visible;
+        --panel-opacity: 1;
+        --preview-offset: 0px;
       }
       .view-copy p {
         margin-top: 0.7rem;
@@ -1124,7 +1157,9 @@
         border-radius: 1.25rem;
         box-shadow: 0 16px 36px -18px rgb(36 10 65 / 32%);
       }
-      #tela-cv img,
+      #tela-cv img {
+        width: min(100%, 16rem);
+      }
       #tela-agenda img {
         width: min(100%, 20rem);
       }
@@ -1391,11 +1426,10 @@
       }
       @media (max-width: 639px) {
         .gallery {
-          display: grid;
           grid-template-columns: 1fr 1fr;
         }
         .view {
-          grid-column: 1 / -1;
+          grid-row: 3;
           grid-template-columns: 1fr;
         }
         .steps li {
@@ -1416,6 +1450,20 @@
       }
       .summary {
         padding-top: clamp(3rem, 6vw, 5.7rem);
+      }
+      .summary blockquote {
+        max-width: 62ch;
+        margin: 1rem auto;
+        text-align: center;
+        text-wrap: balance;
+        color: var(--muted);
+      }
+      .byline {
+        margin: auto;
+        max-width: none;
+        text-align: center;
+        font-size: 0.92rem;
+        color: var(--muted);
       }
       .summary-grid {
         display: grid;
@@ -1701,8 +1749,27 @@
         :is(.cta, .finder button, .examples button, .tab-input + label):active:not(:focus-visible) {
           transform: scale(0.97);
         }
-        body:not(:has(:focus-visible)) #portais:popover-open,
-        .gallery:not(:has(:focus-visible)) .view {
+        .gallery label {
+          transition:
+            background-color 150ms ease,
+            color 150ms ease,
+            transform 140ms var(--ease-out);
+        }
+        .gallery .view > * {
+          transition:
+            opacity 160ms ease,
+            transform 220ms var(--ease-out);
+        }
+        .gallery:has(:focus-visible) :is(label, .view > *) {
+          transition: none;
+        }
+        .view > * {
+          opacity: var(--panel-opacity, 0);
+        }
+        .view .product-shot {
+          transform: translateY(var(--preview-offset, 8px));
+        }
+        body:not(:has(:focus-visible)) #portais:popover-open {
           transition:
             transform 190ms var(--ease-out),
             opacity 150ms ease;
@@ -2021,7 +2088,16 @@
       </section>
       <section class="summary" aria-labelledby="resumo">
         <div class="wrap">
-          <h2 id="resumo">Dois portais para a mesma transição</h2>
+          <h2 id="resumo"><span class="benefit-label">Resumo (TL;DR)</span>O que é a Offboard?</h2>
+          <blockquote cite="https://off-board.xyz/about">
+            “A Offboard reúne em um único fluxo o que a equipe de RH precisa concluir em cada
+            desligamento e o apoio prático que a pessoa precisa ao sair da empresa.”
+          </blockquote>
+          <p class="byline">
+            Por <a href="/about" rel="author">Offboard</a> · Publicado em
+            <time datetime="2026-11-25">25/11/2026</time> · Atualizado em
+            <time datetime="2026-12-12">12/12/2026</time>
+          </p>
           <div class="summary-grid">
             <div>
               <div class="spot" aria-hidden="true"></div>
@@ -2418,7 +2494,7 @@
           </svg>
         </a>
         <nav aria-label="Rodapé">
-          <a href="https://off-board.xyz/about" rel="author">Sobre a Offboard</a>
+          <a href="/about">Sobre a Offboard</a>
           <a href="#privacidade" id="privacy-link">Privacidade do colaborador</a>
           <a href="https://www.siterastreio.com.br/" target="_blank" rel="noopener noreferrer"
             >Rastreamento</a
@@ -2431,10 +2507,6 @@
       </div>
       <div class="wrap credits">
         <span>© 2026 Offboard</span>
-        <p>
-          Publicado em <time datetime="2026-11-25">25/11/2026</time> · Atualizado em
-          <time datetime="2026-12-12">12/12/2026</time>
-        </p>
       </div>
       <div class="wrap" id="privacidade" tabindex="-1">
         <p>
