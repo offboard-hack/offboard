@@ -103,6 +103,10 @@ Everything in the HR portal and the collaborator portal runs locally. The integr
 | Cloudflare R2                                    | Résumé files are stored in `.data/resumes` (set by `npm run setup`)                           | Deploy to Workers with `OFFBOARD_RESUMES_BUCKET`         |
 | Browserbase, Turnstile, Slack, Correios tracking | AI Apply, captcha, Slack actions and package tracking are off                                 | See [apps/api/README.md](apps/api/README.md#run-locally) |
 
+On start, the API logs each optional integration that is off, what that disables and which variable turns it on, so nothing fails silently.
+
+`npm run smoke -- <url>` checks a running deployment end to end: API health, a database read through the API, the sign-in page, both demo portals rendered on the server, and the security headers. CI runs it on every pull request against the Node build (API + `apps/web/server.node.ts`, outside Cloudflare) and after every production deploy against `app.off-board.xyz`, so a break in either runtime fails loudly.
+
 To run outside Cloudflare in production, on Node or Docker Compose, see [docs/self-hosting.md](docs/self-hosting.md).
 
 ### Step by step

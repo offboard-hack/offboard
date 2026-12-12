@@ -42,6 +42,21 @@ jobs:
       - run: npm run migrate -w @offboard/db
       - run: npm test
       - run: npm run build -w @offboard/web
+      - name: Smoke test the Node build (outside Cloudflare)
+        env:
+          DATABASE_URL: postgresql://offboard:offboard@127.0.0.1:5432/offboard_smoke
+          POSTGRES_URL: postgresql://offboard:offboard@127.0.0.1:5432/offboard_smoke
+          NODE_ENV: development
+          EMAIL_PROVIDER: console
+          WEB_ORIGIN: http://localhost:3000
+          SMOKE_ATTEMPTS: "10"
+        run: |
+          export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+          PGPASSWORD=offboard createdb -h 127.0.0.1 -U offboard offboard_smoke
+          npm run migrate -w @offboard/db
+          npm run start -w @offboard/api > "$RUNNER_TEMP/api.log" 2>&1 &
+          PORT=3000 npm run serve -w @offboard/web > "$RUNNER_TEMP/web.log" 2>&1 &
+          node scripts/smoke.mjs http://localhost:3000 || { cat "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"; exit 1; }
       - run: npm run build:cloudflare -w @offboard/web
 
   security:
@@ -112,8 +127,7 @@ jobs:
             exit 0
           fi
           ../../node_modules/.bin/cf deploy --prebuilt --mode cloudflare --no-provision
-          curl --fail --silent --show-error --retry 5 https://app.off-board.xyz/api/health
-          curl --fail --silent --show-error --retry 5 https://app.off-board.xyz/entrar --output /dev/null
+          node ../../scripts/smoke.mjs https://app.off-board.xyz
           cd landing
           landing_assets=$(mktemp -d)
           node assemble.ts "$landing_assets"

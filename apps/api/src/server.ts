@@ -27,6 +27,33 @@ const aiModel = resolveModel({
   anthropicKey: process.env.ANTHROPIC_API_KEY,
 });
 
+const optionalIntegrations = [
+  {
+    off: !aiModel,
+    effect: "AI résumé reading and job matching answer 503",
+    fix: "ANTHROPIC_API_KEY",
+  },
+  {
+    off: !process.env.ABACATEPAY_API_KEY,
+    effect: "co-pay checkout answers 503",
+    fix: "ABACATEPAY_API_KEY",
+  },
+  {
+    off: !process.env.RESUME_STORAGE_DIR,
+    effect: "résumé file upload answers 503",
+    fix: "RESUME_STORAGE_DIR",
+  },
+  {
+    off: !process.env.TRACKING_API_KEY,
+    effect: "package tracking is off",
+    fix: "TRACKING_API_KEY",
+  },
+].filter((integration) => integration.off);
+
+for (const { effect, fix } of optionalIntegrations) {
+  console.info(`[offboard] optional integration off: ${effect} (set ${fix} to enable)`);
+}
+
 const db = createClient(config.POSTGRES_URL);
 const repos = createRepositories(db);
 const { auth, origin, sender } = createRuntimeAuth(db, repos.talent, config.WEB_ORIGIN);
