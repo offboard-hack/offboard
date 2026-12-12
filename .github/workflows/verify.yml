@@ -117,6 +117,9 @@ jobs:
           cd landing
           landing_assets=$(mktemp -d)
           cp ../src/features/landing/recolocacao/index.html "$landing_assets/index.html"
+          cp ../src/features/landing/sobre/index.html "$landing_assets/about.html"
+          cp -R ../public/fonts ../public/landing "$landing_assets/"
+          cp ../public/og-image.png ../public/offboard-icon.svg "$landing_assets/"
           cp ../public/robots.txt ../public/llms.txt "$landing_assets/"
           ../../../node_modules/.bin/cf deploy "$landing_assets" --no-provision
           curl --fail --silent --show-error --retry 5 --retry-all-errors https://off-board.xyz/ --output /dev/null

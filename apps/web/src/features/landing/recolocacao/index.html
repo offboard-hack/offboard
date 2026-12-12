@@ -13,15 +13,6 @@
     <link rel="alternate" type="text/markdown" title="llms.txt" href="/llms.txt" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/nunito-sans.woff2" crossorigin />
     <link
-      rel="preload"
-      as="image"
-      type="image/webp"
-      href="/landing/hero-cv.webp"
-      imagesrcset="/landing/hero-cv-240w.webp 240w, /landing/hero-cv.webp 320w"
-      imagesizes="(max-width: 720px) min(100vw - 3rem, 280px), 320px"
-      fetchpriority="high"
-    />
-    <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048.0%2048.0%22%20width%3D%22480%22%20height%3D%22480%22%3E%3Ctitle%3Eoffboard%3C%2Ftitle%3E%3Crect%20width%3D%2248.0%22%20height%3D%2248.0%22%20rx%3D%2211.0%22%20fill%3D%22%237A12D9%22%2F%3E%3Cpath%20d%3D%22M19.5%2030.5%20L31%2019%20M22%2019%20H31%20V28%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22miter%22%2F%3E%3C%2Fsvg%3E%0A"
     />
@@ -164,13 +155,19 @@
       :root {
         color-scheme: light;
         --paper: #fff;
-        --ink: #261e29;
+        --ink: #1c0f2e;
         --muted: #615861;
-        --line: #ded9d9;
-        --wash: #f6f5f8;
-        --grid-rule: rgb(91 70 107 / 0.065);
-        --accent: #7014ae;
+        --line: #e6e0ec;
+        --wash: #f7f5fa;
+        --accent: #7a12d9;
         --accent-hover: #561184;
+        --lilac: #bf9bf4;
+        --tint: #f0e6ff;
+        --night: #18092f;
+        --aurora:
+          radial-gradient(ellipse 70% 65% at 50% 92%, #bf9bf4, #642ad2 47%, transparent 90%),
+          linear-gradient(165deg, var(--night) 15%, #32126a 68%, #462182);
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         --rail: min(100% - 2.5rem, 72rem);
         font-family: "Nunito Sans", sans-serif;
         scroll-padding-top: 1.5rem;
@@ -223,10 +220,14 @@
       }
       a:focus-visible,
       button:focus-visible,
-      summary:focus-visible,
-      .tab-input:focus-visible + label {
+      summary:focus-visible {
         outline: 3px solid currentColor;
         outline-offset: 4px;
+      }
+      .tab-input:focus-visible + label,
+      .finder button:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
       }
       [hidden] {
         display: none !important;
@@ -255,111 +256,151 @@
         background: white;
         padding: 0.5rem 1rem;
       }
+      ::selection {
+        color: var(--ink);
+        background: var(--lilac);
+      }
       header {
-        border-bottom: 1px solid var(--line);
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: 1;
+        color: white;
       }
       .mast {
-        display: flex;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
         align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 0.25rem 1rem;
-        min-height: 4.3rem;
-      }
-      .portal-access {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0 clamp(0.85rem, 2vw, 1.75rem);
+        min-height: 5.5rem;
         font-size: 0.9375rem;
-        font-weight: 700;
+        font-weight: 650;
       }
-      .portal-access a {
-        display: inline-flex;
+      .sections {
+        display: flex;
+        background: rgb(255 255 255 / 7%);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
+        border-radius: 2rem;
+        padding: 0.2rem;
+      }
+      .mast a {
+        display: flex;
         align-items: center;
         min-height: 44px;
+        padding-inline: clamp(0.65rem, 1.4vw, 1.4rem);
         text-decoration: none;
       }
-      .portal-access a:hover,
-      .portal-access a:focus-visible {
-        text-decoration: underline;
+      .sections a {
+        border-radius: inherit;
       }
-      .portal-access a:last-child {
-        border: 1px solid var(--line);
-        border-radius: 2rem;
-        padding-inline: 0.9rem;
+      .sections a:is(:hover, :focus-visible) {
+        background: rgb(255 255 255 / 13%);
       }
-      @media (max-width: 639px) {
-        .portal-access a:last-child {
-          padding-inline: 0.55rem;
-        }
+      #portais {
+        position: absolute;
+        inset: 4.5rem max(1.25rem, (100% - var(--rail)) / 2) auto auto;
+        margin: 0;
+        padding: 0.5rem;
+        border: none;
+        border-radius: 1rem;
+        color: var(--ink);
+        box-shadow: 0 1rem 3rem rgb(22 10 42 / 28%);
+        transform-origin: top right;
+      }
+      #portais a:hover {
+        background: var(--wash);
+        border-radius: 0.5rem;
       }
       .hero {
         position: relative;
         isolation: isolate;
-        overflow: hidden;
-        background: var(--paper);
-        border-bottom: 1px solid var(--line);
+        color: white;
+        padding-top: clamp(8.5rem, 10.8vw, 11rem);
       }
-      .hero::before,
-      .closing .wrap::before {
+      /* Static-page adaptations of Aceternity UI's Spotlight New and Background Beams. */
+      .sky {
         position: absolute;
-        inset: 0;
-        z-index: -1;
+        inset: 0 0 12% 0;
+        overflow: hidden;
         pointer-events: none;
+        z-index: -1;
+        background: var(--aurora);
+        mask-image: linear-gradient(black 75%, transparent);
+      }
+      .sky::before,
+      .sky::after {
         content: "";
-        background-image:
-          linear-gradient(var(--grid-rule) 1px, transparent 1px),
-          linear-gradient(90deg, var(--grid-rule) 1px, transparent 1px);
-        background-size: 4.8rem 4.8rem;
+        position: absolute;
+        top: -55%;
+        left: -6%;
+        width: 43%;
+        height: 150%;
+        transform: rotate(-45deg);
+        background:
+          radial-gradient(ellipse 14% 50% at 39% 42%, #e4cbff26, transparent),
+          radial-gradient(ellipse 9% 50% at 13% 56%, #d4a8ff21, transparent),
+          radial-gradient(ellipse 50% 50% at 50% 50%, #a870ff52, transparent);
       }
-      .hero::before {
-        mask-image: linear-gradient(0deg, black 8%, transparent 98%);
+      .sky::after {
+        left: auto;
+        right: -6%;
+        transform: rotate(45deg);
       }
-      .hero-grid {
-        padding: clamp(2.8rem, 5.3vw, 5.2rem) 0 1.4rem;
+      @media (max-width: 739px) {
+        .sky::before,
+        .sky::after {
+          top: -34%;
+          height: 92%;
+          opacity: 0.7;
+        }
+      }
+      .beams {
+        position: absolute;
+        width: 100%;
+        height: 69%;
+        bottom: 7%;
+        fill: none;
+        stroke: url(#beam-light);
+        stroke-width: 0.85;
+      }
+      .sky .spot {
+        background: radial-gradient(circle, #efddff 1px, transparent 1.5px) 0 0 / 16px 16px;
+        mask-image: radial-gradient(closest-side, black, transparent);
       }
       .hero-copy {
         text-align: center;
-        margin: auto;
-        max-width: 60rem;
       }
       .hero h1 {
-        max-width: 60rem;
-        margin: auto;
-        font-size: clamp(2.35rem, 5.1vw, 4.6rem);
-        line-height: 1.05;
-        font-weight: 665;
-        letter-spacing: -0.035em;
+        font-size: clamp(2.25rem, 5.25vw, 4.875rem);
+        font-weight: 650;
+        letter-spacing: -0.04em;
+        line-height: 1.04;
       }
       .hero h1 span {
-        display: block;
+        display: inline-block;
       }
-      .hero-copy > p {
-        margin: 1.05rem auto 0;
-        max-width: 52ch;
-        color: var(--muted);
+      .highlight {
+        position: relative;
+        color: #e0c4ff;
+        white-space: nowrap;
       }
-      .hero-actions {
+      .highlight svg {
+        position: absolute;
+        width: 100%;
+        left: 0;
+        bottom: -0.14em;
+        fill: var(--lilac);
+      }
+      .hero-copy p {
+        max-width: 56ch;
+        margin: 1.75rem auto;
+        color: #f1e9ff;
+        text-wrap: balance;
+      }
+      .actions {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 0.75rem;
-        margin-top: 1.35rem;
       }
-      .hero-demo {
-        display: inline-flex;
-        min-height: 3rem;
-        align-items: center;
-        padding: 0.72rem 1.3rem;
-        border: 1px solid var(--line);
-        border-radius: 2rem;
-        background: var(--paper);
-        font-weight: 750;
-        line-height: 1.25;
-        text-decoration: none;
-      }
-      .caption,
       figcaption {
         font-size: 0.84rem;
         color: var(--muted);
@@ -370,8 +411,10 @@
         align-items: center;
         justify-content: center;
         gap: 0.85rem;
-        background: var(--accent);
-        color: white;
+        background: white;
+        color: var(--accent-hover);
+        cursor: pointer;
+        border: none;
         padding: 0.72rem 1.3rem;
         border-radius: 2rem;
         font-weight: 750;
@@ -380,144 +423,283 @@
         text-decoration: none;
       }
       .cta:focus-visible {
-        outline-color: var(--ink);
+        outline-color: white;
+      }
+      .mast .cta {
+        justify-self: end;
+        min-height: 2.75rem;
+      }
+      .secondary {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: rgb(255 255 255 / 38%);
+        color: white;
+      }
+      .secondary::after {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        z-index: -1;
+        background: #442080;
+        border-radius: inherit;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        :is(.mast, .hero, .closing) .cta:not(.secondary):hover {
+          background: var(--tint);
+          color: var(--accent-hover);
+        }
+        .benefit-access .cta:hover {
+          background: var(--accent-hover);
+        }
+        .secondary:hover::after {
+          background: #341460;
+        }
       }
       .icon {
         flex-shrink: 0;
       }
-      .hero-weave,
-      .wave-canvas {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        z-index: -1;
-        pointer-events: none;
-      }
-      .hero-weave {
-        color: #b9adc4;
-        opacity: 0.48;
-        mask-image: linear-gradient(175deg, transparent 16%, black 92%);
-      }
-      .wave-canvas {
-        opacity: 0;
-      }
-      .hero.wave-rendered .hero-weave {
-        visibility: hidden;
-      }
-      .hero.wave-rendered .wave-canvas {
-        opacity: 1;
-      }
-      .showcase {
-        position: relative;
+      .preview {
         display: grid;
-        grid-template-columns: 1fr minmax(16rem, 21rem) 1fr;
-        gap: clamp(1.25rem, 3.2vw, 3.4rem);
-        align-items: center;
-        margin: clamp(2.1rem, 3.7vw, 3.5rem) auto 0;
-        max-width: 59rem;
+        grid-template-columns: 18% 1fr;
+        max-width: 62rem;
+        margin: clamp(2.5rem, 4vw, 4rem) auto 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-size: clamp(0.75rem, 1.05vw, 0.875rem);
+        text-decoration: none;
+        border-radius: 1.25rem;
+        box-shadow:
+          0 0 0 1px #ffffff80,
+          0 0 0 8px #ffffff30,
+          0 24px 64px -20px rgb(36 10 65 / 32%),
+          0 2px 8px rgb(20 8 39 / 8%);
       }
-      .showcase > figcaption {
-        grid-column: 1/-1;
-        text-align: center;
-        line-height: 1.4;
-        font-size: 0.78rem;
-        margin-top: -0.85rem;
+      .preview:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: -5px;
       }
-      .sample,
-      .screen {
-        background: white;
-        border: 1px solid #d8d1dc;
-        border-radius: 1rem;
-        box-shadow: 0 0.7rem 1.6rem -0.95rem rgb(45 21 63 / 0.2);
+      .sidebar {
+        padding: 1.6em 0.85em;
+        border-right: 1px solid var(--line);
       }
-      .screen {
-        padding: 0.45rem;
-        min-width: 0;
-        overflow: hidden;
-      }
-      .screen img {
+      .sidebar > svg {
         display: block;
-        width: 100%;
+        margin: 0 0 2em 0.8em;
+        width: 7.5em;
         height: auto;
-        border-radius: 0.65rem;
       }
-      .sample {
+      .sidebar span {
         display: flex;
-        gap: 0.75rem;
         align-items: center;
-        padding: 0.85rem 1rem;
-        justify-self: start;
+        gap: 0.72em;
+        padding: 0.7em;
+        margin-bottom: 0.45em;
+        font-weight: 650;
+        font-size: 0.94em;
+      }
+      .sidebar span:first-of-type {
+        background: var(--tint);
+        color: var(--accent);
+        border-radius: 0.65em;
+      }
+      .sidebar span svg {
+        width: 1.25em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .dashboard {
         min-width: 0;
+        padding: 1.6em 2em 2em;
       }
-      .sample:first-child {
-        justify-self: end;
-        align-self: end;
-        margin-bottom: 1.9rem;
+      .dashboard-title,
+      .stats,
+      .queue li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75em;
       }
-      .sample:last-of-type {
-        align-self: start;
-        margin-top: 1.8rem;
+      .dashboard-title {
+        font-size: 1.35em;
+        font-weight: 750;
+        letter-spacing: -0.025em;
       }
-      .sample svg {
-        width: 1.25rem;
-        height: 1.25rem;
-        flex: none;
-        color: #604476;
-      }
-      .sample small,
-      .sample strong {
-        display: block;
-        line-height: 1.35;
-      }
-      .sample small {
+      .dashboard small {
+        font-size: 0.875em;
         color: var(--muted);
-        font-size: 0.77rem;
+        font-weight: 550;
       }
-      .sample strong {
-        font-size: 0.98rem;
-        font-weight: 740;
+      .dashboard-title small {
+        font-size: 0.66em;
+        letter-spacing: normal;
       }
-      .pause {
-        position: absolute;
-        right: max(1rem, calc((100% - 78rem) / 2));
-        bottom: 1rem;
+      .stats {
+        margin: 1.4em 0;
+        padding: 1.45em 1.4em;
+        background: var(--wash);
+        border-radius: 0.9em;
+      }
+      .stats strong {
+        display: block;
+        font-size: 1.7em;
+        font-weight: 750;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+      .panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.2em;
+      }
+      .panels > div {
+        border: 1px solid var(--line);
+        border-radius: 0.9em;
+        padding: 1.15em;
+      }
+      .queue {
+        list-style: none;
+        padding: 0;
+        margin: 0.5em 0 0;
+      }
+      .queue li {
+        padding: 1em 0;
+        font-size: 0.94em;
+        font-weight: 650;
+      }
+      .queue li + li {
+        border-top: 1px solid var(--line);
+      }
+      .queue b {
         display: grid;
         place-items: center;
-        width: 2.75rem;
-        height: 2.75rem;
-        cursor: pointer;
-        color: var(--ink);
-        background: white;
-        border: 1px solid var(--line);
+        background: var(--tint);
+        color: var(--accent-hover);
         border-radius: 50%;
+        width: 2.5em;
+        height: 2.5em;
+        font-size: 0.85em;
       }
-      .pause svg {
-        width: 1rem;
+      .queue li:nth-child(3n + 2) b {
+        background: #ffe6d3;
+        color: #8e4416;
       }
-      @media (hover: hover) and (pointer: fine) {
-        .cta:hover {
-          background: var(--accent-hover);
+      .queue li:nth-child(3n) b {
+        background: #cdf5ec;
+        color: #116559;
+      }
+      .queue small {
+        margin-left: auto;
+      }
+      .bars {
+        display: flex;
+        justify-content: space-around;
+        align-items: end;
+        height: 19em;
+        margin-top: 1em;
+        background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 25%);
+      }
+      .bars span {
+        display: grid;
+        align-content: end;
+        justify-items: center;
+        gap: 0.5em;
+        font-size: 0.8em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .bars span::before {
+        content: "";
+        height: calc(var(--count) * 2.25em);
+        width: 2.35em;
+        border-radius: 0.4em 0.4em 0 0;
+        background: linear-gradient(#bf9bf4, #7a12d9 62%, #462182);
+        transform-origin: bottom;
+      }
+      @media (max-width: 960px) {
+        .preview {
+          grid-template-columns: 1fr;
         }
-        .hero-demo:hover,
-        .pause:hover {
-          border-color: var(--ink);
+        .sidebar {
+          display: none;
         }
       }
-      @media (prefers-reduced-motion: no-preference) {
-        .cta,
-        .pause {
-          transition:
-            transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
-            background-color 130ms ease;
+      @media (max-width: 739px) {
+        .mast {
+          grid-template-columns: 1fr auto;
+          min-height: 4.5rem;
         }
-        .cta:active:not(:focus-visible),
-        .pause:active:not(:focus-visible) {
-          transform: scale(0.975);
+        .mast > svg {
+          width: 7rem;
+          height: auto;
+        }
+        .sections,
+        .panels > div:first-child,
+        .stats > div:last-child {
+          display: none;
+        }
+        .hero {
+          padding-top: 7.5rem;
+        }
+        .sky {
+          bottom: 15%;
+        }
+        .beams {
+          height: 45%;
+          bottom: 21%;
+          opacity: 0.65;
+        }
+        .hero h1 {
+          font-size: clamp(2.125rem, 8.75vw, 3.3rem);
+        }
+        .hero h1 br {
+          display: none;
+        }
+        .hero-copy p {
+          font-size: 1rem;
+          max-width: 37ch;
+        }
+        .actions .cta {
+          padding-inline: 1rem;
+          gap: 0.4rem;
+          font-size: 0.925rem;
+        }
+        .dashboard {
+          padding: 1.25em 1em;
+        }
+        .dashboard-title {
+          font-size: 1.18em;
+          flex-wrap: wrap;
+          gap: 0.3em;
+        }
+        .dashboard-title small {
+          font-size: 0.76em;
+        }
+        .stats {
+          padding: 0.85em;
+          margin: 1em 0;
+        }
+        .panels {
+          grid-template-columns: 1fr;
+        }
+        .bars {
+          height: 15em;
+        }
+        .bars span::before {
+          height: calc(var(--count) * 1.7em);
         }
       }
-      @media (prefers-reduced-motion: reduce) {
-        .pause {
+      @media (max-width: 379px) {
+        .mast .cta {
+          padding-inline: 1rem;
+        }
+        .actions .cta {
+          width: 100%;
+        }
+        .bars span:last-child {
           display: none;
         }
       }
@@ -544,7 +726,7 @@
         background: var(--paper);
         border: 1px solid var(--line);
         border-radius: 2rem;
-        box-shadow: 0 10px 30px -18px rgb(80 30 120 / 0.45);
+        box-shadow: 0 10px 30px -18px rgb(36 10 65 / 32%);
         transition:
           border-color 160ms ease,
           box-shadow 160ms ease;
@@ -552,17 +734,44 @@
       .finder:focus-within {
         border-color: var(--accent);
         box-shadow:
-          0 0 0 4px rgb(112 20 174 / 0.12),
-          0 10px 30px -18px rgb(80 30 120 / 0.45);
+          0 0 0 4px var(--tint),
+          0 10px 30px -18px rgb(36 10 65 / 32%);
       }
-      .finder input {
+      .query {
+        display: grid;
         flex: 1;
         min-width: 0;
+        align-items: center;
+      }
+      .finder input,
+      .hints {
+        grid-area: 1 / 1;
+        min-width: 0;
+        font-size: 1.05rem;
+      }
+      .hints {
+        display: none;
+        pointer-events: none;
+        color: var(--muted);
+      }
+      .query input:placeholder-shown:not(:focus) + .hints {
+        display: grid;
+      }
+      .hints span {
+        grid-area: 1 / 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hints span:not(:first-child) {
+        opacity: 0;
+      }
+      .finder input {
+        width: 100%;
         min-height: 2.9rem;
         border: 0;
         outline: 0;
         background: transparent;
-        font-size: 1.05rem;
       }
       .finder button {
         display: inline-flex;
@@ -585,8 +794,12 @@
         stroke-width: 2;
       }
       .finder button:disabled {
-        opacity: 0.6;
         cursor: progress;
+      }
+      .finder button:not(:disabled) .loader,
+      .finder button:not(.success) .check,
+      .finder button:is(:disabled, .success) .magnifier {
+        display: none;
       }
       .examples {
         display: flex;
@@ -634,7 +847,7 @@
       }
       @media (prefers-reduced-motion: no-preference) {
         .person {
-          animation: person-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+          animation: person-in 240ms var(--ease-out) both;
           animation-delay: calc(var(--order, 0) * 45ms);
         }
       }
@@ -656,7 +869,7 @@
         width: 2.75rem;
         height: 2.75rem;
         border-radius: 50%;
-        background: #efe6f6;
+        background: var(--tint);
         color: var(--accent);
         font-weight: 800;
         font-size: 0.95rem;
@@ -674,7 +887,7 @@
         margin-left: auto;
         padding: 0.2rem 0.6rem;
         border-radius: 2rem;
-        background: #f0e7f7;
+        background: var(--tint);
         color: var(--accent);
         font-size: 0.8rem;
         font-weight: 800;
@@ -793,12 +1006,63 @@
         margin: 0.7rem auto 0;
         color: var(--muted);
       }
+      .benefit-label {
+        display: block;
+        margin-bottom: 0.8rem;
+        color: var(--accent);
+        font-size: 0.85rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .benefit-access {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin: 3.2rem auto 0;
+        max-width: 58rem;
+      }
+      .benefit-access p {
+        font-size: 1rem;
+        color: var(--muted);
+      }
+      .benefit-access strong {
+        display: block;
+        font-size: 1.15rem;
+        color: var(--ink);
+      }
+      .benefit-access .cta {
+        background: var(--accent);
+        color: white;
+        outline-color: var(--accent);
+      }
+      .benefit-access + .demo-open {
+        max-width: none;
+      }
       .gallery {
+        position: relative;
+        isolation: isolate;
         min-width: 0;
         padding: 0;
         border: 0;
-        margin: 1.6rem 0 0;
+        margin: 1.6rem 0 1.25rem;
         text-align: center;
+      }
+      .gallery::before,
+      .gallery::after {
+        content: "";
+        position: absolute;
+        inset: 50% 3% -0.65rem;
+        z-index: -1;
+        background: var(--lilac);
+        border-radius: 1.6rem;
+      }
+      .gallery::after {
+        inset: 50% 6% -1.25rem;
+        z-index: -2;
+        background: var(--tint);
       }
       .tab-input + label {
         display: inline-flex;
@@ -813,7 +1077,7 @@
         font-weight: 700;
       }
       .tab-input:checked + label {
-        background: var(--ink);
+        background: var(--accent);
         color: white;
       }
       .view {
@@ -824,17 +1088,26 @@
         gap: clamp(1.5rem, 5vw, 5rem);
         padding: clamp(1.35rem, 3.8vw, 3.2rem);
         margin-top: 1.25rem;
-        background: var(--wash);
+        background: linear-gradient(120deg, #f7f2ff 30%, #e5d4ff);
         border-radius: 1.6rem;
       }
       #escolha-agenda:checked ~ #tela-agenda,
       #escolha-cv:checked ~ #tela-cv,
+      #escolha-vagas:checked ~ #tela-vagas,
       #escolha-job:checked ~ #tela-job {
         display: grid;
       }
       .view-copy p {
         margin-top: 0.7rem;
         color: var(--muted);
+      }
+      .view-copy a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: 0.6rem;
+        color: var(--accent-hover);
+        font-weight: 750;
       }
       .product-shot {
         min-width: 0;
@@ -843,15 +1116,13 @@
         align-content: center;
         justify-items: center;
         gap: 0.7rem;
-        padding: 1rem;
-        background: var(--paper);
-        border: 1px solid var(--line);
-        border-radius: 1rem;
       }
       .product-shot img {
         display: block;
-        max-width: 100%;
+        width: min(100%, 25rem);
         height: auto;
+        border-radius: 1.25rem;
+        box-shadow: 0 16px 36px -18px rgb(36 10 65 / 32%);
       }
       .product-shot figcaption {
         font-size: 0.76rem;
@@ -863,50 +1134,86 @@
         gap: clamp(1.8rem, 6vw, 6.5rem);
         align-items: start;
       }
-      .included {
-        background: var(--wash);
-      }
-      .included h2 {
+      .questions h2,
+      .summary h2 {
         max-width: 21ch;
         margin: 0 auto;
         text-align: center;
       }
-      .steps {
+      .included {
+        background: var(--night);
+        color: white;
+      }
+      .included .wrap {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: clamp(1.2rem, 4vw, 3.5rem);
+        grid-template-columns: 0.85fr 1.15fr;
+        align-items: start;
+        gap: 3rem;
+      }
+      .included h2 {
+        position: sticky;
+        top: 5rem;
+        max-width: 15ch;
+      }
+      .steps {
+        position: relative;
         padding: 0;
-        margin-top: 2.25rem;
         counter-reset: step;
         list-style: none;
       }
+      .steps::before,
+      .steps::after {
+        content: "";
+        position: absolute;
+        inset: 1.35rem auto 0 1.32rem;
+        width: 2px;
+        background: linear-gradient(#462182 70%, transparent);
+      }
+      .steps::after {
+        background: linear-gradient(var(--lilac), #7a12d9 72%, transparent 92%);
+        transform-origin: top;
+      }
       .steps li {
-        border-top: 1px solid var(--line);
-        padding-top: 1rem;
+        position: relative;
+        padding: 0.5rem 0 0 4.25rem;
         counter-increment: step;
+      }
+      .steps li + li {
+        margin-top: 3rem;
       }
       .steps li::before {
         content: counter(step, decimal-leading-zero);
-        display: block;
-        font-size: 0.88rem;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 2.7rem;
+        height: 2.7rem;
+        border: 1px solid #9060cc;
+        border-radius: 50%;
+        background: #32126a;
+        font-size: 1rem;
         font-weight: 740;
-        color: var(--muted);
-        margin-bottom: 0.85rem;
+        color: var(--tint);
         font-variant-numeric: tabular-nums;
       }
       .steps h3 {
-        font-size: 1.25rem;
+        font-size: 1.45rem;
         letter-spacing: -0.025em;
       }
-      .steps p,
       .story p,
       .accordion p {
         color: var(--muted);
       }
       .steps p {
         margin-top: 0.45rem;
+        color: #e0d3f3;
+        font-size: 1rem;
       }
       .story {
+        background: var(--wash);
         border-bottom: 1px solid var(--line);
       }
       .story h2 {
@@ -919,35 +1226,65 @@
         font-size: 0.88rem;
       }
       .accordion {
-        border-top: 1px solid var(--line);
-        min-width: 0;
+        display: grid;
+        gap: 0.5rem;
+        max-width: 49rem;
+        margin: clamp(1.75rem, 4vw, 3rem) auto 0;
       }
       details {
-        border-bottom: 1px solid var(--line);
+        padding: 0.4rem clamp(1rem, 2vw, 1.5rem);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+      }
+      details[open] {
+        background: linear-gradient(110deg, #f5eeff, #faf8ff);
+        border-color: #dfcbfa;
       }
       summary {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        min-height: 3.6rem;
+        min-height: 3.75rem;
         gap: 1rem;
-        padding: 0.8rem 0.1rem;
+        padding: 0.7rem 0;
         list-style: none;
-        font-weight: 720;
+        font-size: clamp(1rem, 1.6vw, 1.2rem);
+        font-weight: 750;
+        line-height: 1.35;
         cursor: pointer;
       }
       summary::-webkit-details-marker {
         display: none;
       }
-      summary svg {
-        width: 1rem;
-        height: 1rem;
+      summary::after {
+        content: "";
+        flex: 0 0 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: linear-gradient(currentColor 0 0) center / 14px 2px no-repeat var(--wash);
       }
-      details[open] > summary svg {
-        transform: rotate(45deg);
+      summary::before {
+        content: "";
+        position: absolute;
+        right: calc(1rem - 7px);
+        width: 14px;
+        height: 2px;
+        background: currentColor;
+        transform: rotate(90deg);
+      }
+      details[open] summary::after {
+        color: white;
+        background-color: var(--accent);
+      }
+      details[open] summary::before {
+        opacity: 0;
+        transform: rotate(0);
       }
       details p {
-        padding-bottom: 1rem;
+        padding: 0 0 1.1rem;
+        font-size: 1.03rem;
+        max-width: 64ch;
       }
       .closing {
         padding-top: 0;
@@ -959,19 +1296,21 @@
         display: grid;
         justify-items: center;
         text-align: center;
-        gap: 1.4rem;
-        padding: clamp(2.4rem, 5.5vw, 5rem) 1.2rem;
-        background: #271e30;
+        gap: 1.75rem;
+        padding: clamp(3rem, 6.5vw, 6rem) 1.2rem;
+        background: radial-gradient(ellipse at 50% 120%, #8a47ed, #5617ae 42%, var(--night) 92%);
         color: #fff;
         border-radius: 1.6rem;
-        --grid-rule: rgb(255 255 255/0.045);
+      }
+      .closing .beams {
+        z-index: -1;
+        height: 100%;
+        bottom: 0;
+        opacity: 0.7;
+        pointer-events: none;
       }
       .closing h2 {
-        max-width: 23ch;
-      }
-      .closing .cta {
-        background: #fff;
-        color: #34223e;
+        max-width: 25ch;
       }
       footer {
         border-top: 1px solid var(--line);
@@ -980,11 +1319,30 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 0.75rem 2rem;
         flex-wrap: wrap;
         padding-block: 1.4rem;
-        font-size: 0.88rem;
+        font-size: 0.95rem;
         color: var(--muted);
+      }
+      footer svg {
+        color: var(--ink);
+      }
+      footer nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1.5rem;
+      }
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      footer .credits {
+        border-top: 1px solid var(--line);
+        font-size: 0.84rem;
       }
       #privacidade {
         display: none;
@@ -994,15 +1352,18 @@
         display: block;
       }
       @media (hover: hover) and (pointer: fine) {
-        footer a:hover,
+        footer a:hover {
+          color: var(--accent);
+          text-decoration: underline;
+        }
+        details:not([open]) summary:hover {
+          color: var(--accent);
+        }
         cite a:hover {
           text-decoration-thickness: 2px;
         }
         .tab-input:not(:checked) + label:hover {
           background: var(--wash);
-        }
-        .closing .cta:hover {
-          background: #efe9f3;
         }
       }
       @media (min-width: 640px) {
@@ -1011,100 +1372,30 @@
         }
       }
       @media (max-width: 800px) {
-        .showcase {
-          gap: 0.8rem;
-          grid-template-columns: 1fr minmax(14rem, 18rem) 1fr;
-        }
-        .sample {
-          padding: 0.67rem;
-          gap: 0.45rem;
-        }
-        .split {
+        .split,
+        .included .wrap {
           grid-template-columns: 1fr;
           gap: 1.4rem;
         }
+        .included h2 {
+          position: static;
+          max-width: none;
+        }
       }
       @media (max-width: 639px) {
-        .mast {
-          width: calc(100% - 1.5rem);
-          column-gap: 0.5rem;
-          min-height: 3.5rem;
-        }
-        .mast svg {
-          width: clamp(4.75rem, 26vw, 7rem);
-          height: auto;
-        }
-        .portal-access {
-          font-size: 0.84375rem;
-          column-gap: 0.75rem;
-        }
-        .hero-grid {
-          padding: 2.5rem 0 1.65rem;
-        }
-        .hero h1 {
-          font-size: clamp(2.18rem, 8.5vw, 3.1rem);
-          max-width: 20ch;
-        }
-        .hero-copy > p {
-          font-size: 1.05rem;
-          line-height: 1.48;
-          max-width: 35ch;
-        }
-        .showcase {
+        .gallery {
+          display: grid;
           grid-template-columns: 1fr 1fr;
-          max-width: 27rem;
-          gap: 0.7rem;
-          margin-top: 1.75rem;
         }
-        .screen {
-          grid-column: 1/-1;
-          grid-row: 1;
-          width: min(100%, 17.5rem);
-          justify-self: center;
-        }
-        .sample,
-        .sample:first-child,
-        .sample:last-of-type {
-          align-self: stretch;
-          justify-self: stretch;
-          margin: 0;
-          grid-row: 2;
-        }
-        .sample:first-child {
-          grid-column: 1;
-        }
-        .sample:last-of-type {
-          grid-column: 2;
-        }
-        .sample svg {
-          display: none;
-        }
-        .sample strong {
-          font-size: 0.84rem;
-        }
-        .sample small {
-          font-size: 0.71rem;
-        }
-        .showcase > figcaption {
-          margin: 0;
-          font-size: 0.74rem;
-        }
-        .pause {
-          width: 2.75rem;
-          height: 2.75rem;
-          bottom: 0.12rem;
-          right: 0.12rem;
-        }
-        .steps,
         .view {
+          grid-column: 1 / -1;
           grid-template-columns: 1fr;
         }
-        .steps {
-          margin-top: 1.5rem;
-          gap: 1.3rem;
+        .steps li {
+          padding-left: 3.6rem;
         }
-        .steps li::before {
-          margin-bottom: 0.35rem;
+        .steps li + li {
+          margin-top: 1.75rem;
         }
         .product-shot {
           min-height: 11rem;
@@ -1117,54 +1408,389 @@
         }
       }
       .summary {
-        background: var(--wash);
-        border-bottom: 1px solid var(--line);
-        padding: clamp(2.1rem, 3.8vw, 3rem) 0;
+        padding-top: clamp(3rem, 6vw, 5.7rem);
       }
       .summary-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-        gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
-        align-items: start;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+        margin-top: 2.5rem;
       }
-      .summary h2 {
-        font-size: clamp(1.35rem, 2vw, 1.65rem);
-        margin-bottom: 0.45rem;
-      }
-      .byline {
-        font-size: 0.875rem;
-        color: var(--muted);
-        margin-bottom: 1rem;
-      }
-      .summary-list {
-        margin: 0;
-        padding-left: 1.2rem;
+      .summary-grid > div {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         display: grid;
-        gap: 0.55rem;
-        font-size: 0.98rem;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 0.75rem;
+        background: var(--wash);
+        border-radius: 1.25rem;
+        padding: clamp(1.25rem, 3vw, 2.5rem);
       }
-      .summary blockquote {
-        margin: 0;
-        padding: 1rem 1.2rem;
-        border-left: 3px solid var(--accent);
-        background: var(--paper);
-        border-radius: 0 0.75rem 0.75rem 0;
-        font-size: 1rem;
-        font-weight: 600;
-        line-height: 1.5;
+      .spot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 26rem;
+        height: 26rem;
+        z-index: -1;
+        opacity: 0;
+        pointer-events: none;
+        background: radial-gradient(closest-side, #dec4ff, transparent);
+      }
+      .sample {
+        display: grid;
+        align-content: center;
+        gap: 0.6rem;
+        height: 13rem;
+        margin-bottom: 1rem;
+        font-size: clamp(0.8rem, 1.1vw, 0.95rem);
+        font-weight: 700;
+      }
+      .checklist > div {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.85rem;
+        border-radius: 0.9rem;
+        background: white;
+        box-shadow: 0 4px 12px rgb(28 15 46 / 6%);
+      }
+      .checklist > div::before {
+        content: "";
+        flex: none;
+        width: 1.15rem;
+        height: 1.15rem;
+        border-radius: 50%;
+        background: var(--accent) center / 75% no-repeat
+          url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+      }
+      .checklist > div:last-child::before {
+        background: white;
+        box-shadow: inset 0 0 0 2px var(--line);
+      }
+      .checklist b {
+        margin-left: auto;
+        font-size: 0.85em;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .resume {
+        position: relative;
+        justify-items: center;
+      }
+      .resume img {
+        width: min(100%, 17rem);
+        height: auto;
+        border-radius: 1rem;
+        transform: rotate(-3deg);
+        box-shadow: 0 12px 28px -12px rgb(28 15 46 / 24%);
+      }
+      .resume::before {
+        content: "";
+        position: absolute;
+        justify-self: center;
+        align-self: center;
+        width: min(80%, 17rem);
+        aspect-ratio: 320 / 242;
+        border-radius: 1rem;
+        background: #ded0f7;
+        transform: rotate(6deg);
+      }
+      .summary-grid p {
+        color: var(--muted);
+      }
+      .summary-grid a {
+        justify-self: start;
+        font-weight: 700;
+        color: var(--accent);
+        padding-block: 0.5rem;
       }
       @media (max-width: 800px) {
         .summary-grid {
           grid-template-columns: 1fr;
         }
       }
-      @media (max-width: 383px) {
-        .mast svg {
-          width: 1.8rem;
-          height: 1.8rem;
+      /* Aceternity UI: Text Generate, Hero Highlight, Moving Border and Animated Tabs. */
+      @keyframes generate {
+        from {
+          opacity: 0.2;
+          transform: translateY(0.18em);
         }
-        .portal-access a:last-child {
-          padding-inline: 0.35rem;
+      }
+      @keyframes beam-in {
+        from {
+          opacity: 0.1;
+          transform: translateY(3rem) scaleX(1.1);
+        }
+      }
+      @keyframes draw {
+        from {
+          clip-path: inset(0 100% 0 0);
+        }
+      }
+      @keyframes trace {
+        from {
+          transform: translateX(-250px);
+        }
+        to {
+          transform: translateX(690px);
+        }
+      }
+      @keyframes swell {
+        from {
+          transform: translateY(-18px) skewY(1.5deg);
+        }
+        to {
+          transform: translateY(18px) skewY(-1.5deg);
+        }
+      }
+      @keyframes suggestion {
+        0%,
+        28% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        31%,
+        94% {
+          opacity: 0;
+          transform: translateY(-0.45em);
+        }
+        96% {
+          opacity: 0;
+          transform: translateY(0.45em);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes orbit {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @keyframes follow-border {
+        to {
+          offset-distance: 100%;
+        }
+      }
+      @keyframes grow {
+        from {
+          transform: scaleY(0.12);
+        }
+      }
+      @keyframes unfold {
+        from {
+          transform: perspective(1100px) rotateX(13deg) scale(0.97);
+        }
+        to {
+          transform: perspective(1100px) rotateX(0) scale(1);
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .hints span {
+          animation: suggestion 10.5s var(--ease-out) infinite;
+        }
+        .hints span:nth-child(2) {
+          animation-delay: -7s;
+        }
+        .hints span:nth-child(3) {
+          animation-delay: -3.5s;
+        }
+        .finder .loader {
+          animation: orbit 650ms linear infinite;
+        }
+        .hero h1 span {
+          animation: generate 460ms var(--ease-out) backwards;
+        }
+        .hero h1 span:nth-of-type(2) {
+          animation-delay: 45ms;
+        }
+        .hero h1 span:nth-of-type(3) {
+          animation-delay: 90ms;
+        }
+        .hero h1 span:nth-of-type(4) {
+          animation-delay: 135ms;
+        }
+        .hero h1 span:nth-of-type(5) {
+          animation-delay: 180ms;
+        }
+        .hero h1 span:nth-of-type(6) {
+          animation-delay: 225ms;
+        }
+        .highlight svg {
+          animation: draw 520ms 420ms var(--ease-out) backwards;
+        }
+        .beams {
+          overflow: visible;
+          animation: beam-in 1.6s var(--ease-out);
+        }
+        .swell {
+          transform-origin: 50% 50%;
+          animation: swell 4.8s ease-in-out infinite alternate;
+        }
+        .swell-right {
+          animation-duration: 5.7s;
+          animation-delay: -3.5s;
+        }
+        #tracks use {
+          animation: drift 4s ease-in-out infinite alternate;
+        }
+        #tracks use:nth-child(2) {
+          animation-delay: -1.2s;
+        }
+        #tracks use:nth-child(3) {
+          animation-delay: -2.4s;
+        }
+        #tracks use:nth-child(4) {
+          animation-delay: -3.6s;
+        }
+        #tracks use:nth-child(5) {
+          animation-delay: -4.8s;
+        }
+        @keyframes drift {
+          from {
+            translate: 0 -14px;
+          }
+          to {
+            translate: 0 14px;
+          }
+        }
+        .trace {
+          animation: trace 4.2s linear infinite;
+        }
+        .bars span::before {
+          animation: grow 620ms var(--ease-out) backwards;
+          animation-delay: calc(300ms + var(--count) * 45ms);
+        }
+        .secondary::before {
+          content: "";
+          position: absolute;
+          inset: 50% auto auto 50%;
+          width: 110%;
+          aspect-ratio: 1;
+          translate: -50% -50%;
+          z-index: -1;
+          background: conic-gradient(transparent 65%, white 93%, transparent);
+          animation: orbit 2.3s linear infinite;
+        }
+        @supports (offset-path: inset(1px round 2rem)) {
+          .secondary::before {
+            inset: 0 auto auto 0;
+            width: 7rem;
+            translate: none;
+            offset-path: inset(1px round 2rem);
+            background: radial-gradient(closest-side, white 12%, #e0c4ff 38%, transparent);
+            animation-name: follow-border;
+          }
+        }
+        .cta,
+        .finder button,
+        .examples button,
+        .tab-input + label {
+          transition: transform 140ms var(--ease-out);
+        }
+        :is(.cta, .finder button, .examples button, .tab-input + label):active:not(:focus-visible) {
+          transform: scale(0.97);
+        }
+        body:not(:has(:focus-visible)) #portais:popover-open,
+        .gallery:not(:has(:focus-visible)) .view {
+          transition:
+            transform 190ms var(--ease-out),
+            opacity 150ms ease;
+          @starting-style {
+            transform: translateY(5px) scale(0.98);
+            opacity: 0;
+          }
+        }
+        .accordion:not(:has(:focus-visible)) summary::before {
+          transition:
+            transform 200ms var(--ease-out),
+            opacity 120ms ease;
+        }
+        .accordion:not(:has(:focus-visible)) summary::after {
+          transition: transform 140ms var(--ease-out);
+        }
+        summary:active:not(:focus-visible)::after {
+          transform: scale(0.96);
+        }
+        .accordion:not(:has(:focus-visible)) details[open] p {
+          transition:
+            transform 210ms var(--ease-out),
+            opacity 160ms ease;
+          @starting-style {
+            transform: translateY(-5px);
+            opacity: 0;
+          }
+        }
+        @supports (animation-timeline: view()) {
+          .steps::after {
+            animation: grow linear both;
+            animation-timeline: view();
+            animation-range: entry 15% cover 66%;
+          }
+          @media (min-width: 740px) {
+            .preview {
+              animation: unfold linear both;
+              animation-timeline: scroll(root);
+              animation-range: 0px 360px;
+            }
+          }
+        }
+      }
+      @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        .spot,
+        .cta .icon,
+        .resume img,
+        .checklist > div {
+          transition:
+            transform 240ms var(--ease-out),
+            opacity 180ms ease;
+        }
+        .hero:hover .spot,
+        .summary-grid > div:hover .spot {
+          opacity: 0.6;
+        }
+        a.cta:hover .icon {
+          transform: translateX(3px);
+        }
+        .summary-grid > div:hover .resume img {
+          transform: translateY(-5px) rotate(0);
+        }
+        .summary-grid > div:hover .checklist > div {
+          transform: translateY(-4px);
+        }
+        .checklist > div:nth-child(2) {
+          transition-delay: 45ms;
+        }
+        .checklist > div:nth-child(3) {
+          transition-delay: 90ms;
+        }
+        .magnetic {
+          transition:
+            translate 260ms var(--ease-out),
+            transform 140ms var(--ease-out);
+        }
+        .magnetic:hover {
+          translate: var(--pull-x, 0px) var(--pull-y, 0px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spot,
+        .checklist > div,
+        .resume img,
+        .cta,
+        .cta .icon,
+        .finder button,
+        .examples button,
+        .tab-input + label,
+        .view,
+        #portais,
+        summary::before,
+        summary::after,
+        details p {
+          transition-property: none;
         }
       }
     </style>
@@ -1192,253 +1818,104 @@
         <symbol id="i-arrow" viewBox="0 0 24 24">
           <path d="M4 12h15m-7-7 7 7-7 7" />
         </symbol>
-        <symbol id="i-plus" viewBox="0 0 24 24">
-          <path d="M12 5v14M5 12h14" />
-        </symbol>
-        <symbol id="i-pause" viewBox="0 0 24 24">
-          <path d="M9 5v14m6-14v14" />
-        </symbol>
-        <symbol id="i-play" viewBox="0 0 24 24">
-          <path d="m8 5 11 7-11 7z" />
-        </symbol>
       </defs>
     </svg>
     <header>
       <div class="wrap mast">
-        <svg
-          width="132"
-          height="29"
-          viewBox="0 0 218.8 48"
-          preserveAspectRatio="xMinYMid slice"
-          role="img"
-          aria-label="Offboard"
-        >
+        <svg width="132" height="29" viewBox="0 0 218.8 48" role="img" aria-label="Offboard">
           <use href="#wordmark" />
         </svg>
-        <nav class="portal-access" aria-label="Acesso aos portais">
-          <a href="https://app.off-board.xyz/demo">Demonstração</a>
-          <a href="https://app.off-board.xyz/colaborador/entrar">Portal do colaborador</a>
+        <nav class="sections" aria-label="Navegação principal">
+          <a href="#resumo">Plataforma</a>
+          <a href="#demonstracao">Colaborador</a>
+          <a href="#duvidas">Dúvidas</a>
+          <a href="https://off-board.xyz/about">Sobre</a>
+        </nav>
+        <button class="cta" type="button" popovertarget="portais">
+          Entrar
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <nav id="portais" aria-label="Acesso aos portais" popover>
           <a href="https://app.off-board.xyz/entrar">Portal do RH</a>
+          <a href="https://app.off-board.xyz/colaborador/entrar">Portal do colaborador</a>
         </nav>
       </div>
     </header>
     <main id="conteudo" tabindex="-1">
       <section class="hero" aria-labelledby="titulo">
-        <svg
-          class="hero-weave"
-          viewBox="0 0 1440 600"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <defs>
-            <path
-              id="woven-curve"
-              vector-effect="non-scaling-stroke"
-              d="M -430 454 C -172 463 -25 597 218 592 C 474 587 630 513 759 407 C 914 285 862 127 1056 97 C 1263 65 1310 417 1725 165"
-            />
-          </defs>
-          <g fill="none" stroke="currentColor" stroke-width=".85">
-            <use
-              href="#woven-curve"
-              transform="matrix(0.975 0.082 0.27 0.62 -31 51)"
-              class="selvedge"
-              stroke-width="1.6"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9759 0.079 0.26 0.6341 -30.2798 48.5405)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9769 0.0759 0.25 0.6481 -29.5267 46.1248)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9778 0.0729 0.24 0.6622 -28.7407 43.7531)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9787 0.0699 0.23 0.6763 -27.9218 41.4252)"
-            />
-            <use href="#woven-curve" transform="matrix(0.9796 0.0668 0.22 0.6904 -27.07 39.1413)" />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9806 0.0638 0.21 0.7044 -26.1852 36.9012)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9815 0.0607 0.2 0.7185 -25.2675 34.7051)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9824 0.0577 0.19 0.7326 -24.3169 32.5528)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9833 0.0547 0.18 0.7467 -23.3333 30.4444)"
-            />
-            <use href="#woven-curve" transform="matrix(0.9843 0.0516 0.17 0.7607 -22.3169 28.38)" />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9852 0.0486 0.16 0.7748 -21.2675 26.3594)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9861 0.0456 0.15 0.7889 -20.1852 24.3827)"
-            />
-            <use href="#woven-curve" transform="matrix(0.987 0.0425 0.14 0.803 -19.07 22.4499)" />
-            <use href="#woven-curve" transform="matrix(0.988 0.0395 0.13 0.817 -17.9218 20.561)" />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9889 0.0364 0.12 0.8311 -16.7407 18.716)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9898 0.0334 0.11 0.8452 -15.5267 16.915)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9907 0.0304 0.1 0.8593 -14.2798 15.1578)"
-            />
-            <use href="#woven-curve" transform="matrix(0.9917 0.0273 0.09 0.8733 -13 13.4444)" />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9926 0.0243 0.08 0.8874 -11.6872 11.775)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(0.9935 0.0213 0.07 0.9015 -10.3416 10.1495)"
-            />
-            <use href="#woven-curve" transform="matrix(0.9944 0.0182 0.06 0.9156 -8.963 8.5679)" />
-            <use href="#woven-curve" transform="matrix(0.9954 0.0152 0.05 0.9296 -7.5514 7.0302)" />
-            <use href="#woven-curve" transform="matrix(0.9963 0.0121 0.04 0.9437 -6.107 5.5364)" />
-            <use href="#woven-curve" transform="matrix(0.9972 0.0091 0.03 0.9578 -4.6296 4.0864)" />
-            <use href="#woven-curve" transform="matrix(0.9981 0.0061 0.02 0.9719 -3.1193 2.6804)" />
-            <use href="#woven-curve" transform="matrix(0.9991 0.003 0.01 0.9859 -1.5761 1.3182)" />
-            <use href="#woven-curve" transform="matrix(1 -0 -0 1 0 0)" />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0009 -0.003 -0.01 1.0141 1.6091 -1.2743)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0019 -0.0061 -0.02 1.0281 3.251 -2.5048)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0028 -0.0091 -0.03 1.0422 4.9259 -3.6914)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0037 -0.0121 -0.04 1.0563 6.6337 -4.834)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0046 -0.0152 -0.05 1.0704 8.3745 -5.9328)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0056 -0.0182 -0.06 1.0844 10.1481 -6.9877)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0065 -0.0213 -0.07 1.0985 11.9547 -7.9986)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0074 -0.0243 -0.08 1.1126 13.7942 -8.9657)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0083 -0.0273 -0.09 1.1267 15.6667 -9.8889)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0093 -0.0304 -0.1 1.1407 17.572 -10.7682)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0102 -0.0334 -0.11 1.1548 19.5103 -11.6036)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0111 -0.0364 -0.12 1.1689 21.4815 -12.3951)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.012 -0.0395 -0.13 1.183 23.4856 -13.1427)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.013 -0.0425 -0.14 1.197 25.5226 -13.8464)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0139 -0.0456 -0.15 1.2111 27.5926 -14.5062)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0148 -0.0486 -0.16 1.2252 29.6955 -15.1221)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0157 -0.0516 -0.17 1.2393 31.8313 -15.6941)"
-            />
-            <use href="#woven-curve" transform="matrix(1.0167 -0.0547 -0.18 1.2533 34 -16.2222)" />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0176 -0.0577 -0.19 1.2674 36.2016 -16.7064)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0185 -0.0607 -0.2 1.2815 38.4362 -17.1468)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0194 -0.0638 -0.21 1.2956 40.7037 -17.5432)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0204 -0.0668 -0.22 1.3096 43.0041 -17.8957)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0213 -0.0699 -0.23 1.3237 45.3374 -18.2044)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0222 -0.0729 -0.24 1.3378 47.7037 -18.4691)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0231 -0.0759 -0.25 1.3519 50.1029 -18.69)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.0241 -0.079 -0.26 1.3659 52.535 -18.8669)"
-            />
-            <use
-              href="#woven-curve"
-              transform="matrix(1.025 -0.082 -0.27 1.38 55 -19)"
-              class="selvedge"
-              stroke-width="1.6"
-            />
-          </g>
-        </svg>
-        <canvas class="wave-canvas" aria-hidden="true"></canvas>
-        <div class="wrap hero-grid">
+        <div class="sky" aria-hidden="true">
+          <div class="spot"></div>
+          <svg class="beams" viewBox="0 0 1440 520" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="beam-light" x1="0" y1="0" x2="0.9" y2="0.5">
+                <stop stop-color="#bf9bf4" stop-opacity="0.08" />
+                <stop offset="0.28" stop-color="#e6ccff" stop-opacity="0.65" />
+                <stop offset="0.64" stop-color="#bf9bf4" stop-opacity="0.25" />
+                <stop offset="1" stop-color="#bf9bf4" stop-opacity="0" />
+              </linearGradient>
+              <g id="strands">
+                <path d="M-40 10 C140 300 320 115 690 485" />
+                <path d="M-40 42 C140 305 320 112 690 485" />
+                <path d="M-40 73 C140 310 320 109 690 485" />
+                <path d="M-40 103 C140 315 320 106 690 485" />
+              </g>
+              <g id="tracks">
+                <use href="#strands" />
+                <use href="#strands" transform="translate(0 33) skewY(-3)" />
+                <use href="#strands" transform="translate(0 69) skewY(-6)" />
+                <use href="#strands" transform="translate(0 107) skewY(-9)" />
+                <use href="#strands" transform="translate(0 150) skewY(-12)" />
+                <path d="M-40 73 C140 310 320 109 690 485" stroke-width="2" />
+              </g>
+              <mask id="beam-mask" mask-type="alpha">
+                <use href="#tracks" />
+              </mask>
+              <linearGradient id="glint">
+                <stop stop-color="white" stop-opacity="0" />
+                <stop offset="0.82" stop-color="white" />
+                <stop offset="1" stop-color="white" stop-opacity="0" />
+              </linearGradient>
+              <g id="ribbon">
+                <use href="#tracks" />
+                <g mask="url(#beam-mask)">
+                  <rect class="trace" width="230" height="520" fill="url(#glint)" stroke="none" />
+                </g>
+              </g>
+            </defs>
+            <g class="swell"><use href="#ribbon" /></g>
+            <g transform="translate(1440 -55) scale(-1 1.12)">
+              <g class="swell swell-right"><use href="#ribbon" /></g>
+            </g>
+          </svg>
+        </div>
+        <div class="wrap">
           <div class="hero-copy">
-            <h1 id="titulo">Benefício de recolocação <span>para quem sai da empresa.</span></h1>
+            <h1 id="titulo">
+              <span>Gestão</span> <span>de</span> <span>desligamentos</span><br />
+              <span>com</span> <span>apoio à</span>
+              <span class="highlight"
+                >recolocação.<svg aria-hidden="true" viewBox="0 0 360 14">
+                  <path d="M1 11Q145 -10 354 9Q363 11 354 12Q154 1 4 14Z" /></svg
+              ></span>
+            </h1>
             <p>
-              Offboard é uma plataforma de RH para desligamentos que oferece transição de carreira
-              como benefício de saída, feita para equipes de RH. O RH conduz checklist, devolução de
-              equipamentos e pesquisa de saída; quem sai recebe agenda, currículo e controle de
-              candidaturas.
+              O RH acompanha prazos, tarefas e devoluções. Quem sai ganha um espaço privado para
+              preparar o currículo e buscar vagas.
             </p>
-            <div class="hero-actions">
-              <a href="#demonstracao" class="cta"
-                >Ver a jornada do colaborador
+            <div class="actions">
+              <a href="https://app.off-board.xyz/demo" class="cta magnetic"
+                >Testar a demo
                 <svg
                   aria-hidden="true"
                   class="icon"
@@ -1453,134 +1930,160 @@
                 >
                   <use href="#i-arrow" /></svg
               ></a>
-              <a href="https://app.off-board.xyz/demo" class="hero-demo">Ver o portal por dentro</a>
+              <a href="#demonstracao" class="cta secondary">Tour do colaborador</a>
             </div>
           </div>
-          <figure class="showcase">
-            <div class="sample">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="3" y="5" width="18" height="16" rx="3" />
-                <path d="M7 3v4m10-4v4M3 10h18m-13 4h3" />
-              </svg>
-              <div><small>Agenda de saída</small><strong>Devolver equipamento</strong></div>
-            </div>
-            <div class="screen">
-              <img
-                width="320"
-                height="242"
-                fetchpriority="high"
-                decoding="async"
-                src="/landing/hero-cv.webp"
-                srcset="/landing/hero-cv-240w.webp 240w, /landing/hero-cv.webp 320w"
-                sizes="(max-width: 720px) min(100vw - 3rem, 280px), 320px"
-                alt="Currículo base de Analista de Produto e Dados, com opções de edição e download em PDF."
-              />
-            </div>
-            <div class="sample">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="3" y="7" width="18" height="13" rx="2" />
-                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a22 22 0 0 0 18 0" />
-              </svg>
-              <div><small>Candidatura registrada</small><strong>Analista de Produto</strong></div>
-            </div>
-            <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
-          </figure>
-        </div>
-        <button type="button" id="motion" class="pause" aria-label="Pausar ondas" hidden>
-          <svg
-            aria-hidden="true"
-            class="icon"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+          <a
+            class="preview"
+            href="https://app.off-board.xyz/demo"
+            aria-label="Abrir a demonstração do painel de desligamentos do RH com dados de exemplo"
           >
-            <use href="#i-pause" />
-          </svg>
-        </button>
+            <div class="sidebar" aria-hidden="true">
+              <svg viewBox="0 0 218.8 48"><use href="#wordmark" /></svg>
+              <span>
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+                </svg>
+                Painel
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24">
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M2 21v-2a7 5 0 0 1 14 0v2m0-18a4 4 0 0 1 0 8m2 4q4 1 4 6" />
+                </svg>
+                Desligamentos
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="4" width="16" height="18" rx="3" />
+                  <path d="M9 2h6v4H9zm-1 12 3 3 5-6" />
+                </svg>
+                Checklist
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="13" rx="2" />
+                  <path d="M12 17v4m-4 0h8" />
+                </svg>
+                Equipamentos
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24">
+                  <rect x="4" y="10" width="16" height="12" rx="3" />
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
+                </svg>
+                Acessos
+              </span>
+            </div>
+            <div class="dashboard" aria-hidden="true">
+              <div class="dashboard-title">
+                Painel de desligamentos <small>Dados de exemplo</small>
+              </div>
+              <div class="stats">
+                <div><small>Desligamentos</small><strong>12</strong></div>
+                <div><small>Em andamento</small><strong>9</strong></div>
+                <div><small>Concluídos</small><strong>3</strong></div>
+                <div><small>Tarefas concluídas</small><strong>75%</strong></div>
+              </div>
+              <div class="panels">
+                <div>
+                  <strong>Próximos prazos</strong>
+                  <ul class="queue">
+                    <li><b>MC</b> Mariana Costa <small>Hoje</small></li>
+                    <li><b>RL</b> Rafael Lima <small>Amanhã</small></li>
+                    <li><b>AS</b> Ana Silva <small>Em 3 dias</small></li>
+                    <li><b>BN</b> Bruno Nunes <small>Em 4 dias</small></li>
+                    <li><b>CR</b> Camila Rocha <small>Em 5 dias</small></li>
+                  </ul>
+                </div>
+                <div>
+                  <strong>Pendências por equipe</strong>
+                  <div class="bars">
+                    <span style="--count: 9">RH e DP</span>
+                    <span style="--count: 6">TI</span>
+                    <span style="--count: 8">Gestão</span>
+                    <span style="--count: 4">Jurídico</span>
+                    <span style="--count: 7">Facilities</span>
+                    <span style="--count: 5">Financeiro</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </a>
+        </div>
       </section>
       <section class="summary" aria-labelledby="resumo">
-        <div class="wrap summary-grid">
-          <div>
-            <h2 id="resumo">Resumo (TL;DR)</h2>
-            <p class="byline">
-              <span lang="en">by</span>
-              <a href="/about" rel="author">Offboard</a> · Publicado em
-              <time datetime="2026-11-25">25/11/2026</time> · Atualizado em
-              <time datetime="2026-12-12">12/12/2026</time> ·
-              <a href="/about">Sobre a Offboard</a>
-            </p>
-            <ul class="summary-list">
-              <li>
-                <strong>Para equipes de RH:</strong> checklist automático com prazos, cadastro
-                individual ou importação por CSV, devolução de equipamentos com rastreio via
-                Correios e pesquisa de desligamento agregada.
-              </li>
-              <li>
-                <strong>Para o colaborador:</strong> portal privado com agenda de saída, currículo
-                avaliado com sugestões de IA em PDF, vagas compatíveis e registro de candidaturas.
-              </li>
-              <li>
-                <strong>Demonstração real:</strong> explore sem cadastro na
-                <a href="https://app.off-board.xyz/entrar?demo=1">conta demo pública</a>
-                do RH e alterne para a visão de colaborador.
-              </li>
-            </ul>
+        <div class="wrap">
+          <h2 id="resumo">Dois portais para a mesma transição</h2>
+          <div class="summary-grid">
+            <div>
+              <div class="spot" aria-hidden="true"></div>
+              <div class="sample checklist" aria-hidden="true">
+                <div><span>Termo de rescisão</span><b>RH e DP</b></div>
+                <div><span>Remover acessos</span><b>TI</b></div>
+                <div><span>Devolver notebook</span><b>Facilities</b></div>
+              </div>
+              <h3>Para o RH</h3>
+              <p>
+                Cadastre um desligamento ou importe uma lista por CSV. Acompanhe os prazos do
+                checklist, rastreie devoluções pelos Correios e consulte os resultados agregados da
+                pesquisa de saída.
+              </p>
+              <a href="https://app.off-board.xyz/demo">Testar sem cadastro</a>
+            </div>
+            <div>
+              <div class="spot" aria-hidden="true"></div>
+              <div class="sample resume" aria-hidden="true">
+                <img
+                  width="800"
+                  height="600"
+                  loading="lazy"
+                  src="/landing/hero-cv.webp"
+                  srcset="/landing/hero-cv-240w.webp 240w, /landing/hero-cv.webp 800w"
+                  sizes="(max-width: 360px) calc(100vw - 5rem), 272px"
+                  alt=""
+                />
+              </div>
+              <h3>Para o colaborador</h3>
+              <p>
+                Seu benefício de recolocação continua depois da saída. Você recebe sugestões para
+                melhorar o currículo, encontra vagas compatíveis e organiza entrevistas em um espaço
+                privado.
+              </p>
+              <a href="#demonstracao">Conhecer meu benefício</a>
+            </div>
           </div>
-          <figure style="margin: 0">
-            <blockquote>
-              “Offboard reúne a operação de desligamento do RH e a transição de carreira como
-              benefício prático para quem deixa a empresa.”
-            </blockquote>
-            <figcaption style="margin-top: 8px; font-size: 13px; color: var(--muted)">
-              — Offboard
-            </figcaption>
-          </figure>
         </div>
       </section>
       <section class="demo" aria-labelledby="demonstracao">
         <div class="wrap">
           <div class="intro">
-            <h2 id="demonstracao" tabindex="-1">Conheça o portal do colaborador</h2>
-            <p>Explore três telas do portal, da agenda de saída à busca pelo próximo trabalho.</p>
+            <span class="benefit-label">Offboard para colaboradores</span>
+            <h2 id="demonstracao" tabindex="-1">
+              Um benefício para encontrar seu próximo trabalho
+            </h2>
+            <p>
+              Sua empresa oferece o acesso. Você escolhe por onde começar, quais vagas buscar e com
+              quem compartilhar seu currículo.
+            </p>
           </div>
           <fieldset class="gallery">
-            <legend class="sr-only">Escolha uma tela da demonstração</legend>
-            <input
-              class="tab-input"
-              id="escolha-agenda"
-              name="tela"
-              type="radio"
-              aria-controls="tela-agenda"
-              checked
-            /><label for="escolha-agenda">Saída</label>
+            <legend class="sr-only">Explore os recursos do benefício de recolocação</legend>
             <input
               class="tab-input"
               id="escolha-cv"
               name="tela"
               type="radio"
               aria-controls="tela-cv"
+              checked
             /><label for="escolha-cv">Currículo</label>
+            <input
+              class="tab-input"
+              id="escolha-vagas"
+              name="tela"
+              type="radio"
+              aria-controls="tela-vagas"
+            /><label for="escolha-vagas">Vagas</label>
             <input
               class="tab-input"
               id="escolha-job"
@@ -1588,73 +2091,124 @@
               type="radio"
               aria-controls="tela-job"
             /><label for="escolha-job">Candidaturas</label>
-            <section class="view" id="tela-agenda" aria-labelledby="titulo-agenda">
+            <input
+              class="tab-input"
+              id="escolha-agenda"
+              name="tela"
+              type="radio"
+              aria-controls="tela-agenda"
+            /><label for="escolha-agenda">Agenda</label>
+            <section class="view" id="tela-cv" aria-labelledby="titulo-cv">
               <div class="view-copy">
-                <h3 id="titulo-agenda">Os compromissos da saída</h3>
+                <h3 id="titulo-cv">Mostre o que você conquistou</h3>
                 <p>
-                  Na agenda, a pessoa vê quando devolver o equipamento e até quando esperar pelo
-                  termo de rescisão.
+                  Envie seu currículo e veja como destacar os resultados do seu trabalho. A IA
+                  sugere mudanças em trechos do texto. Você escolhe o que aceitar e baixa o PDF.
                 </p>
+                <a href="https://app.off-board.xyz/demo/colaborador?tela=curriculo"
+                  >Ver a análise de um currículo</a
+                >
               </div>
               <figure class="product-shot">
                 <img
-                  width="320"
-                  height="288"
+                  width="800"
+                  height="600"
                   loading="lazy"
                   decoding="async"
-                  src="/landing/demo-agenda.webp"
-                  srcset="/landing/demo-agenda-240w.webp 240w, /landing/demo-agenda.webp 320w"
-                  sizes="(max-width: 720px) calc(100vw - 4.5rem), 320px"
-                  alt="Recorte da agenda com a data de devolução do equipamento e o prazo do termo de rescisão."
+                  src="/landing/demo-cv.webp"
+                  srcset="/landing/demo-cv-240w.webp 240w, /landing/demo-cv.webp 800w"
+                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
+                  alt="Currículo de uma analista de produto com uma sugestão para destacar resultados e a opção de baixar o PDF."
                 />
                 <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
               </figure>
             </section>
-            <section class="view" id="tela-cv" aria-labelledby="titulo-cv">
+            <section class="view" id="tela-vagas" aria-labelledby="titulo-vagas">
               <div class="view-copy">
-                <h3 id="titulo-cv">Uma versão de currículo para cada vaga</h3>
+                <h3 id="titulo-vagas">Encontre vagas que combinam com você</h3>
                 <p>
-                  A pessoa parte do currículo base, cria uma versão para a oportunidade que escolheu
-                  e baixa o PDF quando quiser compartilhar.
+                  Defina os cargos, as cidades, o modelo de trabalho e o salário mínimo que procura.
+                  Veja quais requisitos de cada vaga correspondem à sua experiência.
                 </p>
+                <a href="https://app.off-board.xyz/demo/colaborador?tela=carreira"
+                  >Explorar vagas compatíveis</a
+                >
               </div>
               <figure class="product-shot">
                 <img
-                  width="320"
-                  height="263"
+                  width="800"
+                  height="600"
                   loading="lazy"
                   decoding="async"
-                  src="/landing/demo-cv.webp"
-                  srcset="/landing/demo-cv-240w.webp 240w, /landing/demo-cv.webp 320w"
-                  sizes="(max-width: 720px) calc(100vw - 4.5rem), 320px"
-                  alt="Área de currículo com uma versão para a vaga de Analista de Produto e o botão PDF."
+                  src="/landing/demo-vagas.webp"
+                  srcset="/landing/demo-vagas-240w.webp 240w, /landing/demo-vagas.webp 800w"
+                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
+                  alt="Duas vagas remotas com 92% e 86% de compatibilidade com o currículo de exemplo."
                 />
                 <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
               </figure>
             </section>
             <section class="view" id="tela-job" aria-labelledby="titulo-job">
               <div class="view-copy">
-                <h3 id="titulo-job">A busca segue em um espaço privado</h3>
+                <h3 id="titulo-job">Saiba de quem esperar uma resposta</h3>
                 <p>
-                  Quem está procurando trabalho pode consultar vagas e registrar as candidaturas que
-                  quer acompanhar. No exemplo, a vaga de Analista de Produto já está na lista.
+                  Registre até as candidaturas feitas em outros sites e acompanhe cada etapa, do
+                  envio à entrevista. Se o seu plano incluir candidaturas com IA, você também pode
+                  revisar as respostas que ela prepara.
                 </p>
+                <a
+                  href="https://app.off-board.xyz/demo/colaborador?tela=carreira&amp;carreira=candidaturas"
+                  >Ver como acompanhar candidaturas</a
+                >
               </div>
               <figure class="product-shot">
                 <img
-                  width="540"
-                  height="153"
+                  width="800"
+                  height="600"
                   loading="lazy"
                   decoding="async"
                   src="/landing/demo-jobs.webp"
-                  srcset="/landing/demo-jobs-320w.webp 320w, /landing/demo-jobs.webp 540w"
-                  sizes="(max-width: 720px) calc(100vw - 4.5rem), 540px"
+                  srcset="/landing/demo-jobs-320w.webp 320w, /landing/demo-jobs.webp 800w"
+                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
                   alt="Lista de etapas das candidaturas mostrando a vaga Analista de Produto, da empresa fictícia Nuvem Produto."
                 />
                 <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
               </figure>
             </section>
+            <section class="view" id="tela-agenda" aria-labelledby="titulo-agenda">
+              <div class="view-copy">
+                <h3 id="titulo-agenda">Organize as entrevistas e os prazos da saída</h3>
+                <p>
+                  Marcou uma entrevista? Registre a data na candidatura. Ela aparece na sua agenda
+                  junto com compromissos como a devolução do notebook e o exame demissional.
+                </p>
+                <a href="https://app.off-board.xyz/demo/colaborador?tela=hoje">Conhecer a agenda</a>
+              </div>
+              <figure class="product-shot">
+                <img
+                  width="800"
+                  height="600"
+                  loading="lazy"
+                  decoding="async"
+                  src="/landing/demo-agenda.webp"
+                  srcset="/landing/demo-agenda-240w.webp 240w, /landing/demo-agenda.webp 800w"
+                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
+                  alt="Agenda com a data de devolução do notebook e o prazo do termo de rescisão."
+                />
+                <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
+              </figure>
+            </section>
           </fieldset>
+          <div class="benefit-access">
+            <p>
+              <strong>Sua empresa ofereceu o benefício?</strong>
+              Entre com o e-mail cadastrado pelo RH. Em Carreira, confira o que seu plano inclui e
+              até quando a empresa paga pelo benefício.
+            </p>
+            <a class="cta" href="https://app.off-board.xyz/colaborador/entrar"
+              >Acessar meu benefício</a
+            >
+          </div>
           <p class="demo-open">
             Quer ver por dentro, sem criar conta?
             <a href="https://app.off-board.xyz/demo/colaborador"
@@ -1678,20 +2232,34 @@
           </div>
           <form class="finder" id="people-form" role="search">
             <label class="sr-only" for="people-query">Quem você procura?</label>
-            <input
-              id="people-query"
-              name="q"
-              type="search"
-              autocomplete="off"
-              minlength="2"
-              maxlength="200"
-              required
-              placeholder="Ex.: dev backend que fala inglês e já liderou time"
-            />
+            <div class="query">
+              <input
+                id="people-query"
+                name="q"
+                type="search"
+                autocomplete="off"
+                minlength="2"
+                maxlength="200"
+                required
+                placeholder=" "
+              />
+              <div class="hints" aria-hidden="true">
+                <span>Dev Go com inglês</span>
+                <span>Designer de fintech</span>
+                <span>RH com espanhol</span>
+              </div>
+            </div>
             <button type="submit" id="people-submit">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
+              <svg class="magnifier" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
+              </svg>
+              <svg class="loader" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round" />
+              </svg>
+              <svg class="check" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m8 12 3 3 5-6" />
               </svg>
               <span>Buscar</span>
             </button>
@@ -1738,7 +2306,7 @@
             <li>
               <h3>Depois, a pessoa segue no seu tempo.</h3>
               <p>
-                Ela pode voltar à agenda, criar uma versão do currículo para cada vaga e acompanhar
+                Ela pode voltar à agenda, revisar o currículo, buscar vagas e acompanhar
                 entrevistas. O RH continua cuidando das pendências da saída.
               </p>
             </li>
@@ -1762,116 +2330,41 @@
           </div>
         </div>
       </section>
-      <section class="questions">
-        <div class="wrap split">
-          <h2>Dúvidas de quem oferece o benefício</h2>
+      <section class="questions" aria-labelledby="duvidas">
+        <div class="wrap">
+          <h2 id="duvidas">Dúvidas de quem oferece o benefício</h2>
           <div class="accordion">
-            <details>
-              <summary>
-                Quem pode receber o benefício?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <use href="#i-plus" />
-                </svg>
-              </summary>
+            <details name="duvidas" open>
+              <summary>Quem pode receber o benefício?</summary>
               <p>
                 A empresa escolhe a quem oferecer o acesso. O mesmo portal atende profissionais de
                 diferentes áreas e níveis, inclusive quem está no primeiro emprego.
               </p>
             </details>
-            <details>
-              <summary>
-                A pessoa precisa pedir ajuda ao antigo gestor?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <use href="#i-plus" />
-                </svg>
-              </summary>
+            <details name="duvidas">
+              <summary>A pessoa precisa pedir ajuda ao antigo gestor?</summary>
               <p>
                 O RH libera o acesso pelo e-mail cadastrado. Depois disso, a própria pessoa pode
                 consultar suas orientações, editar o currículo e acompanhar vagas.
               </p>
             </details>
-            <details>
-              <summary>
-                Precisamos integrar a folha ou o ERP para começar?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <use href="#i-plus" />
-                </svg>
-              </summary>
+            <details name="duvidas">
+              <summary>Precisamos integrar a folha ou o ERP para começar?</summary>
               <p>
                 O RH pode cadastrar cada desligamento no portal ou importar uma lista por CSV. Esses
                 dois caminhos permitem começar com os dados que a equipe já tem.
               </p>
             </details>
-            <details>
-              <summary>
-                Quem vê o currículo e as candidaturas?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <use href="#i-plus" />
-                </svg>
-              </summary>
+            <details name="duvidas">
+              <summary>Quem vê o currículo e as candidaturas?</summary>
               <p>
                 O currículo e as candidaturas individuais ficam no espaço do colaborador. Ele decide
                 com quem compartilhar o PDF. No RH, o feedback de saída aparece em indicadores
                 agregados.
               </p>
             </details>
-            <details>
-              <summary>
-                Como acompanhamos a devolução de equipamentos?<svg
-                  aria-hidden="true"
-                  class="icon"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <use href="#i-plus" />
-                </svg>
-              </summary>
+            <details name="duvidas">
+              <summary>Como acompanhamos a devolução de equipamentos?</summary>
               <p>
                 O RH registra os bens que precisam voltar e acompanha cada devolução. Quando a
                 empresa configura a integração com os Correios, a equipe também pode consultar o
@@ -1883,9 +2376,15 @@
       </section>
       <section class="closing">
         <div class="wrap">
-          <h2>O que você pode entregar na próxima conversa de desligamento?</h2>
-          <a href="#demonstracao" class="cta"
-            >Ver a jornada do colaborador
+          <svg aria-hidden="true" class="beams" viewBox="0 0 1440 520" preserveAspectRatio="none">
+            <g class="swell"><use href="#ribbon" /></g>
+            <g transform="translate(1440 0) scale(-1 1)">
+              <g class="swell swell-right"><use href="#ribbon" /></g>
+            </g>
+          </svg>
+          <h2>Ofereça apoio para o próximo passo de quem sai.</h2>
+          <a href="https://app.off-board.xyz/demo/colaborador" class="cta"
+            >Ver o portal do colaborador
             <svg
               aria-hidden="true"
               class="icon"
@@ -1905,14 +2404,29 @@
     </main>
     <footer>
       <div class="wrap">
-        <span>© 2026 Offboard</span><a href="/about">Sobre a Offboard</a
-        ><a href="#privacidade" id="privacy-link">Privacidade do colaborador</a
-        ><a href="https://github.com/offboard-hack" target="_blank" rel="noopener noreferrer"
-          >GitHub</a
-        ><a href="/llms.txt">llms.txt</a
-        ><a href="https://www.siterastreio.com.br/" target="_blank" rel="noopener noreferrer"
-          >Rastreamento</a
-        >
+        <a href="#conteudo" aria-label="Offboard · Voltar ao início">
+          <svg width="132" height="29" viewBox="0 0 218.8 48" aria-hidden="true">
+            <use href="#wordmark" />
+          </svg>
+        </a>
+        <nav aria-label="Rodapé">
+          <a href="https://off-board.xyz/about" rel="author">Sobre a Offboard</a>
+          <a href="#privacidade" id="privacy-link">Privacidade do colaborador</a>
+          <a href="https://www.siterastreio.com.br/" target="_blank" rel="noopener noreferrer"
+            >Rastreamento</a
+          >
+          <a href="https://github.com/offboard-hack" target="_blank" rel="noopener noreferrer"
+            >GitHub</a
+          >
+          <a href="/llms.txt">llms.txt</a>
+        </nav>
+      </div>
+      <div class="wrap credits">
+        <span>© 2026 Offboard</span>
+        <p>
+          Publicado em <time datetime="2026-11-25">25/11/2026</time> · Atualizado em
+          <time datetime="2026-12-12">12/12/2026</time>
+        </p>
       </div>
       <div class="wrap" id="privacidade" tabindex="-1">
         <p>
@@ -1923,153 +2437,38 @@
       </div>
     </footer>
     <script>
-      (() => {
-        const hero = document.querySelector(".hero");
-        const canvas = hero.querySelector("canvas");
-        const button = document.getElementById("motion");
-        const preference = matchMedia("(prefers-reduced-motion: reduce)");
-        const ctx = canvas.getContext("2d");
-
-        if (!ctx) return;
-
-        const fovTan = Math.tan((35 * Math.PI) / 360);
-        const camZ = 9;
-        const halfHeight = camZ * fovTan;
-        const horizon = [-0.18, -0.35, -0.09, -0.7, -0.52, 0.13, -0.12];
-        const pts = horizon.map(() => [0, 0, 0]);
-        let width = 0,
-          height = 0,
-          aspect = 1,
-          frame = 0,
-          last = null,
-          phase = 0,
-          inView = false,
-          paused = false;
-
-        function distSq(a, b) {
-          const dx = b[0] - a[0],
-            dy = b[1] - a[1],
-            dz = b[2] - a[2];
-          return dx * dx + dy * dy + dz * dz;
+      if (location.protocol === "file:") {
+        for (const image of document.images) {
+          image.removeAttribute("srcset");
+          image.src = "../../../../public" + image.getAttribute("src");
         }
+      }
 
-        function splineAxis(p0, p1, p2, p3, dt0, dt1, dt2, t) {
-          const t1 = ((p1 - p0) / dt0 - (p2 - p0) / (dt0 + dt1) + (p2 - p1) / dt1) * dt1;
-          const t2 = ((p2 - p1) / dt1 - (p3 - p1) / (dt1 + dt2) + (p3 - p2) / dt2) * dt1;
-          const c2 = -3 * p1 + 3 * p2 - 2 * t1 - t2;
-          const c3 = 2 * p1 - 2 * p2 + t1 + t2;
-          return p1 + t * (t1 + t * (c2 + t * c3));
-        }
-
-        function draw() {
-          ctx.clearRect(0, 0, width, height);
-          const layers = width < 640 ? 17 : 27;
-          const segs = pts.length - 1;
-          for (let layer = 0; layer < layers; layer++) {
-            const depth = (2 * layer) / (layers - 1) - 1;
-            for (let i = 0; i < pts.length; i++) {
-              const bend = Math.sin(i * 1.18 + phase);
-              pts[i][0] = (-1.5 + i * 0.5 + depth * 0.035 * bend) * aspect * halfHeight;
-              pts[i][1] =
-                (horizon[i] + 0.105 * bend + depth * 0.18 * Math.cos(i * 0.86 + phase * 0.45)) *
-                halfHeight;
-              pts[i][2] = depth * 0.6 + 0.22 * Math.sin(i + phase);
-            }
-            ctx.beginPath();
-            for (let step = 0; step <= 72; step++) {
-              const p = (segs * step) / 72;
-              const i = step === 72 ? segs - 1 : Math.floor(p);
-              const w = step === 72 ? 1 : p - i;
-              const p1 = pts[i];
-              const p2 = pts[i + 1];
-              const p0 =
-                i > 0
-                  ? pts[i - 1]
-                  : [
-                      2 * pts[0][0] - pts[1][0],
-                      2 * pts[0][1] - pts[1][1],
-                      2 * pts[0][2] - pts[1][2],
-                    ];
-              const p3 =
-                i + 2 < pts.length
-                  ? pts[i + 2]
-                  : [
-                      2 * pts[segs][0] - pts[segs - 1][0],
-                      2 * pts[segs][1] - pts[segs - 1][1],
-                      2 * pts[segs][2] - pts[segs - 1][2],
-                    ];
-              let dt1 = Math.pow(distSq(p1, p2), 0.25);
-              if (dt1 < 1e-4) dt1 = 1;
-              let dt0 = Math.pow(distSq(p0, p1), 0.25);
-              if (dt0 < 1e-4) dt0 = dt1;
-              let dt2 = Math.pow(distSq(p2, p3), 0.25);
-              if (dt2 < 1e-4) dt2 = dt1;
-              const x3 = splineAxis(p0[0], p1[0], p2[0], p3[0], dt0, dt1, dt2, w);
-              const y3 = splineAxis(p0[1], p1[1], p2[1], p3[1], dt0, dt1, dt2, w);
-              const z3 = splineAxis(p0[2], p1[2], p2[2], p3[2], dt0, dt1, dt2, w);
-              const scale = 1 / ((camZ - z3) * fovTan);
-              const x = (((x3 * scale) / aspect + 1) * width) / 2;
-              const y = ((1 - y3 * scale) * height) / 2;
-              if (step === 0) ctx.moveTo(x, y);
-              else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-          }
-        }
-
-        function resize() {
-          width = canvas.clientWidth;
-          height = canvas.clientHeight;
-          if (!width || !height) return;
-          const ratio = Math.min(devicePixelRatio || 1, 1.5);
-          canvas.width = Math.round(width * ratio);
-          canvas.height = Math.round(height * ratio);
-          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-          ctx.strokeStyle = "rgba(94, 66, 116, .25)";
-          ctx.lineWidth = 0.85;
-          aspect = width / height;
-          draw();
-        }
-
-        function tick(now) {
-          if (last === null || now - last >= 1000 / 28) {
-            phase += last === null ? 0 : Math.min(now - last, 90) * 0.00024;
-            draw();
-            last = now;
-          }
-          frame = requestAnimationFrame(tick);
-        }
-
-        function update() {
-          cancelAnimationFrame(frame);
-          last = null;
-          button.hidden = preference.matches;
-          if (!paused && inView && !document.hidden && !preference.matches) {
-            frame = requestAnimationFrame(tick);
-          }
-        }
-
-        function start() {
-          resize();
-          hero.classList.add("wave-rendered");
-          new ResizeObserver(resize).observe(hero);
-          new IntersectionObserver(([entry]) => {
-            inView = entry.isIntersecting;
-            update();
-          }).observe(hero);
-          document.addEventListener("visibilitychange", update);
-          preference.addEventListener("change", update);
-          button.addEventListener("click", () => {
-            paused = !paused;
-            button.setAttribute("aria-label", paused ? "Retomar ondas" : "Pausar ondas");
-            button.querySelector("use").setAttribute("href", paused ? "#i-play" : "#i-pause");
-            update();
-          });
-        }
-
-        if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 600 });
-        else setTimeout(start, 1);
-      })();
+      // Aceternity Card Spotlight: move a bounded light instead of repainting the whole card.
+      const pointerEffects = matchMedia(
+        "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+      );
+      const demo = document.querySelector(".magnetic");
+      demo.addEventListener("pointermove", (event) => {
+        if (!pointerEffects.matches || event.pointerType !== "mouse") return;
+        const rect = demo.getBoundingClientRect();
+        demo.style.setProperty(
+          "--pull-x",
+          `${(event.clientX - rect.left - rect.width / 2) * 0.09}px`,
+        );
+        demo.style.setProperty(
+          "--pull-y",
+          `${(event.clientY - rect.top - rect.height / 2) * 0.15}px`,
+        );
+      });
+      for (const surface of document.querySelectorAll(".hero, .summary-grid > div")) {
+        const spot = surface.querySelector(".spot");
+        surface.addEventListener("pointermove", (event) => {
+          if (!pointerEffects.matches || event.pointerType !== "mouse") return;
+          const { left, top } = surface.getBoundingClientRect();
+          spot.style.transform = `translate(${event.clientX - left}px, ${event.clientY - top}px) translate(-50%, -50%)`;
+        });
+      }
     </script>
     <script>
       (() => {
@@ -2083,6 +2482,12 @@
           503: "A busca está indisponível no momento.",
         };
         let pending = null;
+        let successTimer;
+        function clearSuccess() {
+          clearTimeout(successTimer);
+          submit.classList.remove("success");
+        }
+        input.addEventListener("input", clearSuccess);
 
         function el(tag, className, text) {
           const node = document.createElement(tag);
@@ -2143,6 +2548,7 @@
 
         async function search(query) {
           pending?.abort();
+          clearSuccess();
           const controller = new AbortController();
           pending = controller;
           submit.disabled = true;
@@ -2164,6 +2570,10 @@
             }
             const people = await response.json();
             results.replaceChildren(...people.map(card));
+            if (people.length && input.value.trim() === query) {
+              submit.classList.add("success");
+              successTimer = setTimeout(clearSuccess, 2000);
+            }
             status.textContent = people.length
               ? `${people.length} pessoas mais próximas de “${query}”`
               : "Nenhum perfil ainda. Tente de novo em instantes.";
