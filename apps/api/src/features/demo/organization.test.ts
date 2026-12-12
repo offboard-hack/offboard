@@ -29,7 +29,7 @@ import {
   tasks,
   teamMembers,
 } from "@offboard/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { emptyEmployeePlan } from "@offboard/employee";
@@ -88,6 +88,7 @@ describe.skipIf(!url)("demo organization", () => {
   beforeEach(async () => {
     await repo.clear();
     await db.delete(applications);
+    await db.delete(resumes).where(isNotNull(resumes.jobId));
     await db.delete(jobs);
     await db.delete(equipment).where(eq(equipment.orgId, otherOrgId));
     await db.delete(offboardingCases).where(eq(offboardingCases.orgId, otherOrgId));
