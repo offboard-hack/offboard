@@ -69,7 +69,7 @@ const reasons = new Map([
   ],
   ["Résumé version not found", "Esta versão não existe mais."],
   ["Résumé not ready", "Escolha o currículo base ou uma versão marcada como pronta."],
-  ["Indisponível na conta demo", "Indisponível na conta demo."],
+  ["Indisponível na demonstração", "Isto é uma demonstração: a alteração não foi salva."],
 ]);
 
 const canceledUntil = /^Carreira Pro canceled until (\d{4})-(\d{2})-(\d{2})$/;
