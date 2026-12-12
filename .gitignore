@@ -36,6 +36,7 @@ yarn-error.log*
 
 # Cloudflare local state and secrets
 .cloudflare/
+.wrangler/
 .dev.vars*
 
 # typescript
