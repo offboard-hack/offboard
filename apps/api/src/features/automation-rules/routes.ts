@@ -18,7 +18,10 @@ const actionType = t.Union(ruleActionTypes.map((value) => t.Literal(value)));
 const action = t.Unsafe<RuleAction>(t.Object({ type: actionType }, { additionalProperties: true }));
 
 const submittedAction = t.Unsafe<RuleAction>(
-  t.Object({ type: actionType, botToken: t.Optional(t.Never()) }, { additionalProperties: true }),
+  t.Object(
+    { type: actionType, botToken: t.Optional(t.Never()), webhookUrl: t.Optional(t.Never()) },
+    { additionalProperties: true },
+  ),
 );
 
 const conditions = t.Record(t.String(), t.String());

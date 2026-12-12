@@ -108,6 +108,7 @@ export function createWorkerApi(
       config.data.TURNSTILE_SITE_KEY && config.data.TURNSTILE_SECRET_KEY
         ? turnstile(config.data.TURNSTILE_SITE_KEY, config.data.TURNSTILE_SECRET_KEY)
         : undefined,
+    requireCaptcha: true,
     publicPageOrigin: config.data.PUBLIC_PAGE_ORIGIN,
     landingOrigin: config.data.LANDING_ORIGIN,
     browserbase: browserbaseConfig(
