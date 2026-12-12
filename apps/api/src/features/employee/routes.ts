@@ -14,7 +14,6 @@ import { fireTaskStatusChanged, type FireRules } from "../../shared/rule-dispatc
 import type { ChecklistChange } from "./checklist.js";
 import { allReceived } from "./equipment.js";
 import type { PortalAccessPlugin } from "../../shared/access.js";
-import { isEmployeeApp } from "../../shared/employee-auth.js";
 import type { AccessGranted, InviteEmployee } from "../../shared/employee-invite.js";
 import { errorResponse } from "../../shared/http.js";
 import type { PortalAuth } from "../../shared/portal-auth.js";
@@ -73,11 +72,7 @@ export function employeeRoutes(
 
       if (!employee) return status(401, { error: "Unauthorized" });
 
-      if (
-        request.method !== "GET" &&
-        request.headers.get("origin") !== origin &&
-        !isEmployeeApp(request, origin)
-      )
+      if (request.method !== "GET" && request.headers.get("origin") !== origin)
         return status(403, { error: "Forbidden" });
 
       return { employee };

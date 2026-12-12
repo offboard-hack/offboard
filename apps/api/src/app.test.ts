@@ -11755,7 +11755,10 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     grantId = cookie ? grants.get(cookie) : undefined,
   ) {
     requests += 1;
-    const headers = new Headers({ "x-test-employee-ip": `192.0.2.${requests}` });
+
+    const headers = new Headers({
+      "x-test-employee-ip": `192.0.${2 + Math.floor(requests / 256)}.${requests % 256}`,
+    });
 
     if (nativeOrigin) headers.set("expo-origin", nativeOrigin);
     else headers.set("origin", origin);
@@ -12568,7 +12571,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     expect((await request("/employee/session", "GET", secondCookie)).status).toBe(200);
   });
 
-  it("lets HR provision a case and accepts only the supported native origins", async () => {
+  it("lets HR provision a case and refuses the retired native app origins", async () => {
     const email = `native-${randomUUID()}@offboard.example`;
     const admin = `admin-${randomUUID()}@offboard.example`;
 
@@ -12693,12 +12696,17 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
         )
       ).status,
     ).toBe(403);
-    expect((await requestedFrom("exp://127.0.0.1:8103/--/")).status).toBe(200);
+    expect((await requestedFrom("exp://127.0.0.1:8103/--/")).status).toBe(403);
+    expect((await requestedFrom("offboard://")).status).toBe(403);
+    expect(codes.has(email)).toBe(false);
+    expect((await sendCode(email)).status).toBe(200);
     const code = codes.get(email);
 
-    if (!code) throw new Error("No native code delivered");
+    if (!code) throw new Error("No code delivered");
 
-    const response = await signIn(email, code, "offboard://");
+    expect((await signIn(email, code, "offboard://")).status).toBe(403);
+
+    const response = await signIn(email, code);
     expect(response.status).toBe(200);
 
     const cookie = response.headers
@@ -12708,18 +12716,13 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
 
     expect(cookie).toBeTruthy();
     await rememberGrant(cookie ?? "");
+
+    const consent: EmployeeState = { key: "consent", revision: 0, value: { accepted: true } };
+
     expect(
-      (
-        await request(
-          "/employee/state",
-          "PUT",
-          cookie,
-          { key: "consent", revision: 0, value: { accepted: true } },
-          webOrigin,
-          "offboard:///",
-        )
-      ).status,
-    ).toBe(200);
+      (await request("/employee/state", "PUT", cookie, consent, webOrigin, "offboard:///")).status,
+    ).toBe(403);
+    expect((await request("/employee/state", "PUT", cookie, consent)).status).toBe(200);
 
     const initial: EmployeeState = {
       key: "departure-v1",
@@ -13633,7 +13636,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
       expect(response.status).toBe(400);
     });
 
-    it("refuses member codes from the native app", async () => {
+    it("refuses member codes sent with the retired native app origin", async () => {
       const email = `native-${randomUUID()}@offboard.example`;
 
       await repos.team.createTeamMember(defaultOrgId, { email, name: "RH", role: "rh" });
@@ -13644,7 +13647,7 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     });
   });
 
-  it("sends code mail through the configured provider and never trusts Expo Go origins in production", async () => {
+  it("sends code mail through the configured provider and ignores the retired native app origins", async () => {
     const email = `runtime-${randomUUID()}@offboard.example`;
 
     const record = await repos.offboardings.createOffboarding(defaultOrgId, {
@@ -13691,7 +13694,9 @@ describe.skipIf(!url)("employee journey with PostgreSQL and Better Auth", () => 
     }
 
     expect((await send({ "expo-origin": "exp://localhost:8103/--/" })).status).toBe(403);
-    expect((await send({ "expo-origin": "offboard:///" })).status).toBe(200);
+    expect((await send({ "expo-origin": "offboard:///" })).status).toBe(403);
+    expect(delivered).toEqual([]);
+    expect((await send({ origin: "https://offboard.example" })).status).toBe(200);
     expect(delivered[0]).toMatch(/\b\d{6}\b/);
   });
 
