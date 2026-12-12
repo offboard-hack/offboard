@@ -32,7 +32,7 @@ import {
 
 const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 
-type Received = { method: string; url: string; body: string };
+type Received = { method: string; url: string; body: string; authorization?: string };
 
 const otherOrgId = "00000000-0000-0000-0000-0000000000a2";
 const missingId = "00000000-0000-4000-8000-000000000000";
@@ -63,7 +63,12 @@ describe.skipIf(!url)("automation rules engine", () => {
     });
 
     req.on("end", () => {
-      received.push({ method: req.method ?? "", url: req.url ?? "", body });
+      received.push({
+        method: req.method ?? "",
+        url: req.url ?? "",
+        body,
+        authorization: req.headers.authorization,
+      });
 
       if (req.url === "/fail") {
         res.writeHead(500);
@@ -147,6 +152,20 @@ describe.skipIf(!url)("automation rules engine", () => {
   } satisfies EngineRepos;
 
   const bare: EngineRepos = { ...engine, runCorreiosCheck: undefined };
+
+  function withSlackToken(apiPath = "/") {
+    return {
+      ...engine,
+      slack: {
+        apiUrl: `${serverUrl}${apiPath}`,
+        readToken: async (orgId) => {
+          tokenOrgs.push(orgId);
+
+          return "xoxb-org";
+        },
+      },
+    } satisfies EngineRepos;
+  }
 
   let context: RuleContext = { orgId: defaultOrgId };
   let equipmentId = "";
@@ -577,50 +596,47 @@ describe.skipIf(!url)("automation rules engine", () => {
     expect(received.length).toBe(before);
   });
 
-  it("handles Slack bot action", async () => {
+  it("posts to Slack with the organization's token", async () => {
     const result = await executeRule(
-      rule([{ type: "slack", botToken: "xoxb-1", channel: "#rh", message: "{{task.title}}" }]),
+      rule([{ type: "slack", channel: "#rh", message: "{{task.title}}" }]),
       context,
-      engine,
+      withSlackToken(),
     );
 
     expect(result.errors).toEqual([]);
 
-    const params = new URLSearchParams(received.find((r) => r.url === "/chat.postMessage")!.body);
+    const post = received.find((r) => r.url === "/chat.postMessage")!;
+    const params = new URLSearchParams(post.body);
 
     expect(params.get("channel")).toBe("#rh");
     expect(params.get("text")).toBe("Bloquear acessos");
-    expect(tokenOrgs).toEqual([]);
+    expect(post.authorization).toBe("Bearer xoxb-org");
+    expect(tokenOrgs).toEqual([defaultOrgId]);
   });
 
-  it("uses the organization's Slack token when the action has none", async () => {
-    const withToken: EngineRepos = {
-      ...engine,
-      slack: {
-        apiUrl: engine.slack.apiUrl,
-        readToken: async (orgId) => {
-          tokenOrgs.push(orgId);
+  it("ignores a bot token left inline in a stored rule", async () => {
+    const stored = rule([
+      { type: "slack", botToken: "xoxb-inline", channel: "#rh", message: "oi" },
+    ]);
 
-          return "xoxb-org";
-        },
-      },
-    };
-
-    const result = await executeRule(
-      rule([{ type: "slack", channel: "#ops", message: "oi" }]),
-      context,
-      withToken,
+    expect((await executeRule(stored, context, withSlackToken())).errors).toEqual([]);
+    expect(received.find((r) => r.url === "/chat.postMessage")?.authorization).toBe(
+      "Bearer xoxb-org",
     );
 
-    expect(result.errors).toEqual([]);
-    expect(tokenOrgs).toEqual([defaultOrgId]);
+    received.length = 0;
+
+    expect((await executeRule(stored, context, engine)).errors).toEqual([
+      "slack: Slack is not connected",
+    ]);
+    expect(received).toEqual([]);
   });
 
   it("reports Slack bot API errors", async () => {
     const result = await executeRule(
-      rule([{ type: "slack", botToken: "xoxb-1", channel: "#x", message: "oi" }]),
+      rule([{ type: "slack", channel: "#x", message: "oi" }]),
       context,
-      { ...engine, slack: { ...engine.slack, apiUrl: `${serverUrl}/slack-error/` } },
+      withSlackToken("/slack-error/"),
     );
 
     expect(result.errors).toEqual(["slack: channel_not_found"]);
@@ -632,13 +648,15 @@ describe.skipIf(!url)("automation rules engine", () => {
     ]);
 
     expect(
-      (await executeRule(rule([{ type: "slack", message: "oi" }]), context, engine)).errors,
-    ).toEqual(["slack: slack requires webhookUrl or botToken and channel"]);
+      (await executeRule(rule([{ type: "slack", message: "oi" }]), context, withSlackToken()))
+        .errors,
+    ).toEqual(["slack: slack requires webhookUrl or channel"]);
+    expect(tokenOrgs).toEqual([]);
 
     expect(
-      (await executeRule(rule([{ type: "slack", botToken: "t", message: "oi" }]), context, engine))
+      (await executeRule(rule([{ type: "slack", channel: "#rh", message: "oi" }]), context, engine))
         .errors,
-    ).toEqual(["slack: slack requires webhookUrl or botToken and channel"]);
+    ).toEqual(["slack: Slack is not connected"]);
   });
 
   it("sends e-mail through the injected sender", async () => {

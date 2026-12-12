@@ -233,10 +233,13 @@ async function sendSlack(action: RuleAction, context: RuleContext, repos: Engine
     return response.ok ? succeed() : fail(`HTTP ${response.status}`);
   }
 
-  const token = text(action.botToken) ?? (await repos.slack.readToken(context.orgId));
   const channel = text(action.channel);
 
-  if (!token || !channel) return fail("slack requires webhookUrl or botToken and channel");
+  if (!channel) return fail("slack requires webhookUrl or channel");
+
+  const token = await repos.slack.readToken(context.orgId);
+
+  if (!token) return fail("Slack is not connected");
 
   const sent = await postSlackMessage(repos.slack.apiUrl, token, channel, rendered);
 

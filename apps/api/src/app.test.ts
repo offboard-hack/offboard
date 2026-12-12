@@ -11056,6 +11056,26 @@ describe.skipIf(!url)("api", () => {
     expect(badAction.status).toBe(422);
   });
 
+  it("rejects a Slack bot token written into a rule's actions", async () => {
+    const inline = [{ type: "slack", botToken: "xoxb-inline-1234", channel: "#rh", message: "oi" }];
+    const rule = await (await call("/automation-rules", "POST", ruleBody)).json();
+
+    try {
+      expect(
+        (await call("/automation-rules", "POST", { ...ruleBody, actions: inline })).status,
+      ).toBe(422);
+      expect((await call(`/automation-rules/${rule.id}`, "PUT", { actions: inline })).status).toBe(
+        422,
+      );
+      expect(JSON.stringify(await (await call("/automation-rules")).json())).not.toContain(
+        "xoxb-inline-1234",
+      );
+      expect(await (await call(`/automation-rules/${rule.id}`)).json()).toEqual(rule);
+    } finally {
+      await call(`/automation-rules/${rule.id}`, "DELETE");
+    }
+  });
+
   it("keeps automation rules of other organizations out of reach", async () => {
     const other = await repos.automationRules.createRule(otherOrgId, {
       name: "Other org",

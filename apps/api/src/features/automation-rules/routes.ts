@@ -13,11 +13,12 @@ import type { AutomationRulesRepository } from "./repository.js";
 
 const trigger = t.Unsafe<RuleTrigger>(t.Union(ruleTriggers.map((value) => t.Literal(value))));
 
-const action = t.Unsafe<RuleAction>(
-  t.Object(
-    { type: t.Union(ruleActionTypes.map((value) => t.Literal(value))) },
-    { additionalProperties: true },
-  ),
+const actionType = t.Union(ruleActionTypes.map((value) => t.Literal(value)));
+
+const action = t.Unsafe<RuleAction>(t.Object({ type: actionType }, { additionalProperties: true }));
+
+const submittedAction = t.Unsafe<RuleAction>(
+  t.Object({ type: actionType, botToken: t.Optional(t.Never()) }, { additionalProperties: true }),
 );
 
 const conditions = t.Record(t.String(), t.String());
@@ -78,7 +79,7 @@ export function automationRulesRoutes(
           name,
           trigger,
           conditions: t.Optional(conditions),
-          actions: t.Array(action),
+          actions: t.Array(submittedAction),
           enabled: t.Optional(t.Boolean()),
           cronSchedule: t.Optional(cronSchedule),
         }),
@@ -112,7 +113,7 @@ export function automationRulesRoutes(
           name: t.Optional(name),
           trigger: t.Optional(trigger),
           conditions: t.Optional(conditions),
-          actions: t.Optional(t.Array(action)),
+          actions: t.Optional(t.Array(submittedAction)),
           enabled: t.Optional(t.Boolean()),
           cronSchedule: t.Optional(cronSchedule),
         }),
