@@ -1,3 +1,4 @@
+import { demoOrgId } from "@offboard/access";
 import { Elysia, t } from "elysia";
 import { entitlementOf, individualEntitlement } from "../../shared/entitlement.js";
 import { logFailure } from "../../shared/error-summary.js";
@@ -107,7 +108,7 @@ export function pagesRoutes(
           return status(404, notFound);
         }
 
-        if (!(await owns(request.headers, page.profileId))) {
+        if (page.orgId !== demoOrgId && !(await owns(request.headers, page.profileId))) {
           const token = query.a !== undefined && query.a.length <= maxTokenLength ? query.a : null;
 
           await repos
