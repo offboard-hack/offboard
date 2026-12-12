@@ -147,6 +147,18 @@ describe.skipIf(!databaseUrl)("invite-only sign-in with PostgreSQL", () => {
     return new Headers({ cookie: cookie?.split(";")[0] ?? "" });
   }
 
+  it("sends no code for a malformed e-mail", async () => {
+    const before = codes.size;
+
+    const res = await memberCodeRequest("/email-otp/send-verification-otp", {
+      email: "not-an-email",
+      type: "sign-in",
+    });
+
+    expect(res.status).toBe(400);
+    expect(codes.size).toBe(before);
+  });
+
   it("sends app links only to enabled profiles and rejects reuse and revoked sessions", async () => {
     const email = `invite-${randomUUID()}@offboard.example`;
     const profile = await enableTalent(email);

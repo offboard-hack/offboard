@@ -538,8 +538,17 @@ async function saveState(
           .where(revisionMatch)
           .returning({ revision: employeeStates.revision });
 
-  if (saved) return { ...next, revision: saved.revision };
+  return saved
+    ? { ...next, revision: saved.revision }
+    : alreadySavedState(tx, owner, revision, next);
+}
 
+async function alreadySavedState(
+  tx: Transaction,
+  owner: ReturnType<typeof stateOwner>,
+  revision: number,
+  next: EmployeeState,
+) {
   const [alreadySaved] = await tx
     .select({ revision: employeeStates.revision })
     .from(employeeStates)

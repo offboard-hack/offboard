@@ -215,9 +215,7 @@ function failedAt(
   questions: FormQuestion[],
   failure: { failed: "upload_failed" | "fill_failed"; field: string },
 ) {
-  const label = failedLabel(questions, failure.field);
-
-  if (label !== undefined) progress.evidence.failedField = label;
+  progress.evidence.failedField = failedLabel(questions, failure.field);
 
   return assisted(failure.failed);
 }

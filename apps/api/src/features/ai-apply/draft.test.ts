@@ -502,6 +502,22 @@ describe("draftAnswers", () => {
       expect(prompts).toEqual([]);
     });
 
+    it("keeps the first saved answer when two saved questions read the same", async () => {
+      const { generate } = fake([]);
+
+      const answers = await draftAnswers(
+        generate,
+        input([question({ id: "how", label: "Como você soube da vaga?" })], {
+          library: [
+            ...library,
+            { question: "como voce soube da vaga", answer: "Indicação", sensitive: false },
+          ],
+        }),
+      );
+
+      expect(answers[0]).toMatchObject({ questionId: "how", value: "Pelo LinkedIn" });
+    });
+
     it("sends a question to the model when its saved answer is not an option", async () => {
       const { generate, prompts } = fake([]);
 
