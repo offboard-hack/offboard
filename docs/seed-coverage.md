@@ -29,7 +29,7 @@ The runner refuses to run when `--base-url` or `DATABASE_URL` points to a host o
 
 `EMAIL_PROVIDER=console` makes the API write every outgoing email to a JSON lines file (`DEV_EMAIL_OUTBOX`, default `offboard-dev-outbox.jsonl` in the system temp directory) and log it. The scenario reads the six-digit code from that file, and you can read it from the API log or the file when you sign in by hand.
 
-The provider is refused unless `NODE_ENV` is `development` or `test` and no `VERCEL` variable is set, and the Worker's config only accepts `resend` and `cloudflare`, so it cannot be enabled in production. With it on, the API also trusts `x-forwarded-for` for its sign-in rate limit, so the runner can request many codes in a minute. The per-email limit of 5 codes every 15 minutes still applies.
+The provider is refused unless `NODE_ENV` is `development` or `test`, and the Worker's config only accepts `resend` and `cloudflare`, so it cannot be enabled in production. With it on, the API also trusts `x-forwarded-for` for its sign-in rate limit, so the runner can request many codes in a minute. The per-email limit of 5 codes every 15 minutes still applies.
 
 To sign in by hand as any user a scenario printed: open `/entrar` (HR) or `/colaborador/entrar` (collaborator), enter the email, and copy the code from the API log.
 

@@ -116,11 +116,10 @@ jobs:
           curl --fail --silent --show-error --retry 5 https://app.off-board.xyz/entrar --output /dev/null
           cd landing
           landing_assets=$(mktemp -d)
-          cp ../src/features/landing/recolocacao/index.html "$landing_assets/index.html"
-          cp ../src/features/landing/sobre/index.html "$landing_assets/about.html"
-          cp -R ../public/fonts ../public/landing "$landing_assets/"
-          cp ../public/og-image.png ../public/offboard-icon.svg "$landing_assets/"
-          cp ../public/robots.txt ../public/llms.txt "$landing_assets/"
+          node assemble.ts "$landing_assets"
           ../../../node_modules/.bin/cf deploy "$landing_assets" --no-provision
-          curl --fail --silent --show-error --retry 5 --retry-all-errors https://off-board.xyz/ --output /dev/null
+          for path in / /about /robots.txt /sitemap.xml /llms.txt /llms-full.txt /og-image.png /offboard-icon.svg /fonts/nunito-sans.woff2 /fonts/OFL.txt /landing/hero-cv.webp /landing/demo-agenda.webp /landing/demo-cv.webp /landing/demo-jobs.webp /landing/demo-vagas.webp; do
+            test "$(curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' "https://off-board.xyz${path}")" = 200
+          done
+          test "$(curl --silent --show-error --retry 5 --retry-all-errors --output /dev/null --write-out '%{http_code}' https://off-board.xyz/sobre)" = 308
           test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' https://off-board.xyz/api/health)" = 404

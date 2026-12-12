@@ -1124,6 +1124,13 @@
         border-radius: 1.25rem;
         box-shadow: 0 16px 36px -18px rgb(36 10 65 / 32%);
       }
+      #tela-cv img,
+      #tela-agenda img {
+        width: min(100%, 20rem);
+      }
+      #tela-job img {
+        width: min(100%, 33.75rem);
+      }
       .product-shot figcaption {
         font-size: 0.76rem;
         text-align: center;
@@ -1480,7 +1487,7 @@
         justify-items: center;
       }
       .resume img {
-        width: min(100%, 17rem);
+        width: min(100%, 15rem);
         height: auto;
         border-radius: 1rem;
         transform: rotate(-3deg);
@@ -2035,12 +2042,12 @@
               <div class="spot" aria-hidden="true"></div>
               <div class="sample resume" aria-hidden="true">
                 <img
-                  width="800"
-                  height="600"
+                  width="640"
+                  height="540"
                   loading="lazy"
                   src="/landing/hero-cv.webp"
-                  srcset="/landing/hero-cv-240w.webp 240w, /landing/hero-cv.webp 800w"
-                  sizes="(max-width: 360px) calc(100vw - 5rem), 272px"
+                  srcset="/landing/hero-cv-320w.webp 320w, /landing/hero-cv.webp 640w"
+                  sizes="240px"
                   alt=""
                 />
               </div>
@@ -2102,23 +2109,23 @@
               <div class="view-copy">
                 <h3 id="titulo-cv">Mostre o que você conquistou</h3>
                 <p>
-                  Envie seu currículo e veja como destacar os resultados do seu trabalho. A IA
-                  sugere mudanças em trechos do texto. Você escolhe o que aceitar e baixa o PDF.
+                  Revise as sugestões da IA para destacar seus resultados. Crie uma versão do
+                  currículo para cada vaga, edite o texto e baixe o PDF quando estiver pronto.
                 </p>
                 <a href="https://app.off-board.xyz/demo/colaborador?tela=curriculo"
-                  >Ver a análise de um currículo</a
+                  >Ver as versões de um currículo</a
                 >
               </div>
               <figure class="product-shot">
                 <img
-                  width="800"
-                  height="600"
+                  width="640"
+                  height="1042"
                   loading="lazy"
                   decoding="async"
                   src="/landing/demo-cv.webp"
-                  srcset="/landing/demo-cv-240w.webp 240w, /landing/demo-cv.webp 800w"
-                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
-                  alt="Currículo de uma analista de produto com uma sugestão para destacar resultados e a opção de baixar o PDF."
+                  srcset="/landing/demo-cv-320w.webp 320w, /landing/demo-cv.webp 640w"
+                  sizes="(max-width: 408px) calc(100vw - 5.5rem), 320px"
+                  alt="Área de currículo com duas versões, uma pronta e uma em rascunho, cada uma com os botões Editar e PDF."
                 />
                 <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
               </figure>
@@ -2163,14 +2170,14 @@
               </div>
               <figure class="product-shot">
                 <img
-                  width="800"
-                  height="600"
+                  width="1080"
+                  height="530"
                   loading="lazy"
                   decoding="async"
                   src="/landing/demo-jobs.webp"
-                  srcset="/landing/demo-jobs-320w.webp 320w, /landing/demo-jobs.webp 800w"
-                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
-                  alt="Lista de etapas das candidaturas mostrando a vaga Analista de Produto, da empresa fictícia Nuvem Produto."
+                  srcset="/landing/demo-jobs-540w.webp 540w, /landing/demo-jobs.webp 1080w"
+                  sizes="(max-width: 639px) calc(100vw - 5.5rem), 540px"
+                  alt="Lista de candidaturas com três vagas de empresas fictícias e a etapa de cada uma: enviada, em análise e entrevista."
                 />
                 <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
               </figure>
@@ -2180,20 +2187,21 @@
                 <h3 id="titulo-agenda">Organize as entrevistas e os prazos da saída</h3>
                 <p>
                   Marcou uma entrevista? Registre a data na candidatura. Ela aparece na sua agenda
-                  junto com compromissos como a devolução do notebook e o exame demissional.
+                  junto com os prazos para agendar a coleta do equipamento e fazer o exame
+                  demissional.
                 </p>
                 <a href="https://app.off-board.xyz/demo/colaborador?tela=hoje">Conhecer a agenda</a>
               </div>
               <figure class="product-shot">
                 <img
-                  width="800"
-                  height="600"
+                  width="640"
+                  height="574"
                   loading="lazy"
                   decoding="async"
                   src="/landing/demo-agenda.webp"
-                  srcset="/landing/demo-agenda-240w.webp 240w, /landing/demo-agenda.webp 800w"
-                  sizes="(max-width: 480px) calc(100vw - 5.5rem), 400px"
-                  alt="Agenda com a data de devolução do notebook e o prazo do termo de rescisão."
+                  srcset="/landing/demo-agenda-320w.webp 320w, /landing/demo-agenda.webp 640w"
+                  sizes="(max-width: 408px) calc(100vw - 5.5rem), 320px"
+                  alt="Checklist do desligamento com três etapas: agendar a coleta, já concluída, fazer o exame demissional, com data e hora, e responder à pesquisa de desligamento."
                 />
                 <figcaption>Portal do colaborador · Dados de exemplo</figcaption>
               </figure>

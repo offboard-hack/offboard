@@ -23,7 +23,7 @@ import { emptyEmployeePlan } from "@offboard/employee";
 import { eq } from "drizzle-orm";
 import { seedDatabase, testSeedFixtures } from "@offboard/db/seed-database";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const uuidPattern = /^[0-9a-f-]{36}$/;
 
 describe.skipIf(!url)("repositories", () => {
@@ -657,6 +657,10 @@ describe.skipIf(!url)("multi-tenant isolation", () => {
     const tracked = await repos.offboardings.getTrackedTasks();
 
     expect(tracked.find((task) => task.id === taskB)).toMatchObject({ orgId: orgB });
+    expect((await repos.offboardings.getTrackedTasks(orgB)).map(({ id }) => id)).toEqual([taskB]);
+    expect((await repos.offboardings.getTrackedTasks(orgA)).map(({ id }) => id)).not.toContain(
+      taskB,
+    );
     expect(await repos.offboardings.getTaskOrgId(taskB)).toBe(orgB);
     expect(await repos.offboardings.getTaskOrgId(missing)).toBeNull();
   });

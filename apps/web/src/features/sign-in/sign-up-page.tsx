@@ -4,6 +4,7 @@ import { Link, useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { SignInLayout } from "./sign-in-layout";
+import { getApiClient } from "@/shared/lib/api-client";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Input, InputError, InputField } from "@/shared/ui/shadcn/input";
 import { Label } from "@/shared/ui/shadcn/label";
@@ -33,11 +34,12 @@ const signUpSchema = z.object({
     .pipe(z.email({ error: "Informe um e-mail válido." })),
 });
 
-type SignUpState = "idle" | "created" | "slug-taken" | "email-in-use" | "error";
+type SignUpState = "idle" | "created" | "slug-taken" | "email-in-use" | "rate-limited" | "error";
 
 const messages: Record<Exclude<SignUpState, "idle" | "created">, string> = {
   "slug-taken": "Este identificador já está em uso. Escolha outro.",
   "email-in-use": "Este e-mail já está cadastrado.",
+  "rate-limited": "Limite de cadastros atingido por hoje. Tente novamente mais tarde.",
   error: "Não foi possível criar a organização. Tente novamente.",
 };
 
@@ -54,26 +56,21 @@ export function SignUpPage({ signInLink }: { signInLink?: ReactNode }) {
       const data = signUpSchema.parse(value);
 
       try {
-        const response = await fetch("/api/signup", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(data),
-        });
+        const result = await getApiClient().api.signup.post(data);
 
-        if (response.status === 201) {
+        if (!result.error) {
           setState("created");
 
           return;
         }
 
-        if (response.status === 409) {
-          const body: { code?: string } = await response.json();
-          setState(body.code === "slug-taken" ? "slug-taken" : "email-in-use");
+        if (result.error.status === 409) {
+          setState(result.error.value.code === "slug-taken" ? "slug-taken" : "email-in-use");
 
           return;
         }
 
-        setState("error");
+        setState(result.error.status === 429 ? "rate-limited" : "error");
       } catch {
         setState("error");
       }

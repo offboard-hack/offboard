@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, saoPauloDate, saoPauloDayStart } from "./sao-paulo-date.js";
+import { addMonths, saoPauloClock, saoPauloDate, saoPauloDayStart } from "./sao-paulo-date.js";
 
 describe("saoPauloDate", () => {
   it("turns the day at 03:00 UTC", () => {
@@ -17,6 +17,25 @@ describe("saoPauloDayStart", () => {
     expect(saoPauloDayStart(new Date("2026-11-24T03:00:00.000Z"))).toEqual(
       new Date("2026-11-24T03:00:00.000Z"),
     );
+  });
+});
+
+describe("saoPauloClock", () => {
+  it("reads the wall clock three hours behind UTC", () => {
+    expect(saoPauloClock(new Date("2026-12-14T12:07:59.000Z"))).toEqual({
+      minute: 7,
+      hour: 9,
+      dayOfMonth: 14,
+      month: 12,
+      dayOfWeek: 1,
+    });
+    expect(saoPauloClock(new Date("2027-01-01T02:30:00.000Z"))).toEqual({
+      minute: 30,
+      hour: 23,
+      dayOfMonth: 31,
+      month: 12,
+      dayOfWeek: 4,
+    });
   });
 });
 

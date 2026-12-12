@@ -9,7 +9,7 @@ import type { CatalogSource } from "./catalog.js";
 import { createSourcesRepository } from "./repository.js";
 import type { FeedJob } from "./sources.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 const day = 24 * 60 * 60_000;
 const start = new Date("2026-11-01T12:00:00.000Z");

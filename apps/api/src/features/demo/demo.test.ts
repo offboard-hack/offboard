@@ -11,7 +11,7 @@ import { createDemoRepository } from "./repository.js";
 import { type DemoProfile, demoRoutes } from "./routes.js";
 import { syncDemoEmbeddings } from "./sync.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 const keywords = ["Go", "Design", "Vendas"];
 
@@ -199,6 +199,20 @@ describe.skipIf(!url)("demo people search", () => {
     const anonymous = await app.handle(new Request("http://localhost/demo/search?q=Go"));
 
     expect(anonymous.status).toBe(429);
+  });
+
+  it("keeps a visitor over their own limit from using up the shared budget", async () => {
+    const app = demoRoutes(repo, quota, fakeEmbed().embed, catalog);
+
+    for (let index = 0; index < 35; index += 1) await search(app, "Go");
+
+    const usage = await db
+      .select({ bucket: demoSearchUsage.bucket, searches: demoSearchUsage.searches })
+      .from(demoSearchUsage);
+
+    expect(usage.find((row) => row.bucket === "demo:all")?.searches).toBe(30);
+    expect(usage.find((row) => row.bucket !== "demo:all")?.searches).toBe(35);
+    expect((await search(app, "Go", "198.51.100.2")).status).toBe(200);
   });
 
   it("answers 503 without embeddings, 502 when embedding fails and 422 for short queries", async () => {

@@ -21,6 +21,7 @@ import {
   offboardingCases,
   organizations,
   plans,
+  publicPages,
   resumes,
   subscriptions,
   talentPreferences,
@@ -28,14 +29,14 @@ import {
   tasks,
   teamMembers,
 } from "@offboard/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { emptyEmployeePlan } from "@offboard/employee";
 import { saoPauloDate } from "../../shared/sao-paulo-date.js";
-import { createDemoOrganizationRepository } from "./organization.js";
+import { createDemoOrganizationRepository, demoPublicSlug } from "./organization.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 const otherOrgId = "00000000-0000-4000-8000-0000000000aa";
 
@@ -87,9 +88,12 @@ describe.skipIf(!url)("demo organization", () => {
   beforeEach(async () => {
     await repo.clear();
     await db.delete(applications);
+    await db.delete(resumes).where(isNotNull(resumes.jobId));
+    await db.delete(resumes).where(eq(resumes.kind, "tailored"));
     await db.delete(jobs);
     await db.delete(equipment).where(eq(equipment.orgId, otherOrgId));
     await db.delete(offboardingCases).where(eq(offboardingCases.orgId, otherOrgId));
+    await db.delete(talentProfiles).where(eq(talentProfiles.orgId, otherOrgId));
     await db.delete(teamMembers).where(eq(teamMembers.orgId, otherOrgId));
     await db.delete(organizations).where(eq(organizations.id, otherOrgId));
     await db.delete(organizations).where(eq(organizations.id, demoOrgId));
@@ -314,6 +318,86 @@ describe.skipIf(!url)("demo organization", () => {
     expect(applied.map((item) => item.jobId).sort()).toEqual([...newer].sort());
     expect(applied.some((item) => item.jobId === oldest || item.jobId === closed)).toBe(false);
     expect(applied.map((item) => item.status).sort()).toEqual(["in_review", "interview", "sent"]);
+  });
+
+  it("keeps a résumé version for each of the next open jobs", async () => {
+    const applied = [await addJob("a", 3), await addJob("b", 2), await addJob("c", 1)];
+    const next = [await addJob("d", 4), await addJob("e", 5)];
+    await addJob("f", 6);
+
+    await repo.reset("2026-12-01");
+
+    const versions = await db
+      .select()
+      .from(resumes)
+      .where(and(eq(resumes.profileId, (await demoProfile()).id), eq(resumes.kind, "tailored")))
+      .orderBy(desc(resumes.updatedAt));
+
+    expect(versions.map((item) => item.jobId)).toEqual(next);
+    expect(versions.map((item) => item.status)).toEqual(["ready", "draft"]);
+    expect(versions.map((item) => item.matchScore)).toEqual([92, 85]);
+    expect(versions.some((item) => applied.includes(item.jobId ?? ""))).toBe(false);
+
+    const used = await db.select({ resumeId: applications.resumeId }).from(applications);
+    expect(used.some((item) => versions.some((version) => version.id === item.resumeId))).toBe(
+      false,
+    );
+  });
+
+  it("keeps one version when a single open job is left after the applications", async () => {
+    await addJob("a", 3);
+    await addJob("b", 2);
+    await addJob("c", 1);
+    const next = await addJob("d", 4);
+
+    await repo.reset("2026-12-01");
+
+    const versions = await db
+      .select()
+      .from(resumes)
+      .where(and(eq(resumes.profileId, (await demoProfile()).id), eq(resumes.kind, "tailored")));
+
+    expect(versions.map((item) => [item.jobId, item.status])).toEqual([[next, "ready"]]);
+  });
+
+  it("publishes the collaborator's public page with the base résumé", async () => {
+    await repo.reset("2026-12-01");
+    await repo.reset("2026-12-02");
+
+    const profile = await demoProfile();
+    const [page] = await db.select().from(publicPages).where(eq(publicPages.profileId, profile.id));
+
+    expect(page).toMatchObject({ slug: demoPublicSlug, enabled: true, resumeId: null });
+
+    const [base] = await db
+      .select({ status: resumes.status })
+      .from(resumes)
+      .where(and(eq(resumes.profileId, profile.id), eq(resumes.kind, "base")));
+
+    expect(base.status).toBe("ready");
+  });
+
+  it("leaves the public page slug to a real profile that already owns it", async () => {
+    await db.insert(organizations).values({ id: otherOrgId, name: "Outra", slug: "outra" });
+
+    const [owner] = await db
+      .insert(talentProfiles)
+      .values({
+        orgId: otherOrgId,
+        personalEmail: "marina@example.com",
+        name: "Marina Lopes",
+        sponsoredUntil: "2027-01-01",
+      })
+      .returning({ id: talentProfiles.id });
+
+    await db.insert(publicPages).values({ profileId: owner.id, slug: demoPublicSlug });
+
+    await repo.reset("2026-12-01");
+
+    const pages = await db.select().from(publicPages).where(eq(publicPages.slug, demoPublicSlug));
+
+    expect(pages).toEqual([expect.objectContaining({ profileId: owner.id, enabled: false })]);
+    expect(await demoProfile()).toBeDefined();
   });
 
   it("resets while the demo member has a session", async () => {

@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PortalRouteImport } from './routes/_portal'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as BuscaCandidatoRouteImport } from './routes/busca-candidato'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as ColaboradorRouteImport } from './routes/colaborador'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as RecolocacaoRouteImport } from './routes/recolocacao'
+import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as PortalAutomacoesRouteImport } from './routes/_portal.automacoes'
 import { Route as PortalBeneficiosRouteImport } from './routes/_portal.beneficios'
 import { Route as PortalBensEColetaRouteImport } from './routes/_portal.bens-e-coleta'
@@ -30,6 +32,7 @@ import { Route as PortalResultadosEFeedbackRouteImport } from './routes/_portal.
 import { Route as PortalSemAcessoRouteImport } from './routes/_portal.sem-acesso'
 import { Route as BuscaCandidatoConfirmarRouteImport } from './routes/busca-candidato_.confirmar'
 import { Route as ColaboradorEntrarRouteImport } from './routes/colaborador_.entrar'
+import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as PortalDesligamentosCaseIdRouteImport } from './routes/_portal.desligamentos_.$caseId'
 import { Route as PortalDesligamentosImportarRouteImport } from './routes/_portal.desligamentos_.importar'
 
@@ -40,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const PortalRoute = PortalRouteImport.update({
   id: '/_portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuscaCandidatoRoute = BuscaCandidatoRouteImport.update({
@@ -65,6 +73,11 @@ const EntrarRoute = EntrarRouteImport.update({
 const RecolocacaoRoute = RecolocacaoRouteImport.update({
   id: '/recolocacao',
   path: '/recolocacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PortalAutomacoesRoute = PortalAutomacoesRouteImport.update({
@@ -140,6 +153,11 @@ const ColaboradorEntrarRoute = ColaboradorEntrarRouteImport.update({
   path: '/colaborador/entrar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PSlugRoute = PSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PortalDesligamentosCaseIdRoute =
   PortalDesligamentosCaseIdRouteImport.update({
     id: '/desligamentos_/$caseId',
@@ -155,11 +173,13 @@ const PortalDesligamentosImportarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/busca-candidato': typeof BuscaCandidatoRoute
   '/cadastro': typeof CadastroRoute
   '/colaborador': typeof ColaboradorRoute
   '/entrar': typeof EntrarRoute
   '/recolocacao': typeof RecolocacaoRoute
+  '/sobre': typeof SobreRoute
   '/automacoes': typeof PortalAutomacoesRoute
   '/beneficios': typeof PortalBeneficiosRoute
   '/bens-e-coleta': typeof PortalBensEColetaRoute
@@ -174,16 +194,19 @@ export interface FileRoutesByFullPath {
   '/sem-acesso': typeof PortalSemAcessoRoute
   '/busca-candidato/confirmar': typeof BuscaCandidatoConfirmarRoute
   '/colaborador/entrar': typeof ColaboradorEntrarRoute
+  '/p/$slug': typeof PSlugRoute
   '/desligamentos/$caseId': typeof PortalDesligamentosCaseIdRoute
   '/desligamentos/importar': typeof PortalDesligamentosImportarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/busca-candidato': typeof BuscaCandidatoRoute
   '/cadastro': typeof CadastroRoute
   '/colaborador': typeof ColaboradorRoute
   '/entrar': typeof EntrarRoute
   '/recolocacao': typeof RecolocacaoRoute
+  '/sobre': typeof SobreRoute
   '/automacoes': typeof PortalAutomacoesRoute
   '/beneficios': typeof PortalBeneficiosRoute
   '/bens-e-coleta': typeof PortalBensEColetaRoute
@@ -198,6 +221,7 @@ export interface FileRoutesByTo {
   '/sem-acesso': typeof PortalSemAcessoRoute
   '/busca-candidato/confirmar': typeof BuscaCandidatoConfirmarRoute
   '/colaborador/entrar': typeof ColaboradorEntrarRoute
+  '/p/$slug': typeof PSlugRoute
   '/desligamentos/$caseId': typeof PortalDesligamentosCaseIdRoute
   '/desligamentos/importar': typeof PortalDesligamentosImportarRoute
 }
@@ -205,11 +229,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_portal': typeof PortalRouteWithChildren
+  '/about': typeof AboutRoute
   '/busca-candidato': typeof BuscaCandidatoRoute
   '/cadastro': typeof CadastroRoute
   '/colaborador': typeof ColaboradorRoute
   '/entrar': typeof EntrarRoute
   '/recolocacao': typeof RecolocacaoRoute
+  '/sobre': typeof SobreRoute
   '/_portal/automacoes': typeof PortalAutomacoesRoute
   '/_portal/beneficios': typeof PortalBeneficiosRoute
   '/_portal/bens-e-coleta': typeof PortalBensEColetaRoute
@@ -224,6 +250,7 @@ export interface FileRoutesById {
   '/_portal/sem-acesso': typeof PortalSemAcessoRoute
   '/busca-candidato_/confirmar': typeof BuscaCandidatoConfirmarRoute
   '/colaborador_/entrar': typeof ColaboradorEntrarRoute
+  '/p/$slug': typeof PSlugRoute
   '/_portal/desligamentos_/$caseId': typeof PortalDesligamentosCaseIdRoute
   '/_portal/desligamentos_/importar': typeof PortalDesligamentosImportarRoute
 }
@@ -231,11 +258,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/busca-candidato'
     | '/cadastro'
     | '/colaborador'
     | '/entrar'
     | '/recolocacao'
+    | '/sobre'
     | '/automacoes'
     | '/beneficios'
     | '/bens-e-coleta'
@@ -250,16 +279,19 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/busca-candidato/confirmar'
     | '/colaborador/entrar'
+    | '/p/$slug'
     | '/desligamentos/$caseId'
     | '/desligamentos/importar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/busca-candidato'
     | '/cadastro'
     | '/colaborador'
     | '/entrar'
     | '/recolocacao'
+    | '/sobre'
     | '/automacoes'
     | '/beneficios'
     | '/bens-e-coleta'
@@ -274,17 +306,20 @@ export interface FileRouteTypes {
     | '/sem-acesso'
     | '/busca-candidato/confirmar'
     | '/colaborador/entrar'
+    | '/p/$slug'
     | '/desligamentos/$caseId'
     | '/desligamentos/importar'
   id:
     | '__root__'
     | '/'
     | '/_portal'
+    | '/about'
     | '/busca-candidato'
     | '/cadastro'
     | '/colaborador'
     | '/entrar'
     | '/recolocacao'
+    | '/sobre'
     | '/_portal/automacoes'
     | '/_portal/beneficios'
     | '/_portal/bens-e-coleta'
@@ -299,6 +334,7 @@ export interface FileRouteTypes {
     | '/_portal/sem-acesso'
     | '/busca-candidato_/confirmar'
     | '/colaborador_/entrar'
+    | '/p/$slug'
     | '/_portal/desligamentos_/$caseId'
     | '/_portal/desligamentos_/importar'
   fileRoutesById: FileRoutesById
@@ -306,13 +342,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PortalRoute: typeof PortalRouteWithChildren
+  AboutRoute: typeof AboutRoute
   BuscaCandidatoRoute: typeof BuscaCandidatoRoute
   CadastroRoute: typeof CadastroRoute
   ColaboradorRoute: typeof ColaboradorRoute
   EntrarRoute: typeof EntrarRoute
   RecolocacaoRoute: typeof RecolocacaoRoute
+  SobreRoute: typeof SobreRoute
   BuscaCandidatoConfirmarRoute: typeof BuscaCandidatoConfirmarRoute
   ColaboradorEntrarRoute: typeof ColaboradorEntrarRoute
+  PSlugRoute: typeof PSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -329,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/busca-candidato': {
@@ -364,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/recolocacao'
       fullPath: '/recolocacao'
       preLoaderRoute: typeof RecolocacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_portal/automacoes': {
@@ -464,6 +517,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ColaboradorEntrarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$slug': {
+      id: '/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof PSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_portal/desligamentos_/$caseId': {
       id: '/_portal/desligamentos_/$caseId'
       path: '/desligamentos/$caseId'
@@ -521,13 +581,16 @@ const PortalRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PortalRoute: PortalRouteWithChildren,
+  AboutRoute: AboutRoute,
   BuscaCandidatoRoute: BuscaCandidatoRoute,
   CadastroRoute: CadastroRoute,
   ColaboradorRoute: ColaboradorRoute,
   EntrarRoute: EntrarRoute,
   RecolocacaoRoute: RecolocacaoRoute,
+  SobreRoute: SobreRoute,
   BuscaCandidatoConfirmarRoute: BuscaCandidatoConfirmarRoute,
   ColaboradorEntrarRoute: ColaboradorEntrarRoute,
+  PSlugRoute: PSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -14,8 +14,8 @@ import { fireTaskStatusChanged, type FireRules } from "../../shared/rule-dispatc
 import type { ChecklistChange } from "./checklist.js";
 import { allReceived } from "./equipment.js";
 import type { PortalAccessPlugin } from "../../shared/access.js";
-import { isEmployeeApp } from "../../shared/employee-auth.js";
 import type { AccessGranted, InviteEmployee } from "../../shared/employee-invite.js";
+import { logFailure } from "../../shared/error-summary.js";
 import { errorResponse } from "../../shared/http.js";
 import type { PortalAuth } from "../../shared/portal-auth.js";
 import { previewOf, previewRefusal } from "../../shared/preview.js";
@@ -52,9 +52,9 @@ export function employeeRoutes(
   accessGranted: AccessGranted,
   trackShipment: TrackShipment,
 ) {
-  function dispatchChanges(changes: ChecklistChange[]) {
+  async function dispatchChanges(changes: ChecklistChange[]) {
     for (const change of changes) {
-      void fireTaskStatusChanged(fireRules, change).catch(() => {});
+      await fireTaskStatusChanged(fireRules, change).catch(logFailure("task rule dispatch failed"));
     }
   }
 
@@ -73,11 +73,7 @@ export function employeeRoutes(
 
       if (!employee) return status(401, { error: "Unauthorized" });
 
-      if (
-        request.method !== "GET" &&
-        request.headers.get("origin") !== origin &&
-        !isEmployeeApp(request, origin)
-      )
+      if (request.method !== "GET" && request.headers.get("origin") !== origin)
         return status(403, { error: "Forbidden" });
 
       return { employee };
@@ -122,7 +118,7 @@ export function employeeRoutes(
                 if (!("changes" in result)) return result;
 
                 const { changes, ...task } = result;
-                dispatchChanges(changes);
+                await dispatchChanges(changes);
 
                 return task;
               },
@@ -246,7 +242,7 @@ export function employeeRoutes(
 
                 if (!("saved" in result)) return result;
 
-                dispatchChanges(result.changes);
+                await dispatchChanges(result.changes);
 
                 return result.saved;
               },
@@ -289,7 +285,14 @@ export function employeeRoutes(
 
         if (!result) return status(404, { error: "Equipment not found" });
 
-        dispatchChanges(result.changes);
+        if (result.statusChange) {
+          await fireRules("equipment.status_changed", {
+            orgId: principal.orgId,
+            ...result.statusChange,
+          }).catch(logFailure("equipment rule dispatch failed"));
+        }
+
+        await dispatchChanges(result.changes);
 
         return { received: result.received };
       },

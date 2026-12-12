@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Página não encontrada · Offboard</title>
+    <meta name="robots" content="noindex" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/nunito-sans.woff2" crossorigin />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048.0%2048.0%22%20width%3D%22480%22%20height%3D%22480%22%3E%3Ctitle%3Eoffboard%3C%2Ftitle%3E%3Crect%20width%3D%2248.0%22%20height%3D%2248.0%22%20rx%3D%2211.0%22%20fill%3D%22%237A12D9%22%2F%3E%3Cpath%20d%3D%22M19.5%2030.5%20L31%2019%20M22%2019%20H31%20V28%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22miter%22%2F%3E%3C%2Fsvg%3E%0A"
+    />
+    <style>
+      @font-face {
+        font-family: "Nunito Sans";
+        font-style: normal;
+        font-weight: 400 800;
+        font-display: swap;
+        src: url("/fonts/nunito-sans.woff2") format("woff2");
+      }
+      :root {
+        color-scheme: light;
+        --paper: #fff;
+        --ink: #261e29;
+        --muted: #615861;
+        --line: #ded9d9;
+        --wash: #f6f5f8;
+        --accent: #7014ae;
+        --accent-hover: #561184;
+        --rail: min(100% - 2.5rem, 72rem);
+        font-family: "Nunito Sans", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-size: 1.125rem;
+        line-height: 1.6;
+      }
+      :where(h1, h2, h3, p, ul, blockquote) {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 0.23em;
+      }
+      a:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: 4px;
+      }
+      .skip {
+        position: absolute;
+        left: -9999px;
+      }
+      .skip:focus {
+        position: fixed;
+        left: 16px;
+        top: 16px;
+        z-index: 40;
+        background: var(--accent);
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 700;
+      }
+      .wrap {
+        width: var(--rail);
+        margin-inline: auto;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+      }
+      .mast {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        min-height: 4.3rem;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .portal-access {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 clamp(0.85rem, 2vw, 1.75rem);
+        font-size: 0.9375rem;
+        font-weight: 700;
+      }
+      .portal-access a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        text-decoration: none;
+      }
+      .portal-access a:hover,
+      .portal-access a:focus-visible {
+        text-decoration: underline;
+      }
+      .portal-access a:last-child {
+        border: 1px solid var(--line);
+        border-radius: 2rem;
+        padding-inline: 0.9rem;
+      }
+      main {
+        padding-block: clamp(2.5rem, 5vw, 4.5rem);
+      }
+      .narrow {
+        max-width: 48rem;
+      }
+      h1 {
+        font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+        font-weight: 700;
+        margin-bottom: 1.25rem;
+      }
+      .lead {
+        font-size: 1.2rem;
+        color: var(--muted);
+        max-width: 58ch;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem 1.25rem;
+        align-items: center;
+        margin-top: 1.5rem;
+      }
+      .cta {
+        display: inline-flex;
+        min-height: 3rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        background: var(--accent);
+        color: #fff;
+        padding: 0.72rem 1.35rem;
+        border-radius: 2rem;
+        font-weight: 750;
+        font-size: 1rem;
+        text-decoration: none;
+      }
+      .cta:hover {
+        background: var(--accent-hover);
+      }
+      .secondary {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-weight: 700;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 2rem 0 2.5rem;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      footer .wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+        align-items: center;
+      }
+      @media (min-width: 640px) {
+        :root {
+          --rail: min(100% - 5rem, 72rem);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+      <defs>
+        <symbol id="wordmark" viewBox="0 0 218.8 48">
+          <rect width="48.0" height="48.0" rx="11.0" fill="#7A12D9" />
+          <path
+            d="M19.5 30.5 L31 19 M22 19 H31 V28"
+            fill="none"
+            stroke="#FFFFFF"
+            stroke-width="4"
+            stroke-linecap="round"
+            stroke-linejoin="miter"
+          />
+          <path
+            transform="translate(-1.36 0)"
+            fill="currentColor"
+            d="M77.42 37.42Q74.63 37.42 72.34 36.13Q70.05 34.83 68.71 32.60Q67.36 30.36 67.36 27.5Q67.36 24.64 68.71 22.40Q70.05 20.17 72.32 18.87Q74.59 17.58 77.42 17.58Q80.22 17.58 82.49 18.87Q84.76 20.17 86.10 22.38Q87.44 24.60 87.44 27.5Q87.44 30.36 86.08 32.60Q84.72 34.83 82.45 36.13Q80.18 37.42 77.42 37.42ZM77.42 33.23Q78.96 33.23 80.13 32.49Q81.30 31.76 81.98 30.45Q82.66 29.14 82.66 27.5Q82.66 25.82 81.98 24.55Q81.30 23.27 80.13 22.52Q78.96 21.77 77.42 21.77Q75.85 21.77 74.66 22.52Q73.47 23.27 72.79 24.55Q72.11 25.82 72.11 27.5Q72.11 29.14 72.79 30.45Q73.47 31.76 74.66 32.49Q75.85 33.23 77.42 33.23Z M93.10 37.0V22.09H89.75V18.0H93.10V17.37Q93.10 15.21 93.99 13.69Q94.88 12.17 96.49 11.36Q98.10 10.56 100.30 10.56Q100.72 10.56 101.22 10.61Q101.73 10.67 102.08 10.74V14.68Q101.73 14.61 101.43 14.59Q101.14 14.58 100.89 14.58Q99.35 14.58 98.52 15.26Q97.68 15.94 97.68 17.37V18.0H101.90V22.09H97.68V37.0Z M107.28 37.0V22.09H103.93V18.0H107.28V17.37Q107.28 15.21 108.17 13.69Q109.06 12.17 110.67 11.36Q112.28 10.56 114.48 10.56Q114.90 10.56 115.40 10.61Q115.91 10.67 116.26 10.74V14.68Q115.91 14.61 115.61 14.59Q115.32 14.58 115.07 14.58Q113.53 14.58 112.70 15.26Q111.86 15.94 111.86 17.37V18.0H116.08V22.09H111.86V37.0Z M129.64 37.42Q127.58 37.42 125.85 36.60Q124.12 35.78 123.10 34.24L123.56 33.33V37.0H119.26V10.56H123.84V21.77L123.14 20.83Q124.12 19.29 125.79 18.44Q127.47 17.58 129.67 17.58Q132.36 17.58 134.53 18.91Q136.69 20.24 137.97 22.47Q139.24 24.71 139.24 27.5Q139.24 30.26 137.98 32.53Q136.73 34.80 134.56 36.11Q132.40 37.42 129.64 37.42ZM129.11 33.23Q130.68 33.23 131.91 32.49Q133.13 31.76 133.81 30.47Q134.49 29.18 134.49 27.5Q134.49 25.82 133.81 24.55Q133.13 23.27 131.91 22.52Q130.68 21.77 129.11 21.77Q127.61 21.77 126.41 22.51Q125.20 23.24 124.52 24.55Q123.84 25.86 123.84 27.5Q123.84 29.18 124.52 30.47Q125.20 31.76 126.41 32.49Q127.61 33.23 129.11 33.23Z M152.02 37.42Q149.23 37.42 146.94 36.13Q144.65 34.83 143.31 32.60Q141.97 30.36 141.97 27.5Q141.97 24.64 143.31 22.40Q144.65 20.17 146.92 18.87Q149.19 17.58 152.02 17.58Q154.82 17.58 157.09 18.87Q159.36 20.17 160.70 22.38Q162.05 24.60 162.05 27.5Q162.05 30.36 160.69 32.60Q159.32 34.83 157.05 36.13Q154.78 37.42 152.02 37.42ZM152.02 33.23Q153.56 33.23 154.73 32.49Q155.90 31.76 156.58 30.45Q157.26 29.14 157.26 27.5Q157.26 25.82 156.58 24.55Q155.90 23.27 154.73 22.52Q153.56 21.77 152.02 21.77Q150.45 21.77 149.26 22.52Q148.08 23.27 147.40 24.55Q146.72 25.82 146.72 27.5Q146.72 29.14 147.40 30.45Q148.08 31.76 149.26 32.49Q150.45 33.23 152.02 33.23Z M171.27 37.42Q169.28 37.42 167.81 36.76Q166.34 36.09 165.54 34.85Q164.74 33.61 164.74 31.97Q164.74 30.40 165.44 29.16Q166.13 27.92 167.60 27.08Q169.07 26.24 171.30 25.89L177.52 24.88V28.37L172.18 29.28Q170.81 29.53 170.15 30.15Q169.49 30.78 169.49 31.80Q169.49 32.77 170.24 33.35Q170.99 33.93 172.11 33.93Q173.54 33.93 174.64 33.32Q175.74 32.70 176.35 31.62Q176.96 30.54 176.96 29.25V24.36Q176.96 23.13 176.00 22.31Q175.04 21.49 173.47 21.49Q172.00 21.49 170.87 22.28Q169.73 23.06 169.21 24.36L165.47 22.54Q166.03 21.04 167.23 19.94Q168.44 18.84 170.08 18.21Q171.72 17.58 173.64 17.58Q175.98 17.58 177.76 18.44Q179.55 19.29 180.54 20.81Q181.54 22.33 181.54 24.36V37.0H177.21V33.75L178.18 33.68Q177.45 34.90 176.44 35.73Q175.42 36.55 174.13 36.98Q172.84 37.42 171.27 37.42Z M185.76 37.0V18.0H190.06V22.23L189.71 21.60Q190.37 19.47 191.79 18.63Q193.20 17.79 195.19 17.79H196.31V21.84H194.67Q192.71 21.84 191.53 23.05Q190.34 24.25 190.34 26.42V37.0Z M207.66 37.42Q204.90 37.42 202.74 36.11Q200.57 34.80 199.31 32.53Q198.06 30.26 198.06 27.5Q198.06 24.71 199.31 22.47Q200.57 20.24 202.75 18.91Q204.94 17.58 207.63 17.58Q209.79 17.58 211.49 18.44Q213.18 19.29 214.16 20.83L213.46 21.77V10.56H218.03V37.0H213.70V33.33L214.19 34.24Q213.22 35.78 211.47 36.60Q209.72 37.42 207.66 37.42ZM208.15 33.23Q209.72 33.23 210.91 32.49Q212.10 31.76 212.78 30.47Q213.46 29.18 213.46 27.5Q213.46 25.86 212.78 24.55Q212.10 23.24 210.91 22.51Q209.72 21.77 208.15 21.77Q206.61 21.77 205.39 22.52Q204.17 23.27 203.49 24.55Q202.81 25.82 202.81 27.5Q202.81 29.18 203.49 30.47Q204.17 31.76 205.39 32.49Q206.61 33.23 208.15 33.23Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <a href="#conteudo" class="skip">Pular para o conteúdo</a>
+    <header>
+      <div class="wrap mast">
+        <a href="/" class="brand" aria-label="Página inicial da Offboard">
+          <svg
+            width="132"
+            height="29"
+            viewBox="0 0 218.8 48"
+            preserveAspectRatio="xMinYMid slice"
+            aria-hidden="true"
+          >
+            <use href="#wordmark" />
+          </svg>
+        </a>
+        <nav class="portal-access" aria-label="Acesso aos portais">
+          <a href="/">Início</a>
+          <a href="https://app.off-board.xyz/demo">Ver a demonstração</a>
+          <a href="https://app.off-board.xyz/entrar">Portal do RH</a>
+        </nav>
+      </div>
+    </header>
+    <main id="conteudo" tabindex="-1">
+      <div class="wrap narrow">
+        <h1>Página não encontrada</h1>
+        <p class="lead">
+          O endereço que você abriu não existe ou mudou de lugar. A página inicial explica o que a
+          Offboard faz e leva aos portais.
+        </p>
+        <div class="actions">
+          <a href="/" class="cta">Ir para a página inicial</a>
+          <a href="/about" class="secondary">Sobre a Offboard</a>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>© 2026 Offboard</span>
+        <a href="/">Início</a>
+        <a href="/about">Sobre a Offboard</a>
+        <a href="/llms.txt">llms.txt</a>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -11,7 +11,7 @@ import type { ResumeContent } from "./content.js";
 import type { Criterion } from "./criteria.js";
 import type { ScoredSuggestion } from "./score.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 
 const identified = z.object({ id: z.uuid() });
 

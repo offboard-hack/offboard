@@ -18,7 +18,7 @@ import type { PortalAuth } from "../../shared/portal-auth.js";
 import { addMonths, saoPauloDate } from "../../shared/sao-paulo-date.js";
 import { benefitRoutes } from "./routes.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 
 const auth: PortalAuth = {

@@ -9,6 +9,7 @@ import {
   authUser,
   benefitAssignments,
   copayProducts,
+  demoSearchUsage,
   integrations,
   jobs,
   offboardingCases,
@@ -36,7 +37,7 @@ import { orgs, people } from "./scenarios.js";
 import { findCandidates } from "./steps-rehearsal.js";
 import { ensureOrg, signIn } from "./steps.js";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.TEST_DATABASE_URL;
 const webOrigin = "http://localhost:5173";
 const webhookSecret = "scenario-test-webhook-secret-0001";
 
@@ -112,6 +113,7 @@ describe.skipIf(!url)("scenario runner against the in-process API", () => {
 
   beforeEach(async () => {
     await db.delete(authRateLimit);
+    await db.delete(demoSearchUsage);
   });
 
   afterAll(async () => {
